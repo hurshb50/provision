@@ -47,7 +47,7 @@ const AUTH_SECTIONS: Array<Section> = [
                 details: ["Add the public key to target hosts."],
                 label: "Key",
                 status: "pass",
-                value: "Created `atelier-personal` in `Personal`",
+                value: "Created `provision-personal` in `Personal`",
             },
         ],
         title: "SSH key",
@@ -275,7 +275,7 @@ describe("formatReport", () => {
             "",
             "SSH key ----",
             "",
-            "  + Key                 Created `atelier-personal` in `Personal`",
+            "  + Key                 Created `provision-personal` in `Personal`",
             "                        Add the public key to target hosts.",
             "",
             "GitHub ----",
@@ -463,7 +463,7 @@ describe("formatReport", () => {
             RICH,
         );
 
-        expect(output).toContain("Created \u001B[34m`atelier-personal`\u001B[0m in \u001B[34m`Personal`\u001B[0m");
+        expect(output).toContain("Created \u001B[34m`provision-personal`\u001B[0m in \u001B[34m`Personal`\u001B[0m");
         expect(output).toContain("\u001B[2mAdd the public key to target hosts.\u001B[0m");
     });
 

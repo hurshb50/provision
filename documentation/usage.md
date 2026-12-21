@@ -5,7 +5,7 @@ Use exactly one profile per machine.
 ## Bootstrap
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hurshb50/atelier/main/bootstrap.sh | bash -s -- desktop
+curl -fsSL https://raw.githubusercontent.com/hurshb50/provision/main/bootstrap.sh | bash -s -- desktop
 ```
 
 Replace `desktop` with `server` for a server.
@@ -70,7 +70,7 @@ cd ~/.dotfiles
 mise run setup-authentication
 ```
 
-The key is Ed25519 and titled `atelier-personal`.
+The key is Ed25519 and titled `provision-personal`.
 All desktops use it from the `Personal` vault.
 Set `SSH_KEY_VAULT` to override the vault.
 Add the public key to target hosts.
@@ -116,7 +116,7 @@ Commit and push, then rerun bootstrap:
 
 ```bash
 mise bootstrap \
-  --from https://github.com/hurshb50/atelier.git \
+  --from https://github.com/hurshb50/provision.git \
   --from-dir ~/.dotfiles \
   --update \
   --force-dotfiles \

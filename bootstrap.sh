@@ -2,14 +2,14 @@
 
 set -euo pipefail
 
-REPOSITORY_URL="${ATELIER_REPOSITORY_URL:-https://github.com/hurshb50/atelier.git}"
+REPOSITORY_URL="${PROVISION_REPOSITORY_URL:-https://github.com/hurshb50/provision.git}"
 DOTFILES_DIRECTORY="${HOME}/.dotfiles"
 
 function usage() {
     cat <<'EOF'
 Usage: bootstrap.sh <desktop|server>
 
-Bootstrap a fresh Ubuntu machine with an atelier profile.
+Bootstrap a fresh Ubuntu machine with a provision profile.
 
 Arguments:
   desktop  Provision a desktop machine.

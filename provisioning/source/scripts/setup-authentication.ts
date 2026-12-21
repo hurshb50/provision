@@ -19,7 +19,7 @@ import {
 const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const DEFAULT_VAULT = "Personal";
 const EXIT_FAILURE = 1;
-const KEY_TITLE = "atelier-personal";
+const KEY_TITLE = "provision-personal";
 const REQUIRED_COMMANDS = ["gh", "op"];
 
 const USAGE = `Usage: setup-authentication [REFERENCE]
@@ -313,7 +313,7 @@ async function checkAgent(): Promise<Array<Row>> {
  * @param options - Item title and vault.
  *
  * @example
- * await createSshKey({ title: "atelier-personal", vault: "Personal" });
+ * await createSshKey({ title: "provision-personal", vault: "Personal" });
  */
 async function createSshKey(options: KeyOptions): Promise<void> {
     await runOrExit({
@@ -454,7 +454,7 @@ function keyCountValue(count: number): string {
  * @returns Whether the item exists.
  *
  * @example
- * const exists = await keyExists({ title: "atelier-personal", vault: "Personal" });
+ * const exists = await keyExists({ title: "provision-personal", vault: "Personal" });
  */
 async function keyExists(options: KeyOptions): Promise<boolean> {
     const result = await runCommand({

@@ -34,14 +34,14 @@ const SEED_PERMISSIONS = 0o644;
 const DEVELOPMENT_URL = new URL("../../", import.meta.url);
 const DEVELOPMENT_DIRECTORY = fileURLToPath(DEVELOPMENT_URL);
 const HOME_DIRECTORY = homedir();
-const VIRTUAL_MACHINE_DIRECTORY = "/var/lib/libvirt/images/atelier";
+const VIRTUAL_MACHINE_DIRECTORY = "/var/lib/libvirt/images/provision";
 const BASE_IMAGE_PATH = join(VIRTUAL_MACHINE_DIRECTORY, "ubuntu-26.04-desktop.qcow2");
-const LEGACY_VIRTUAL_MACHINE_DIRECTORY = join(HOME_DIRECTORY, ".local/share/atelier/virtual-machines");
+const LEGACY_VIRTUAL_MACHINE_DIRECTORY = join(HOME_DIRECTORY, ".local/share/provision/virtual-machines");
 const LEGACY_BASE_IMAGE_PATH = join(LEGACY_VIRTUAL_MACHINE_DIRECTORY, "ubuntu-26.04-desktop.qcow2");
-const SSH_KEY_DIRECTORY = join(HOME_DIRECTORY, ".config/atelier/virtual-machines");
+const SSH_KEY_DIRECTORY = join(HOME_DIRECTORY, ".config/provision/virtual-machines");
 const SSH_KEY_PATH = join(SSH_KEY_DIRECTORY, "test-key");
 const SSH_PUBLIC_KEY_PATH = `${SSH_KEY_PATH}.pub`;
-const IMAGE_CACHE_DIRECTORY = join(HOME_DIRECTORY, ".cache/atelier/virtual-machines");
+const IMAGE_CACHE_DIRECTORY = join(HOME_DIRECTORY, ".cache/provision/virtual-machines");
 const DESKTOP_IMAGE_PATH = join(IMAGE_CACHE_DIRECTORY, "ubuntu-26.04-desktop-amd64.iso");
 const LIBVIRT_NETWORK_NAME = "default";
 const LIBVIRT_NETWORK_DEFINITION_PATH = "/usr/share/libvirt/networks/default.xml";
@@ -141,7 +141,7 @@ async function baseImageAccessValid(): Promise<boolean> {
  * @throws {Error} When the installation fails or is incomplete.
  *
  * @example
- * await buildBaseVirtualMachine("/tmp/atelier-base", "ssh-ed25519 AAAA");
+ * await buildBaseVirtualMachine("/tmp/provision-base", "ssh-ed25519 AAAA");
  */
 async function buildBaseVirtualMachine(temporaryDirectory: string, publicKey: string): Promise<void> {
     const userDataPath = join(temporaryDirectory, "user-data");
@@ -149,7 +149,7 @@ async function buildBaseVirtualMachine(temporaryDirectory: string, publicKey: st
     const seedPath = join(temporaryDirectory, "seed.iso");
     const configuration = buildAutoinstallConfiguration({ authorizedKey: publicKey });
     await writeFile(userDataPath, configuration);
-    await writeFile(metadataPath, "instance-id: atelier-base\n");
+    await writeFile(metadataPath, "instance-id: provision-base\n");
     const seedArguments = ["cloud-localds", seedPath, userDataPath, metadataPath];
     const seedResult = await runCommand({ commandArguments: seedArguments });
     ensureCommandSuccess(seedResult, "cloud-localds");
@@ -289,7 +289,7 @@ async function ensureBaseVirtualMachine(publicKey: string, force: boolean): Prom
 
     await mkdir(VIRTUAL_MACHINE_DIRECTORY, { recursive: true });
     const temporaryParent = tmpdir();
-    const temporaryPrefix = join(temporaryParent, "atelier-base-");
+    const temporaryPrefix = join(temporaryParent, "provision-base-");
     const temporaryDirectory = await mkdtemp(temporaryPrefix);
     await chmod(temporaryDirectory, DIRECTORY_PERMISSIONS);
 
@@ -763,7 +763,7 @@ async function prepareHypervisorAccess(): Promise<void> {
     const traversalDirectories = [
         HOME_DIRECTORY,
         join(HOME_DIRECTORY, ".cache"),
-        join(HOME_DIRECTORY, ".cache/atelier"),
+        join(HOME_DIRECTORY, ".cache/provision"),
     ];
 
     const checks = traversalDirectories.map(async (directory) => {
@@ -934,7 +934,7 @@ async function runSetup(): Promise<void> {
  * @returns Command result.
  *
  * @example
- * const result = await runVirsh(["domstate", "atelier-base-builder"]);
+ * const result = await runVirsh(["domstate", "provision-base-builder"]);
  */
 async function runVirsh(commandArguments: Array<string>): Promise<CommandResult> {
     const argumentsList = ["virsh", ...commandArguments];

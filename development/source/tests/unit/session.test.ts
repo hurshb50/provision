@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { hasSession } from "../../../../provisioning/source/modules/session.ts";
 
 const TEMPORARY_DIRECTORY = tmpdir();
-const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "atelier-session-");
+const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "provision-session-");
 
 const REMOVE_OPTIONS = {
     force: true,

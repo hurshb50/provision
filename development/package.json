@@ -1,5 +1,5 @@
 {
-  "name": "atelier",
+  "name": "provision",
   "private": true,
   "type": "module",
   "devDependencies": {

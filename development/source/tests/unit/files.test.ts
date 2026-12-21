@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { isSocket, isSymlink, pathExists } from "../../../../provisioning/source/modules/files.ts";
 
 const TEMPORARY_DIRECTORY = tmpdir();
-const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "atelier-files-");
+const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "provision-files-");
 
 const REMOVE_OPTIONS = {
     force: true,

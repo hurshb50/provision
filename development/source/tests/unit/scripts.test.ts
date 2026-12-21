@@ -19,7 +19,7 @@ const INSTALL_DEPENDENCIES = fileURLToPath(INSTALL_DEPENDENCIES_URL);
 const TEST_INTEGRATION = fileURLToPath(TEST_INTEGRATION_URL);
 const TEST_END_TO_END = fileURLToPath(TEST_END_TO_END_URL);
 const TEMPORARY_DIRECTORY = tmpdir();
-const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "atelier-auth-");
+const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "provision-auth-");
 
 const REMOVE_OPTIONS = {
     force: true,
@@ -56,7 +56,7 @@ async function createStubs(root: string): Promise<void> {
     );
 
     await writeFile(ghPath, '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$HOME/gh-arguments.txt"\nexit 0\n');
-    await writeFile(sshAddPath, "#!/bin/sh\nprintf '256 SHA256:test atelier-personal (ED25519)\\n'\n");
+    await writeFile(sshAddPath, "#!/bin/sh\nprintf '256 SHA256:test provision-personal (ED25519)\\n'\n");
     await chmod(opPath, 0o755);
     await chmod(ghPath, 0o755);
     await chmod(sshAddPath, 0o755);
@@ -223,7 +223,7 @@ describe("setup-authentication", () => {
 
                 const result = await runScript(SETUP_AUTHENTICATION, ["op://Personal/GitHub/token"], desktop);
                 expect(result.exitCode).toBe(0);
-                expect(result.stdout).toContain("Created `atelier-personal` in `Personal`");
+                expect(result.stdout).toContain("Created `provision-personal` in `Personal`");
                 expect(result.stdout).toContain("+ Agent               Running");
                 expect(result.stdout).toContain("+ Keys                One key loaded");
             } finally {
@@ -242,7 +242,7 @@ describe("setup-authentication", () => {
 
             const result = await runScript(SETUP_AUTHENTICATION, ["op://Personal/GitHub/token"], existing);
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain("Using `atelier-personal` in `Personal`");
+            expect(result.stdout).toContain("Using `provision-personal` in `Personal`");
             const argumentsPath = opArgumentsPath(environment);
             const argumentsText = await Bun.file(argumentsPath).text();
             expect(argumentsText).not.toContain("create");
@@ -259,11 +259,11 @@ describe("setup-authentication", () => {
 
             const result = await runScript(SETUP_AUTHENTICATION, ["op://Personal/GitHub/token"], overridden);
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain("Created `atelier-personal` in `Backup`");
+            expect(result.stdout).toContain("Created `provision-personal` in `Backup`");
             const argumentsPath = opArgumentsPath(environment);
             const argumentsText = await Bun.file(argumentsPath).text();
             expect(argumentsText).toContain("--vault\nBackup");
-            expect(argumentsText).toContain("--title\natelier-personal");
+            expect(argumentsText).toContain("--title\nprovision-personal");
         });
     });
 

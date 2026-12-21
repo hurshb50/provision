@@ -11,7 +11,7 @@ const DESKTOP_INSTRUCTIONS = [
 const SERVER_INSTRUCTIONS = ["Sign in to 1Password CLI: `eval $(op account add --signin)`, then `op vault list`."];
 
 const DESKTOP_AUTHENTICATION_CHECK =
-    "Run and confirm authentication: `cd ~/.dotfiles && mise run setup-authentication` creates `atelier-personal` and lists agent keys; `gh auth status` passes.";
+    "Run and confirm authentication: `cd ~/.dotfiles && mise run setup-authentication` creates `provision-personal` and lists agent keys; `gh auth status` passes.";
 
 const DESKTOP_CHECKLIST = [
     "GNOME settings persisted after reboot: dark theme, accent color, dock, and keyboard options.",
@@ -48,7 +48,7 @@ const REBOOT_CHECK =
  * @returns Libvirt domain XML.
  *
  * @example
- * const configuration = buildDesktopDomainConfiguration({ name: "atelier-end-to-end", overlayPath: "/tmp/overlay.qcow2" });
+ * const configuration = buildDesktopDomainConfiguration({ name: "provision-end-to-end", overlayPath: "/tmp/overlay.qcow2" });
  */
 function buildDesktopDomainConfiguration(options: DesktopDomainOptions): string {
     const name = escapeXml(options.name);
@@ -109,7 +109,7 @@ function buildDesktopDomainConfiguration(options: DesktopDomainOptions): string 
  */
 function checklistFor(profile: string): Array<string> {
     const isDesktop = DESKTOP_PROFILES.has(profile);
-    const rerunItem = `Bootstrap rerun is idempotent: \`bash /tmp/atelier-bootstrap.sh ${profile}\` reports converged state.`;
+    const rerunItem = `Bootstrap rerun is idempotent: \`bash /tmp/provision-bootstrap.sh ${profile}\` reports converged state.`;
 
     if (isDesktop) {
         return [DESKTOP_AUTHENTICATION_CHECK, DOCTOR_CHECK, rerunItem, REBOOT_CHECK, ...DESKTOP_CHECKLIST];
@@ -146,7 +146,7 @@ function escapeXml(value: string): string {
  * @returns Profile-specific setup instructions.
  *
  * @example
- * const instructions = instructionsFor("desktop", "bash /tmp/atelier-bootstrap.sh desktop");
+ * const instructions = instructionsFor("desktop", "bash /tmp/provision-bootstrap.sh desktop");
  */
 function instructionsFor(profile: string, bootstrapCommand: string): Array<string> {
     const isDesktop = DESKTOP_PROFILES.has(profile);

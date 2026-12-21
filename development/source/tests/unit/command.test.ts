@@ -26,7 +26,7 @@ describe("runCommand", () => {
 
     it("returns failure for a missing command", async () => {
         const result = await runCommand({
-            commandArguments: ["atelier-command-that-does-not-exist"],
+            commandArguments: ["provision-command-that-does-not-exist"],
         });
 
         expect(result.exitCode).not.toBe(0);
@@ -44,10 +44,10 @@ describe("runCommand", () => {
 
     it("passes environment overrides", async () => {
         const result = await runCommand({
-            commandArguments: ["sh", "-c", 'printf %s "$ATELIER_TEST"'],
+            commandArguments: ["sh", "-c", 'printf %s "$PROVISION_TEST"'],
             environment: {
                 ...process.env,
-                ATELIER_TEST: "value",
+                PROVISION_TEST: "value",
             },
         });
 

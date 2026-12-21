@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { checkBootstrap, checkDotfiles } from "../../../../provisioning/source/modules/mise.ts";
 
 const TEMPORARY_DIRECTORY = tmpdir();
-const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "atelier-mise-");
+const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "provision-mise-");
 
 const REMOVE_OPTIONS = {
     force: true,

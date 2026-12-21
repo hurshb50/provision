@@ -32,14 +32,14 @@ mise run lint-fix
 Build and run a local container from the repository root:
 
 ```bash
-docker build -f development/Dockerfile -t atelier .
-docker run --rm -it atelier
+docker build -f development/Dockerfile -t provision .
+docker run --rm -it provision
 ```
 
 Choose a profile:
 
 ```bash
-docker build -f development/Dockerfile -t atelier --build-arg PROFILE=server .
+docker build -f development/Dockerfile -t provision --build-arg PROFILE=server .
 ```
 
 The container has no systemd, D-Bus, or 1Password session.
@@ -96,8 +96,8 @@ mise run install-dependencies -- --force
 ```
 
 The desktop base virtual machine uses user `tester`, passwordless sudo, OpenSSH, automatic login, and the local test SSH key.
-The baseline image is stored at `/var/lib/libvirt/images/atelier/ubuntu-26.04-desktop.qcow2`.
-The SSH key is stored at `~/.config/atelier/virtual-machines/test-key`.
+The baseline image is stored at `/var/lib/libvirt/images/provision/ubuntu-26.04-desktop.qcow2`.
+The SSH key is stored at `~/.config/provision/virtual-machines/test-key`.
 Never snapshot after signing in.
 Each run creates a disposable overlay and deletes it afterward.
 

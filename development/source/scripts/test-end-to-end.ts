@@ -42,16 +42,16 @@ const EXIT_FAILURE = 1;
 const TEMPORARY_DIRECTORY_PERMISSIONS = 0o755;
 const EXIT_INTERRUPT = 130;
 const EXIT_TERMINATE = 143;
-const REPOSITORY_URL = "https://github.com/hurshb50/atelier.git";
+const REPOSITORY_URL = "https://github.com/hurshb50/provision.git";
 const BOOTSTRAP_SCRIPT_URL = new URL("../../../bootstrap.sh", import.meta.url);
 const BOOTSTRAP_SCRIPT_PATH = fileURLToPath(BOOTSTRAP_SCRIPT_URL);
 const MULTIPASS_IMAGE = "26.04";
-const VIRTUAL_MACHINE_PREFIX = "atelier-end-to-end-";
+const VIRTUAL_MACHINE_PREFIX = "provision-end-to-end-";
 const LIBVIRT_CONNECTION = "qemu:///system";
 const DESKTOP_SSH_USER = "tester";
 const HOME_DIRECTORY = homedir();
-const BASE_IMAGE_PATH = "/var/lib/libvirt/images/atelier/ubuntu-26.04-desktop.qcow2";
-const SSH_KEY_PATH = join(HOME_DIRECTORY, ".config/atelier/virtual-machines/test-key");
+const BASE_IMAGE_PATH = "/var/lib/libvirt/images/provision/ubuntu-26.04-desktop.qcow2";
+const SSH_KEY_PATH = join(HOME_DIRECTORY, ".config/provision/virtual-machines/test-key");
 const BRANCH_PATTERN = /^[A-Za-z0-9._/-]+$/u;
 const WHITESPACE_PATTERN = /\s+/u;
 
@@ -148,7 +148,7 @@ function buildBootstrapSource(branch: string): string {
  * const command = buildManualBootstrapCommand("desktop");
  */
 function buildManualBootstrapCommand(profile: string): string {
-    return `bash /tmp/atelier-bootstrap.sh ${profile}`;
+    return `bash /tmp/provision-bootstrap.sh ${profile}`;
 }
 
 /**
@@ -168,7 +168,7 @@ async function buildManualBootstrapScript(branch: string): Promise<string> {
     const configuration = [
         "#!/usr/bin/env bash",
         "",
-        `export ATELIER_REPOSITORY_URL="${source}"`,
+        `export PROVISION_REPOSITORY_URL="${source}"`,
         "export MISE_GITHUB_ATTESTATIONS=false",
         "export MISE_SLSA=false",
         "",
@@ -187,7 +187,7 @@ async function buildManualBootstrapScript(branch: string): Promise<string> {
  * @returns Setup rows.
  *
  * @example
- * const rows = buildSetupRows("main", "atelier-end-to-end-server", false);
+ * const rows = buildSetupRows("main", "provision-end-to-end-server", false);
  */
 function buildSetupRows(branch: string, name: string, staleRemoved: boolean): Array<Row> {
     const rows: Array<Row> = [
@@ -233,7 +233,7 @@ function buildSetupRows(branch: string, name: string, staleRemoved: boolean): Ar
  * @param name - Domain name.
  *
  * @example
- * await cleanupDesktopDomain("atelier-end-to-end-desktop");
+ * await cleanupDesktopDomain("provision-end-to-end-desktop");
  */
 async function cleanupDesktopDomain(name: string): Promise<void> {
     const exists = await desktopDomainExists(name);
@@ -254,7 +254,7 @@ async function cleanupDesktopDomain(name: string): Promise<void> {
  * @param name - Virtual machine name.
  *
  * @example
- * await cleanupMultipassVirtualMachine("atelier-end-to-end-server");
+ * await cleanupMultipassVirtualMachine("provision-end-to-end-server");
  */
 async function cleanupMultipassVirtualMachine(name: string): Promise<void> {
     const exists = await virtualMachineExists(name);
@@ -303,7 +303,7 @@ async function cleanupResources(): Promise<void> {
  * @returns Connection rows.
  *
  * @example
- * const rows = connectionRows("server", "atelier-end-to-end-server");
+ * const rows = connectionRows("server", "provision-end-to-end-server");
  */
 function connectionRows(profile: string, target: string): Array<Row> {
     const desktop = isDesktopProfile(profile);
@@ -350,7 +350,7 @@ async function copyDesktopBootstrapScript(address: string, scriptContent: string
             SSH_KEY_PATH,
             ...SSH_OPTIONS,
             `${DESKTOP_SSH_USER}@${address}`,
-            "cat > /tmp/atelier-bootstrap.sh",
+            "cat > /tmp/provision-bootstrap.sh",
         ],
         stdin: scriptContent,
     });
@@ -367,18 +367,18 @@ async function copyDesktopBootstrapScript(address: string, scriptContent: string
  * @throws {Error} When the copy fails.
  *
  * @example
- * await copyServerBootstrapScript("atelier-end-to-end-server", "#!/usr/bin/env bash");
+ * await copyServerBootstrapScript("provision-end-to-end-server", "#!/usr/bin/env bash");
  */
 async function copyServerBootstrapScript(name: string, scriptContent: string): Promise<void> {
     writeProgress("Copying bootstrap script...");
     const temporaryParent = homedir();
-    const temporaryPrefix = join(temporaryParent, "atelier-end-to-end-");
+    const temporaryPrefix = join(temporaryParent, "provision-end-to-end-");
     const directory = await mkdtemp(temporaryPrefix);
 
     try {
         const scriptPath = join(directory, "bootstrap.sh");
         await writeFile(scriptPath, scriptContent);
-        const result = await runMultipass(["transfer", scriptPath, `${name}:/tmp/atelier-bootstrap.sh`]);
+        const result = await runMultipass(["transfer", scriptPath, `${name}:/tmp/provision-bootstrap.sh`]);
         ensureSuccess(result, "copy bootstrap script");
     } finally {
         await rm(directory, {
@@ -414,7 +414,7 @@ async function createDesktopOverlay(overlayPath: string): Promise<void> {
  * @returns Whether the domain exists.
  *
  * @example
- * const exists = await desktopDomainExists("atelier-end-to-end-desktop");
+ * const exists = await desktopDomainExists("provision-end-to-end-desktop");
  */
 async function desktopDomainExists(name: string): Promise<boolean> {
     const result = await runVirsh(["dominfo", name]);
@@ -431,7 +431,7 @@ async function desktopDomainExists(name: string): Promise<boolean> {
  * @returns Whether a stale domain was removed.
  *
  * @example
- * const removed = await ensureDesktopDomainAbsent("atelier-end-to-end-desktop");
+ * const removed = await ensureDesktopDomainAbsent("provision-end-to-end-desktop");
  */
 async function ensureDesktopDomainAbsent(name: string): Promise<boolean> {
     const exists = await desktopDomainExists(name);
@@ -537,7 +537,7 @@ async function ensureHostTools(profile: string): Promise<void> {
  * @param name - Virtual machine name.
  *
  * @example
- * await ensureMultipassVirtualMachineAbsent("atelier-end-to-end-server");
+ * await ensureMultipassVirtualMachineAbsent("provision-end-to-end-server");
  */
 async function ensureMultipassVirtualMachineAbsent(name: string): Promise<void> {
     const exists = await virtualMachineExists(name);
@@ -654,7 +654,7 @@ function handleTerminate(): void {
  * @returns Ordered list items.
  *
  * @example
- * const items = instructionItems("server", "bash /tmp/atelier-bootstrap.sh server");
+ * const items = instructionItems("server", "bash /tmp/provision-bootstrap.sh server");
  */
 function instructionItems(profile: string, bootstrapCommand: string): Array<ListItem> {
     const instructions = instructionsFor(profile, bootstrapCommand);
@@ -678,7 +678,7 @@ function instructionItems(profile: string, bootstrapCommand: string): Array<List
  * @throws {Error} When launch fails.
  *
  * @example
- * await launchMultipassVirtualMachine("atelier-end-to-end-server");
+ * await launchMultipassVirtualMachine("provision-end-to-end-server");
  */
 async function launchMultipassVirtualMachine(name: string): Promise<void> {
     writeProgress(`Launching \`${name}\`...`);
@@ -708,7 +708,7 @@ async function launchMultipassVirtualMachine(name: string): Promise<void> {
  * @returns Viewer status row.
  *
  * @example
- * const row = launchViewer("atelier-end-to-end-desktop");
+ * const row = launchViewer("provision-end-to-end-desktop");
  */
 function launchViewer(name: string): Row {
     const command = `virt-viewer --connect ${LIBVIRT_CONNECTION} ${name}`;
@@ -785,12 +785,12 @@ async function main(): Promise<void> {
  * @throws {Error} When preparation fails.
  *
  * @example
- * const address = await prepareDesktopVirtualMachine("atelier-end-to-end-desktop");
+ * const address = await prepareDesktopVirtualMachine("provision-end-to-end-desktop");
  */
 async function prepareDesktopVirtualMachine(name: string): Promise<string> {
     writeProgress("Preparing desktop virtual machine...");
     const temporaryParent = tmpdir();
-    const temporaryPrefix = join(temporaryParent, "atelier-end-to-end-");
+    const temporaryPrefix = join(temporaryParent, "provision-end-to-end-");
     const directory = await mkdtemp(temporaryPrefix);
     temporaryDirectory = directory;
     await chmod(directory, TEMPORARY_DIRECTORY_PERMISSIONS);
@@ -1324,7 +1324,7 @@ async function verifyRepositoryState(): Promise<string> {
  * @returns IPv4 address, or null when not available.
  *
  * @example
- * const address = await virtualMachineAddress("atelier-end-to-end-desktop");
+ * const address = await virtualMachineAddress("provision-end-to-end-desktop");
  */
 async function virtualMachineAddress(name: string): Promise<null | string> {
     const result = await runVirsh(["domifaddr", name, "--source", "lease"]);
@@ -1345,7 +1345,7 @@ async function virtualMachineAddress(name: string): Promise<null | string> {
  * @returns Whether the virtual machine exists.
  *
  * @example
- * const exists = await virtualMachineExists("atelier-end-to-end-server");
+ * const exists = await virtualMachineExists("provision-end-to-end-server");
  */
 async function virtualMachineExists(name: string): Promise<boolean> {
     const result = await runMultipass(["info", name]);
@@ -1365,7 +1365,7 @@ async function virtualMachineExists(name: string): Promise<boolean> {
  * @throws {Error} When SSH access times out.
  *
  * @example
- * const address = await waitForDesktopSsh("atelier-end-to-end-desktop");
+ * const address = await waitForDesktopSsh("provision-end-to-end-desktop");
  */
 async function waitForDesktopSsh(name: string, attempt = 0): Promise<string> {
     const address = await virtualMachineAddress(name);

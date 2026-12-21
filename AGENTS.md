@@ -72,7 +72,7 @@ MISE_ENV=server mise config ls
 ```
 
 ```bash
-docker build -f development/Dockerfile -t atelier .
+docker build -f development/Dockerfile -t provision .
 ```
 
 Heavy checks run on demand:

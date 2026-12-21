@@ -1,6 +1,6 @@
 # Plan
 
-Definitive implementation plan for `atelier`.
+Definitive implementation plan for `provision`.
 
 This file is the starting point for fresh agent sessions.
 
@@ -10,7 +10,7 @@ Do not turn this file into a change log.
 
 ## Purpose
 
-`atelier` provisions Ubuntu desktops and servers.
+`provision` provisions Ubuntu desktops and servers.
 
 It manages:
 
@@ -565,7 +565,7 @@ Validation:
 - Boundary tests
 - All four profile configuration checks
 - `mise -C source run test-integration -- container`
-- `docker build -f source/Dockerfile -t atelier .`
+- `docker build -f source/Dockerfile -t provision .`
 - Selected manual end-to-end profiles
 - Verify no leftover virtual machines, containers, images, or overlays
 
@@ -640,7 +640,7 @@ Validation:
 - Boundary tests
 - All four profile configuration checks
 - `mise -C development run test-integration -- container`
-- `docker build -f development/Dockerfile -t atelier .`
+- `docker build -f development/Dockerfile -t provision .`
 
 ## Stage 8: Developer Setup — Done
 

@@ -1,11 +1,11 @@
-# atelier
+# provision
 
 Machine setup for Ubuntu desktops and servers.
 
 ## Bootstrap
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hurshb50/atelier/main/bootstrap.sh | bash -s -- desktop
+curl -fsSL https://raw.githubusercontent.com/hurshb50/provision/main/bootstrap.sh | bash -s -- desktop
 ```
 
 Profiles: `desktop`, `server`.

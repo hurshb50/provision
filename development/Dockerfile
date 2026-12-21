@@ -22,18 +22,18 @@ RUN mkdir -p ${HOME}/.cache
 
 RUN curl -fsSL https://mise.run | sh
 
-COPY --chown=${USER}:${USER} . ${HOME}/atelier
+COPY --chown=${USER}:${USER} . ${HOME}/provision
 
-RUN git -C ${HOME}/atelier init -q \
-    && git -C ${HOME}/atelier add -A \
-    && git -C ${HOME}/atelier -c user.name=tester -c user.email=tester@example.com commit -qm "Local source"
+RUN git -C ${HOME}/provision init -q \
+    && git -C ${HOME}/provision add -A \
+    && git -C ${HOME}/provision -c user.name=tester -c user.email=tester@example.com commit -qm "Local source"
 
 ARG PROFILE=server
 
 RUN MISE_GITHUB_ATTESTATIONS=false \
     MISE_SLSA=false \
     mise -E "${PROFILE}" bootstrap \
-      --from ~/atelier \
+      --from ~/provision \
       --from-dir ~/.dotfiles \
       --skip services \
       --force-dotfiles \

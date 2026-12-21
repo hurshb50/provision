@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "atelier",
+      "name": "provision",
       "devDependencies": {
         "@e18e/eslint-plugin": "0.8.1",
         "@stylistic/eslint-plugin": "6.0.1",

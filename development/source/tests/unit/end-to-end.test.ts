@@ -30,7 +30,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("Doctor passes");
         expect(combined).toContain("Docker group warning");
         expect(combined).toContain("Bootstrap rerun is idempotent");
-        expect(combined).toContain("bash /tmp/atelier-bootstrap.sh desktop");
+        expect(combined).toContain("bash /tmp/provision-bootstrap.sh desktop");
         expect(combined).toContain("Reboot works");
         expect(combined).toContain("all checks passed");
         expect(combined).toContain("GNOME settings");
@@ -38,7 +38,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("Zed");
         expect(combined).toContain("Brave");
         expect(combined).toContain("Profile is saved");
-        expect(combined).toContain("atelier-personal");
+        expect(combined).toContain("provision-personal");
         expect(combined).not.toContain("Secure Shell");
         expect(combined).not.toContain("localhost echo ok");
         expect(combined).not.toContain("signed in");
@@ -60,7 +60,7 @@ describe("end-to-end helpers", () => {
         const combined = items.join("\n");
         expect(combined).toContain("Doctor passes");
         expect(combined).toContain("Bootstrap rerun is idempotent");
-        expect(combined).toContain("bash /tmp/atelier-bootstrap.sh server");
+        expect(combined).toContain("bash /tmp/provision-bootstrap.sh server");
         expect(combined).toContain("Reboot works");
         expect(combined).toContain("Shell");
         expect(combined).toContain("GitHub");
@@ -85,8 +85,8 @@ describe("end-to-end helpers", () => {
     });
 
     it("builds manual setup instructions", () => {
-        const desktopCommand = "bash /tmp/atelier-bootstrap.sh desktop";
-        const serverCommand = "bash /tmp/atelier-bootstrap.sh server";
+        const desktopCommand = "bash /tmp/provision-bootstrap.sh desktop";
+        const serverCommand = "bash /tmp/provision-bootstrap.sh server";
         const desktop = instructionsFor("desktop", desktopCommand);
         const server = instructionsFor("server", serverCommand);
         const desktopText = desktop.join("\n");
@@ -123,11 +123,11 @@ describe("end-to-end helpers", () => {
         const overlayPath = join("virtual-machines", "overlay&test.qcow2");
 
         const configuration = buildDesktopDomainConfiguration({
-            name: "atelier-end-to-end-desktop",
+            name: "provision-end-to-end-desktop",
             overlayPath,
         });
 
-        expect(configuration).toContain("<name>atelier-end-to-end-desktop</name>");
+        expect(configuration).toContain("<name>provision-end-to-end-desktop</name>");
         expect(configuration).toContain('<source file="virtual-machines/overlay&amp;test.qcow2"/>');
         expect(configuration).toContain('<source network="default"/>');
         expect(configuration).toContain('<graphics type="spice"');

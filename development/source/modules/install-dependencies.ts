@@ -1,4 +1,4 @@
-const BASE_BUILDER_NAME = "atelier-base-builder";
+const BASE_BUILDER_NAME = "provision-base-builder";
 const BASE_DISK_SIZE_GIGABYTES = 40;
 const BASE_INSTALLATION_TIMEOUT_MINUTES = 60;
 const BASE_MEMORY_MEGABYTES = 4096;
@@ -6,7 +6,7 @@ const BASE_VIRTUAL_CPUS = 2;
 const DESKTOP_IMAGE_URL = "https://releases.ubuntu.com/26.04/ubuntu-26.04-desktop-amd64.iso";
 
 const TEST_USER_PASSWORD_HASH =
-    "$6$atelier$d9oUc19lo9HDu4W1QpAK897b8fDxWNgG2mMP7/v4kTb0nOF1cwKsr0BHVEY2HuQRFUc.sdrNDIQ/7Efmy.4hq.";
+    "$6$provision$8iHpFCfiDUhROczBOtGhsS2dXuf9AzD7U.TgTChVzmR6RascGSYEHXmccp2cJI4y1L7qwIqV/VmUXTvm27w1W/";
 
 const DEVELOPMENT_HOST_PACKAGES = [
     "acl",
@@ -43,7 +43,7 @@ function buildAutoinstallConfiguration(options: AutoinstallOptions): string {
 autoinstall:
   version: 1
   identity:
-    hostname: atelier-base
+    hostname: provision-base
     password: "${TEST_USER_PASSWORD_HASH}"
     username: tester
   ssh:

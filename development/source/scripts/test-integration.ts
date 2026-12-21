@@ -33,7 +33,7 @@ const INTEGRATION_TEST_DIRECTORY = fileURLToPath(INTEGRATION_TEST_URL);
 const REPOSITORY_URL = new URL("../../../", import.meta.url);
 const REPOSITORY_ROOT = fileURLToPath(REPOSITORY_URL);
 const MULTIPASS_IMAGE = "26.04";
-const VIRTUAL_MACHINE_PREFIX = "atelier-integration-";
+const VIRTUAL_MACHINE_PREFIX = "provision-integration-";
 const PROFILES = ["desktop", "server"];
 
 const IDEMPOTENCE_MARKERS = [
@@ -76,10 +76,10 @@ let temporaryDirectory: null | string = null;
  * @throws {Error} When bootstrap fails.
  *
  * @example
- * const output = await bootstrapVirtualMachine("atelier-integration-server", "server");
+ * const output = await bootstrapVirtualMachine("provision-integration-server", "server");
  */
 async function bootstrapVirtualMachine(name: string, profile: string): Promise<string> {
-    const command = `export PATH="$HOME/.local/bin:$PATH" && MISE_GITHUB_ATTESTATIONS=false MISE_SLSA=false mise -E "${profile}" bootstrap --from "$HOME/atelier" --from-dir "$HOME/.dotfiles" --force-dotfiles --save-env --yes`;
+    const command = `export PATH="$HOME/.local/bin:$PATH" && MISE_GITHUB_ATTESTATIONS=false MISE_SLSA=false mise -E "${profile}" bootstrap --from "$HOME/provision" --from-dir "$HOME/.dotfiles" --force-dotfiles --save-env --yes`;
     const result = await executeVirtualMachine(name, command);
     ensureSuccess(result, "bootstrap");
 
@@ -116,15 +116,15 @@ function checkIdempotence(output: string): void {
  * @throws {Error} When archiving, transferring, or extracting fails.
  *
  * @example
- * await copyWorkingTree("atelier-integration-server");
+ * await copyWorkingTree("provision-integration-server");
  */
 async function copyWorkingTree(name: string): Promise<void> {
     writeProgress("Copying the working tree...");
     const temporaryParent = homedir();
-    const temporaryPrefix = join(temporaryParent, "atelier-integration-");
+    const temporaryPrefix = join(temporaryParent, "provision-integration-");
     const directory = await mkdtemp(temporaryPrefix);
     temporaryDirectory = directory;
-    const archivePath = join(directory, "atelier.tar.gz");
+    const archivePath = join(directory, "provision.tar.gz");
 
     try {
         const archive = await runCommand({
@@ -141,12 +141,12 @@ async function copyWorkingTree(name: string): Promise<void> {
         });
 
         ensureSuccess(archive, "archive");
-        const transfer = await runMultipass(["transfer", archivePath, `${name}:/tmp/atelier.tar.gz`]);
+        const transfer = await runMultipass(["transfer", archivePath, `${name}:/tmp/provision.tar.gz`]);
         ensureSuccess(transfer, "transfer");
 
         const extract = await executeVirtualMachine(
             name,
-            'mkdir -p "$HOME/atelier" && tar -xzf /tmp/atelier.tar.gz -C "$HOME/atelier" && rm -f /tmp/atelier.tar.gz && git -C "$HOME/atelier" init -q && git -C "$HOME/atelier" add -A && git -C "$HOME/atelier" -c user.name=tester -c user.email=tester@example.com commit -qm "Local source"',
+            'mkdir -p "$HOME/provision" && tar -xzf /tmp/provision.tar.gz -C "$HOME/provision" && rm -f /tmp/provision.tar.gz && git -C "$HOME/provision" init -q && git -C "$HOME/provision" add -A && git -C "$HOME/provision" -c user.name=tester -c user.email=tester@example.com commit -qm "Local source"',
         );
 
         ensureSuccess(extract, "extract");
@@ -161,7 +161,7 @@ async function copyWorkingTree(name: string): Promise<void> {
  * @param name - Virtual machine name.
  *
  * @example
- * await deleteVirtualMachine("atelier-integration-server");
+ * await deleteVirtualMachine("provision-integration-server");
  */
 async function deleteVirtualMachine(name: string): Promise<void> {
     const exists = await virtualMachineExists(name);
@@ -247,7 +247,7 @@ function ensureSuccess(result: CommandResult, label: string): void {
  * @param name - Virtual machine name.
  *
  * @example
- * await ensureVirtualMachineAbsent("atelier-integration-server");
+ * await ensureVirtualMachineAbsent("provision-integration-server");
  */
 async function ensureVirtualMachineAbsent(name: string): Promise<void> {
     const exists = await virtualMachineExists(name);
@@ -275,7 +275,7 @@ async function ensureVirtualMachineAbsent(name: string): Promise<void> {
  * @returns Command result.
  *
  * @example
- * const result = await executeVirtualMachine("atelier-integration-server", "mise --version");
+ * const result = await executeVirtualMachine("provision-integration-server", "mise --version");
  */
 async function executeVirtualMachine(name: string, command: string): Promise<CommandResult> {
     return runMultipass(["exec", name, "--", "bash", "-lc", command]);
@@ -341,7 +341,7 @@ function handleTerminate(): void {
  * @throws {Error} When launch fails.
  *
  * @example
- * await launchVirtualMachine("atelier-integration-server");
+ * await launchVirtualMachine("provision-integration-server");
  */
 async function launchVirtualMachine(name: string): Promise<void> {
     writeProgress(`Launching \`${name}\`...`);
@@ -421,7 +421,7 @@ async function main(): Promise<void> {
  * @throws {Error} When provisioning fails.
  *
  * @example
- * await provisionVirtualMachine("atelier-integration-server");
+ * await provisionVirtualMachine("provision-integration-server");
  */
 async function provisionVirtualMachine(name: string): Promise<void> {
     writeProgress("Installing prerequisites and mise...");
@@ -524,7 +524,7 @@ async function runContainerCheck(): Promise<void> {
  * @throws {Error} When doctor fails.
  *
  * @example
- * await runDoctor("atelier-integration-server");
+ * await runDoctor("provision-integration-server");
  */
 async function runDoctor(name: string): Promise<void> {
     writeProgress("Running doctor...");
@@ -680,7 +680,7 @@ async function stopVirtualMachine(signal: NodeJS.Signals): Promise<void> {
  * @returns Whether the virtual machine exists.
  *
  * @example
- * const exists = await virtualMachineExists("atelier-integration-server");
+ * const exists = await virtualMachineExists("provision-integration-server");
  */
 async function virtualMachineExists(name: string): Promise<boolean> {
     const result = await runMultipass(["info", name]);

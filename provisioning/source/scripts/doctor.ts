@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
+import { buildCleanupPlan, cleanupPlanItems } from "../modules/cleanup.ts";
 import { runCommand } from "../modules/command.ts";
 import { isSocket, pathExists } from "../modules/files.ts";
 import { checkBootstrap, checkDotfiles, type CheckResult as MiseCheckResult } from "../modules/mise.ts";
@@ -190,6 +191,46 @@ async function checkAgentSocket(path: string): Promise<DoctorCheck> {
         status: "warn",
         value: "Not connected",
     };
+}
+
+/**
+ * Checks for retired tools and approved defaults.
+ *
+ * @param context - Profile and home directory.
+ *
+ * @returns Cleanup checks.
+ *
+ * @example
+ * const checks = await checkCleanup({ home: "/home/me", profile: "desktop" });
+ */
+async function checkCleanup(context: ProfileContext): Promise<Array<DoctorCheck>> {
+    const plan = await buildCleanupPlan({ homeDirectory: context.home });
+    const items = cleanupPlanItems(plan);
+    const hasItems = items.length > 0;
+    const empty = !hasItems;
+    const label = "Retired items";
+    const section = "Cleanup";
+
+    if (empty) {
+        return [
+            {
+                label,
+                section,
+                status: "pass",
+                value: "None",
+            },
+        ];
+    }
+
+    return [
+        {
+            details: items,
+            label,
+            section,
+            status: "fail",
+            value: `${items.length} pending`,
+        },
+    ];
 }
 
 /**
@@ -501,6 +542,7 @@ function doctorSteps(check: DoctorCheck): Array<ListItem> {
     const dotfiles = check.label === "Dotfiles";
     const agent = check.label === "1Password agent";
     const gnome = check.label === "GNOME theme";
+    const cleanup = check.label === "Retired items";
 
     if (dockerGroup) {
         steps.push({
@@ -527,6 +569,13 @@ function doctorSteps(check: DoctorCheck): Array<ListItem> {
         steps.push({
             kind: "text",
             text: "Use a dark GNOME color scheme.",
+        });
+    }
+
+    if (cleanup) {
+        steps.push({
+            kind: "text",
+            text: "Run bootstrap to remove retired items.",
         });
     }
 
@@ -670,6 +719,8 @@ async function main(): Promise<void> {
     });
 
     checks.push(...absentChecks);
+    const cleanupChecks = await checkCleanup(context);
+    checks.push(...cleanupChecks);
     const fileItems = filesFor(context);
 
     const fileChecks = await collect({

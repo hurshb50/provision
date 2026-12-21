@@ -21,7 +21,10 @@ post-packages = [
     'sudo rm -f /etc/apt/sources.list.d/1password.sources /etc/apt/sources.list.d/1password.list',
 ]
 post-repos = 'cd ~/.local/share/blesh && make -s'
-pre-packages = 'sudo rm -f /etc/apt/sources.list.d/1password.sources /etc/apt/sources.list.d/1password.list'
+pre-packages = [
+    'sudo rm -f /etc/apt/sources.list.d/1password.sources /etc/apt/sources.list.d/1password.list',
+    '{{ mise_bin | quote }} x http:bun@canary -- bun {{ config_root | quote }}/provisioning/source/scripts/cleanup.ts',
+]
 
 [bootstrap.packages]
 "apt:build-essential" = "latest"

@@ -8,8 +8,6 @@ Unit tests live in `development/source/tests/unit`.
 
 Integration tests live in `development/source/tests/integration`.
 
-Current plan and status: `documentation/plan.md`.
-
 ## Layout
 
 ```text

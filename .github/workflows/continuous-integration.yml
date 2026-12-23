@@ -25,7 +25,7 @@ jobs:
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
       - name: Check Nix formatting
-        run: nix run nixpkgs#nixfmt-rfc-style -- --check flake.nix nix nixos home hosts
+        run: nix run nixpkgs#nixfmt -- --check flake.nix nix nixos home hosts
       - name: Lint shell scripts
         run: nix shell nixpkgs#shellcheck -c shellcheck provisioning/source/scripts/setup-authentication.sh
       - name: Check flake

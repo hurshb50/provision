@@ -1,10 +1,10 @@
 [tasks.format-fix]
 description = "Format Nix files"
-run = "nix run nixpkgs#nixfmt-rfc-style -- ../flake.nix ../nix ../nixos ../home ../hosts"
+run = "nix run nixpkgs#nixfmt -- ../flake.nix ../nix ../nixos ../home ../hosts"
 
 [tasks.format-check]
 description = "Check Nix formatting"
-run = "nix run nixpkgs#nixfmt-rfc-style -- --check ../flake.nix ../nix ../nixos ../home ../hosts"
+run = "nix run nixpkgs#nixfmt -- --check ../flake.nix ../nix ../nixos ../home ../hosts"
 
 [tasks.lint-check]
 description = "Lint shell scripts"

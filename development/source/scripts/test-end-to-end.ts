@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdir, mkdtemp, open, readFile, rm } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -47,8 +48,6 @@ import {
     writeWarning,
 } from "../modules/terminal.ts";
 
-/* eslint-disable jsdoc/require-returns, jsdoc/require-throws, max-nested-callbacks, no-restricted-syntax, sonarjs/no-inconsistent-returns, unicorn/max-nested-calls */
-
 const EXIT_FAILURE = 1;
 const EXIT_INTERRUPT = 130;
 const EXIT_TERMINATE = 143;
@@ -59,7 +58,8 @@ const CHECKLIST_DEFAULT_INDEX = 0;
 const DETAIL_LINE_LIMIT = 10;
 const LOG_LINE_LIMIT = 20;
 const LOCALHOST = "127.0.0.1";
-const REPOSITORY_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const REPOSITORY_URL = new URL("../../../", import.meta.url);
+const REPOSITORY_ROOT = fileURLToPath(REPOSITORY_URL);
 
 const REMOVE_OPTIONS = {
     force: true,
@@ -122,13 +122,15 @@ async function askChecklistItem(options: ChecklistState): Promise<Array<Checklis
     const prompt = formatPrompt(options.index, item, options.capabilities);
 
     const answer = await askQuestion({
+        iterator: options.iterator,
         prompt,
         reader: options.reader,
     });
 
     const parsed = parseChecklistAnswer(answer);
+    const invalid = parsed === null;
 
-    if (parsed === null) {
+    if (invalid) {
         writeWarning("Answer `y`, `n`, or `s`.");
 
         return askChecklistItem(options);
@@ -158,10 +160,16 @@ async function askChecklistItem(options: ChecklistState): Promise<Array<Checklis
  * const answer = await askQuestion({ reader, prompt: "Continue? " });
  */
 async function askQuestion(options: AskQuestionOptions): Promise<string> {
-    // eslint-disable-next-line promise/avoid-new
-    return new Promise((resolve) => {
-        options.reader.question(options.prompt, resolve);
-    });
+    options.reader.setPrompt(options.prompt);
+    options.reader.prompt();
+    const result = await options.iterator.next();
+    const closed = result.done === true;
+
+    if (closed) {
+        throw new Error("Checklist input closed.");
+    }
+
+    return result.value;
 }
 
 /**
@@ -261,12 +269,13 @@ async function buildVirtualMachine(options: BuildVmOptions): Promise<string> {
     const failed = result.exitCode !== 0;
 
     if (failed) {
-        throw new Error(`VM build failed.\n${failureDetail(result)}`);
+        throw failureError("VM build failed.", result);
     }
 
     const outPath = lastNonEmptyLine(result.stdout);
+    const missing = outPath === null;
 
-    if (outPath === null) {
+    if (missing) {
         throw new Error("VM build produced no output path.");
     }
 
@@ -289,15 +298,17 @@ async function cleanup(): Promise<void> {
     cleaned = true;
     const machine = activeVirtualMachine;
     activeVirtualMachine = null;
+    const machineRunning = machine !== null && machine.exitCode === null && machine.signalCode === null;
 
-    if (machine !== null && machine.exitCode === null && machine.signalCode === null) {
+    if (machineRunning) {
         machine.kill("SIGKILL");
     }
 
     const directory = temporaryDirectory;
     temporaryDirectory = null;
+    const hasDirectory = directory !== null;
 
-    if (directory !== null) {
+    if (hasDirectory) {
         await rm(directory, REMOVE_OPTIONS);
     }
 }
@@ -332,10 +343,11 @@ async function copyRepository(options: SshOptions): Promise<void> {
     const archiveFailed = archiveResult.exitCode !== 0;
 
     if (archiveFailed) {
-        throw new Error(`Could not archive the repository.\n${failureDetail(archiveResult)}`);
+        throw failureError("Could not archive the repository.", archiveResult);
     }
 
     const remoteArchive = `/home/${options.username}/provision.tar.gz`;
+    const port = String(options.port);
 
     const scpResult = await runCommand({
         commandArguments: [
@@ -349,7 +361,7 @@ async function copyRepository(options: SshOptions): Promise<void> {
             "-i",
             options.identityPath,
             "-P",
-            String(options.port),
+            port,
             archivePath,
             `${options.username}@${LOCALHOST}:${remoteArchive}`,
         ],
@@ -358,7 +370,7 @@ async function copyRepository(options: SshOptions): Promise<void> {
     const scpFailed = scpResult.exitCode !== 0;
 
     if (scpFailed) {
-        throw new Error(`Could not copy the repository into the VM.\n${failureDetail(scpResult)}`);
+        throw failureError("Could not copy the repository into the VM.", scpResult);
     }
 
     const extractResult = await runSshCommand({
@@ -371,7 +383,7 @@ async function copyRepository(options: SshOptions): Promise<void> {
     const extractFailed = extractResult.exitCode !== 0;
 
     if (extractFailed) {
-        throw new Error(`Could not extract the repository in the VM.\n${failureDetail(extractResult)}`);
+        throw failureError("Could not extract the repository in the VM.", extractResult);
     }
 }
 
@@ -395,7 +407,7 @@ async function ensureCleanRepository(): Promise<void> {
     const failed = result.exitCode !== 0;
 
     if (failed) {
-        throw new Error(`Could not inspect the git working tree.\n${failureDetail(result)}`);
+        throw failureError("Could not inspect the git working tree.", result);
     }
 
     const dirty = result.stdout.trim() !== "";
@@ -410,19 +422,23 @@ async function ensureCleanRepository(): Promise<void> {
  *
  * @param profile - Active profile.
  *
+ * @throws When a desktop run has no graphical session.
+ *
  * @example
  * ensureDisplay("desktop");
  */
 function ensureDisplay(profile: string): void {
     const desktop = isDesktopProfile(profile);
+    const server = !desktop;
 
-    if (!desktop) {
+    if (server) {
         return;
     }
 
     const hasDisplay = (process.env.DISPLAY ?? "") !== "" || (process.env.WAYLAND_DISPLAY ?? "") !== "";
+    const noDisplay = !hasDisplay;
 
-    if (!hasDisplay) {
+    if (noDisplay) {
         throw new Error("The desktop end-to-end check requires a graphical session.");
     }
 }
@@ -474,6 +490,23 @@ function failureDetail(result: CommandResult): string {
 }
 
 /**
+ * Builds an error with command failure detail.
+ *
+ * @param message - Error summary.
+ * @param result - Failed command result.
+ *
+ * @returns Error with failure output.
+ *
+ * @example
+ * const error = failureError("Command failed.", result);
+ */
+function failureError(message: string, result: CommandResult): Error {
+    const detail = failureDetail(result);
+
+    return new Error(`${message}\n${detail}`);
+}
+
+/**
  * Finds an available local TCP port.
  *
  * @returns Available port number.
@@ -482,28 +515,23 @@ function failureDetail(result: CommandResult): string {
  * const port = await findAvailablePort();
  */
 async function findAvailablePort(): Promise<number> {
-    // eslint-disable-next-line promise/avoid-new
-    return new Promise((resolve, reject) => {
-        const server = createServer();
-        server.once("error", reject);
+    const server = createServer();
+    server.listen(0, LOCALHOST);
+    await once(server, "listening");
+    const address = server.address();
+    const usable = address !== null && typeof address !== "string";
+    const unusable = !usable;
 
-        server.listen(0, LOCALHOST, () => {
-            const address = server.address();
-            const usable = address !== null && typeof address !== "string";
+    if (unusable) {
+        server.close();
+        throw new Error("Could not determine an available port.");
+    }
 
-            if (!usable) {
-                server.close();
-                reject(new Error("Could not determine an available port."));
-                return;
-            }
+    const port = address.port;
+    server.close();
+    await once(server, "close");
 
-            const port = address.port;
-
-            server.close(() => {
-                resolve(port);
-            });
-        });
-    });
+    return port;
 }
 
 /**
@@ -527,7 +555,7 @@ async function generateTestKey(options: DirectoryOptions): Promise<TestKey> {
     const failed = result.exitCode !== 0;
 
     if (failed) {
-        throw new Error(`Could not generate the test SSH key.\n${failureDetail(result)}`);
+        throw failureError("Could not generate the test SSH key.", result);
     }
 
     const publicKeyText = await readFile(publicKeyPath, "utf8");
@@ -563,35 +591,18 @@ async function handleSignal(exitCode: number): Promise<never> {
  * const open = await isPortOpen({ host: "127.0.0.1", port: 2222 });
  */
 async function isPortOpen(options: PortOptions): Promise<boolean> {
-    // eslint-disable-next-line promise/avoid-new
-    return new Promise((resolve) => {
-        const socket = createConnection(options);
-        let settled = false;
+    const socket = createConnection(options);
+    const signal = AbortSignal.timeout(CONNECT_TIMEOUT_MS);
 
-        const finish = (isOpen: boolean): void => {
-            const alreadySettled = settled;
+    try {
+        await once(socket, "connect", { signal });
 
-            if (alreadySettled) {
-                return;
-            }
-
-            settled = true;
-            socket.destroy();
-            resolve(isOpen);
-        };
-
-        socket.once("connect", () => {
-            finish(true);
-        });
-
-        socket.once("error", () => {
-            finish(false);
-        });
-
-        socket.setTimeout(CONNECT_TIMEOUT_MS, () => {
-            finish(false);
-        });
-    });
+        return true;
+    } catch {
+        return false;
+    } finally {
+        socket.destroy();
+    }
 }
 
 /**
@@ -652,8 +663,9 @@ async function main(): Promise<void> {
  */
 async function readLogTail(logPath: string): Promise<string> {
     const exists = await pathExists(logPath);
+    const missing = !exists;
 
-    if (!exists) {
+    if (missing) {
         return "";
     }
 
@@ -685,27 +697,33 @@ function registerSignalHandlers(): void {
  *
  * @returns Profile name.
  *
+ * @throws When the profile is missing, unknown, or extra arguments exist.
+ *
  * @example
  * const profile = resolveProfile(["desktop"]);
  */
 function resolveProfile(commandArguments: Array<string>): string {
     const [argument, ...remaining] = commandArguments;
     const extra = remaining.length > 0;
+    const profileList = PROFILES.join(", ");
 
     if (extra) {
-        throw new Error(`Unexpected arguments: ${remaining.join(" ")}`);
+        const unexpected = remaining.join(" ");
+
+        throw new Error(`Unexpected arguments: ${unexpected}`);
     }
 
     const missing = argument === undefined;
 
     if (missing) {
-        throw new Error(`Missing profile. Choose one of: ${PROFILES.join(", ")}.`);
+        throw new Error(`Missing profile. Choose one of: ${profileList}.`);
     }
 
     const valid = PROFILES.includes(argument);
+    const invalid = !valid;
 
-    if (!valid) {
-        throw new Error(`Unknown profile: \`${argument}\`. Choose one of: ${PROFILES.join(", ")}.`);
+    if (invalid) {
+        throw new Error(`Unknown profile: \`${argument}\`. Choose one of: ${profileList}.`);
     }
 
     return argument;
@@ -723,14 +741,16 @@ function resolveProfile(commandArguments: Array<string>): string {
  */
 async function runChecklist(options: ChecklistOptions): Promise<Array<ChecklistResult>> {
     const capabilities = detectCapabilities(process.stdout, process.env);
+    const legend = formatLegend(CHECKLIST_LEGEND, capabilities);
     writeSectionHeading("Manual checklist");
-    writeInfo(formatLegend(CHECKLIST_LEGEND, capabilities));
+    writeInfo(legend);
     writeInfo("");
 
     const results = await askChecklistItem({
         capabilities,
         index: CHECKLIST_DEFAULT_INDEX,
         items: options.items,
+        iterator: options.iterator,
         reader: options.reader,
         results: [],
     });
@@ -759,7 +779,9 @@ async function runEndToEnd(): Promise<void> {
     ensureDisplay(profile);
     ensureHostCommands();
     await ensureCleanRepository();
-    const directory = await mkdtemp(join(tmpdir(), "provision-e2e-"));
+    const baseDirectory = tmpdir();
+    const directoryPrefix = join(baseDirectory, "provision-e2e-");
+    const directory = await mkdtemp(directoryPrefix);
     temporaryDirectory = directory;
     const key = await generateTestKey({ directory });
     const port = await findAvailablePort();
@@ -771,8 +793,9 @@ async function runEndToEnd(): Promise<void> {
 
     const runnerPath = join(outPath, "bin", `run-${profile}-vm`);
     const hasRunner = await pathExists(runnerPath);
+    const missing = !hasRunner;
 
-    if (!hasRunner) {
+    if (missing) {
         throw new Error(`VM runner is missing: ${runnerPath}`);
     }
 
@@ -797,8 +820,10 @@ async function runEndToEnd(): Promise<void> {
         username: DEFAULT_USERNAME,
     });
 
+    const checks = prechecksFor(profile);
+
     const precheckRows = await runPrechecks({
-        checks: prechecksFor(profile),
+        checks,
         identityPath: key.privateKeyPath,
         port,
         username: DEFAULT_USERNAME,
@@ -860,20 +885,24 @@ async function runEndToEnd(): Promise<void> {
         ...precheckRows,
     ];
 
-    writeReport(
-        buildSetupReport({
-            instructions,
-            rows: setupRows,
-        }),
-    );
+    const setupReport = buildSetupReport({
+        instructions,
+        rows: setupRows,
+    });
+
+    writeReport(setupReport);
 
     const reader = createInterface({
         input: process.stdin,
         output: process.stdout,
     });
 
+    const iterator = reader[Symbol.asyncIterator]();
+    const items = checklistFor(profile);
+
     const results = await runChecklist({
-        items: checklistFor(profile),
+        items,
+        iterator,
         reader,
     });
 
@@ -925,7 +954,9 @@ async function runPrecheckCheck(options: PrecheckCheckOptions): Promise<Row> {
         value: failed ? "Failed" : "Passed",
     };
 
-    if (!failed) {
+    const passed = !failed;
+
+    if (passed) {
         return row;
     }
 
@@ -1039,7 +1070,8 @@ async function runSshCommand(options: SshRunOptions): Promise<CommandResult> {
 async function startVirtualMachine(options: StartVmOptions): Promise<RunningVm> {
     const logPath = join(options.directory, "vm.log");
     const logHandle = await open(logPath, "w");
-    const qemuOptions = isDesktopProfile(options.profile) ? QEMU_DESKTOP_OPTIONS : QEMU_SERVER_OPTIONS;
+    const desktop = isDesktopProfile(options.profile);
+    const qemuOptions = desktop ? QEMU_DESKTOP_OPTIONS : QEMU_SERVER_OPTIONS;
 
     const environment = {
         ...process.env,
@@ -1077,11 +1109,15 @@ async function startVirtualMachine(options: StartVmOptions): Promise<RunningVm> 
  * const status = statusForAnswer("pass");
  */
 function statusForAnswer(answer: ChecklistAnswer): Status {
-    if (answer === "fail") {
+    const failed = answer === "fail";
+
+    if (failed) {
         return "fail";
     }
 
-    if (answer === "skip") {
+    const skipped = answer === "skip";
+
+    if (skipped) {
         return "warn";
     }
 
@@ -1101,8 +1137,9 @@ function statusForAnswer(answer: ChecklistAnswer): Status {
 function summarizeOutput(result: CommandResult): Array<string> {
     const combined = `${result.stdout}\n${result.stderr}`;
     const output = combined.trim();
+    const empty = output === "";
 
-    if (output === "") {
+    if (empty) {
         return [`Exit code ${result.exitCode}.`];
     }
 
@@ -1120,11 +1157,15 @@ function summarizeOutput(result: CommandResult): Array<string> {
  * const value = valueForAnswer("pass");
  */
 function valueForAnswer(answer: ChecklistAnswer): string {
-    if (answer === "fail") {
+    const failed = answer === "fail";
+
+    if (failed) {
         return "Failed";
     }
 
-    if (answer === "skip") {
+    const skipped = answer === "skip";
+
+    if (skipped) {
         return "Skipped";
     }
 
@@ -1144,11 +1185,15 @@ async function waitForSsh(options: SshWaitOptions): Promise<void> {
     const exited = options.process.exitCode !== null || options.process.signalCode !== null;
 
     if (exited) {
-        throw new Error(`VM exited before SSH was ready.\n${await readLogTail(options.logPath)}`);
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`VM exited before SSH was ready.\n${logTail}`);
     }
 
     if (expired) {
-        throw new Error(`Timed out waiting for SSH.\n${await readLogTail(options.logPath)}`);
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`Timed out waiting for SSH.\n${logTail}`);
     }
 
     const service = `home-manager-${options.username}.service`;
@@ -1160,13 +1205,13 @@ async function waitForSsh(options: SshWaitOptions): Promise<void> {
         username: options.username,
     });
 
-    if (result.exitCode === 0) {
-        return;
+    const ready = result.exitCode === 0;
+    const waiting = !ready;
+
+    if (waiting) {
+        await Bun.sleep(POLL_INTERVAL_MS);
+        await waitForSsh(options);
     }
-
-    await Bun.sleep(POLL_INTERVAL_MS);
-
-    return waitForSsh(options);
 }
 
 /**
@@ -1182,11 +1227,15 @@ async function waitForTcp(options: TcpWaitOptions): Promise<void> {
     const exited = options.process.exitCode !== null || options.process.signalCode !== null;
 
     if (exited) {
-        throw new Error(`VM exited before SSH was ready.\n${await readLogTail(options.logPath)}`);
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`VM exited before SSH was ready.\n${logTail}`);
     }
 
     if (expired) {
-        throw new Error(`Timed out waiting for the VM port.\n${await readLogTail(options.logPath)}`);
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`Timed out waiting for the VM port.\n${logTail}`);
     }
 
     const portOpen = await isPortOpen({
@@ -1194,13 +1243,12 @@ async function waitForTcp(options: TcpWaitOptions): Promise<void> {
         port: options.port,
     });
 
-    if (portOpen) {
-        return;
+    const waiting = !portOpen;
+
+    if (waiting) {
+        await Bun.sleep(POLL_INTERVAL_MS);
+        await waitForTcp(options);
     }
-
-    await Bun.sleep(POLL_INTERVAL_MS);
-
-    return waitForTcp(options);
 }
 
 /**
@@ -1233,6 +1281,8 @@ async function waitForVm(options: WaitVmOptions): Promise<void> {
 }
 
 interface AskQuestionOptions {
+    /** Async line iterator. */
+    iterator: AsyncIterableIterator<string>;
     /** Prompt text. */
     prompt: string;
     /** Input reader. */
@@ -1249,6 +1299,8 @@ interface BuildVmOptions {
 interface ChecklistOptions {
     /** Checklist items. */
     items: Array<string>;
+    /** Async line iterator. */
+    iterator: AsyncIterableIterator<string>;
     /** Input reader. */
     reader: Interface;
 }
@@ -1260,6 +1312,8 @@ interface ChecklistState {
     index: number;
     /** Checklist items. */
     items: Array<string>;
+    /** Async line iterator. */
+    iterator: AsyncIterableIterator<string>;
     /** Input reader. */
     reader: Interface;
     /** Collected results. */

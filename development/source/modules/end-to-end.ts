@@ -1,7 +1,5 @@
 import { resolve } from "node:path";
 
-/* eslint-disable no-restricted-syntax */
-
 const DEFAULT_USERNAME = "hursh";
 const PROFILES: Array<string> = ["desktop", "server"];
 const SSH_PORT = 22;
@@ -118,11 +116,14 @@ function buildSshArguments(options: SshCommandOptions): Array<string> {
         `${options.username}@127.0.0.1`,
     ];
 
-    if (options.command === undefined) {
+    const command = options.command;
+    const hasNoCommand = command === undefined;
+
+    if (hasNoCommand) {
         return argumentsList;
     }
 
-    return [...argumentsList, options.command];
+    return [...argumentsList, command];
 }
 
 /**
@@ -281,7 +282,9 @@ function prechecksFor(profile: string): Array<Precheck> {
         },
     ];
 
-    if (!isDesktopProfile(profile)) {
+    const server = !isDesktopProfile(profile);
+
+    if (server) {
         return commonChecks;
     }
 

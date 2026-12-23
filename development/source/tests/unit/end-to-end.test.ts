@@ -17,8 +17,6 @@ import {
     SSH_PORT,
 } from "../../modules/end-to-end.ts";
 
-/* eslint-disable unicorn/max-nested-calls */
-
 const TEST_PORT = 2222;
 const TEST_ROOT = tmpdir();
 const TEST_IDENTITY = join(TEST_ROOT, "test-key");
@@ -199,13 +197,14 @@ describe("end-to-end helpers", () => {
             username: DEFAULT_USERNAME,
         });
 
+        const portText = String(TEST_PORT);
         expect(argumentsList).toContain("BatchMode=yes");
         expect(argumentsList).toContain("StrictHostKeyChecking=no");
         expect(argumentsList).toContain("UserKnownHostsFile=/dev/null");
         expect(argumentsList).toContain("-i");
         expect(argumentsList).toContain(TEST_IDENTITY);
         expect(argumentsList).toContain("-p");
-        expect(argumentsList).toContain(String(TEST_PORT));
+        expect(argumentsList).toContain(portText);
         expect(argumentsList).toContain("hursh@127.0.0.1");
         expect(argumentsList).not.toContain("true");
     });
@@ -218,7 +217,8 @@ describe("end-to-end helpers", () => {
             username: DEFAULT_USERNAME,
         });
 
-        expect(argumentsList.at(-1)).toBe("hostname");
+        const lastArgument = argumentsList.at(-1);
+        expect(lastArgument).toBe("hostname");
     });
 
     it("formats an SSH command", () => {
@@ -228,23 +228,33 @@ describe("end-to-end helpers", () => {
             username: DEFAULT_USERNAME,
         });
 
+        const portText = String(TEST_PORT);
         expect(command).toContain(`ssh -i ${TEST_IDENTITY}`);
-        expect(command).toContain(`-p ${String(TEST_PORT)}`);
+        expect(command).toContain(`-p ${portText}`);
         expect(command).toContain("StrictHostKeyChecking=no");
         expect(command).toContain("UserKnownHostsFile=/dev/null");
         expect(command).toContain("hursh@127.0.0.1");
     });
 
     it("parses checklist answers", () => {
-        expect(parseChecklistAnswer("y")).toBe("pass");
-        expect(parseChecklistAnswer("yes")).toBe("pass");
-        expect(parseChecklistAnswer(" Y ")).toBe("pass");
-        expect(parseChecklistAnswer("n")).toBe("fail");
-        expect(parseChecklistAnswer("no")).toBe("fail");
-        expect(parseChecklistAnswer("s")).toBe("skip");
-        expect(parseChecklistAnswer("skip")).toBe("skip");
-        expect(parseChecklistAnswer("maybe")).toBeNull();
-        expect(parseChecklistAnswer("")).toBeNull();
+        const yes = parseChecklistAnswer("y");
+        const fullYes = parseChecklistAnswer("yes");
+        const paddedYes = parseChecklistAnswer(" Y ");
+        const no = parseChecklistAnswer("n");
+        const fullNo = parseChecklistAnswer("no");
+        const skipped = parseChecklistAnswer("s");
+        const fullSkip = parseChecklistAnswer("skip");
+        const maybe = parseChecklistAnswer("maybe");
+        const empty = parseChecklistAnswer("");
+        expect(yes).toBe("pass");
+        expect(fullYes).toBe("pass");
+        expect(paddedYes).toBe("pass");
+        expect(no).toBe("fail");
+        expect(fullNo).toBe("fail");
+        expect(skipped).toBe("skip");
+        expect(fullSkip).toBe("skip");
+        expect(maybe).toBeNull();
+        expect(empty).toBeNull();
     });
 
     it("builds shared and desktop prechecks", () => {

@@ -82,7 +82,7 @@ pkgs.testers.runNixOSTest {
 
     for query in [
         "Comic Code Ligatures",
-        "Nerd Font Symbols",
+        "Symbols Nerd Font",
         "Ubuntu Sans",
     ]:
         output = machine.succeed(f'fc-match "{query}"')

@@ -63,6 +63,8 @@ const REQUIRED_LAYOUT = [
     "hosts/server/hardware-configuration.nix",
     "nix/checks.nix",
     "nix/lib/mk-system.nix",
+    "nix/tests/desktop-vm.nix",
+    "nix/tests/e2e-vm.nix",
     "nix/tests/server-vm.nix",
     "nixos/common.nix",
     "nixos/desktop.nix",

@@ -1,0 +1,275 @@
+import { describe, expect, it } from "bun:test";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+    buildE2EVmExpression,
+    buildRunnerEnvironment,
+    buildSshArguments,
+    checklistFor,
+    DEFAULT_USERNAME,
+    formatSshCommand,
+    instructionsFor,
+    isDesktopProfile,
+    parseChecklistAnswer,
+    prechecksFor,
+    PROFILES,
+    SSH_PORT,
+} from "../../modules/end-to-end.ts";
+
+/* eslint-disable unicorn/max-nested-calls */
+
+const TEST_PORT = 2222;
+const TEST_ROOT = tmpdir();
+const TEST_IDENTITY = join(TEST_ROOT, "test-key");
+const TEST_DISK_IMAGE = join(TEST_ROOT, "desktop.qcow2");
+const TEST_SHARED_DIRECTORY = join(TEST_ROOT, "shared");
+const TEST_RUN_DIRECTORY = join(TEST_ROOT, "run");
+const TEST_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITest test@example";
+const TEST_REPOSITORY = "/home/hursh/provision";
+
+describe("end-to-end helpers", () => {
+    it("recognizes desktop profiles", () => {
+        const desktop = isDesktopProfile("desktop");
+        const server = isDesktopProfile("server");
+        expect(desktop).toBe(true);
+        expect(server).toBe(false);
+    });
+
+    it("defines exactly two profiles", () => {
+        expect(PROFILES).toEqual(["desktop", "server"]);
+    });
+
+    it("defaults to the hursh username", () => {
+        expect(DEFAULT_USERNAME).toBe("hursh");
+    });
+
+    it("builds desktop checklist items", () => {
+        const items = checklistFor("desktop");
+        const combined = items.join("\n");
+        const authIndex = items.findIndex((item) => item.includes("Authentication works"));
+        const dockerIndex = items.findIndex((item) => item.includes("Docker works"));
+        const rerunIndex = items.findIndex((item) => item.includes("Rebuild rerun"));
+        const rebootIndex = items.findIndex((item) => item.includes("Reboot works"));
+        const gnomeIndex = items.findIndex((item) => item.includes("GNOME settings"));
+        const wallpaperIndex = items.findIndex((item) => item.includes("Wallpaper"));
+        const zedIndex = items.findIndex((item) => item.includes("Zed"));
+        const braveIndex = items.findIndex((item) => item.includes("Brave"));
+        const fontsIndex = items.findIndex((item) => item.includes("Fonts"));
+        expect(combined).toContain("setup-authentication.sh desktop");
+        expect(combined).toContain("gh auth status");
+        expect(combined).toContain("ssh-add -l");
+        expect(combined).toContain("nixos-rebuild switch --flake .#desktop");
+        expect(combined).toContain("Comic Code");
+        expect(combined).toContain("Nerd Font Symbols");
+        expect(combined).not.toContain("test key");
+        expect(authIndex).toBeGreaterThanOrEqual(0);
+        expect(authIndex).toBeLessThan(dockerIndex);
+        expect(dockerIndex).toBeLessThan(rerunIndex);
+        expect(rerunIndex).toBeLessThan(rebootIndex);
+        expect(rebootIndex).toBeLessThan(gnomeIndex);
+        expect(gnomeIndex).toBeLessThan(wallpaperIndex);
+        expect(wallpaperIndex).toBeLessThan(fontsIndex);
+        expect(fontsIndex).toBeLessThan(zedIndex);
+        expect(zedIndex).toBeLessThan(braveIndex);
+    });
+
+    it("builds server checklist items", () => {
+        const items = checklistFor("server");
+        const combined = items.join("\n");
+        const authIndex = items.findIndex((item) => item.includes("GitHub auth works"));
+        const dockerIndex = items.findIndex((item) => item.includes("Docker works"));
+        const rerunIndex = items.findIndex((item) => item.includes("Rebuild rerun"));
+        const rebootIndex = items.findIndex((item) => item.includes("Reboot works"));
+        const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
+        expect(combined).toContain("setup-authentication.sh server");
+        expect(combined).toContain("gh auth status");
+        expect(combined).toContain("nixos-rebuild switch --flake .#server");
+        expect(combined).toContain("SSH works");
+        expect(combined).not.toContain("Comic Code");
+        expect(items[0]).toContain("GitHub auth works");
+        expect(authIndex).toBeLessThan(dockerIndex);
+        expect(dockerIndex).toBeLessThan(rerunIndex);
+        expect(rerunIndex).toBeLessThan(rebootIndex);
+        expect(rebootIndex).toBeLessThan(shellIndex);
+    });
+
+    it("builds profile-specific instructions", () => {
+        const sshCommand = formatSshCommand({
+            identityPath: TEST_IDENTITY,
+            port: TEST_PORT,
+            username: DEFAULT_USERNAME,
+        });
+
+        const desktop = instructionsFor({
+            profile: "desktop",
+            sshCommand,
+        });
+
+        const server = instructionsFor({
+            profile: "server",
+            sshCommand,
+        });
+
+        const desktopText = desktop.join("\n");
+        const serverText = server.join("\n");
+        expect(desktop[0]).toContain(sshCommand);
+        expect(desktopText).toContain("Sign in to 1Password in the virtual machine");
+        expect(desktopText).toContain("CLI integration");
+        expect(desktopText).toContain("SSH agent");
+        expect(desktopText).toContain("~/provision");
+        expect(server[0]).toContain(sshCommand);
+        expect(serverText).toContain("op account add --signin");
+        expect(serverText).toContain("op vault list");
+        expect(serverText).toContain("~/provision");
+    });
+
+    it("builds a Nix VM expression", () => {
+        const expression = buildE2EVmExpression({
+            profile: "desktop",
+            publicKey: TEST_PUBLIC_KEY,
+            repositoryRoot: TEST_REPOSITORY,
+        });
+
+        expect(expression).toContain(`path:${TEST_REPOSITORY}`);
+        expect(expression).toContain(`${TEST_REPOSITORY}/nix/tests/e2e-vm.nix`);
+        expect(expression).toContain('profile = "desktop"');
+        expect(expression).toContain('username = "hursh"');
+        expect(expression).toContain(TEST_PUBLIC_KEY);
+        expect(expression).toContain("builtins.getFlake");
+        expect(expression).toContain("inherit flake");
+    });
+
+    it("normalizes a repository root with a trailing slash", () => {
+        const expression = buildE2EVmExpression({
+            profile: "desktop",
+            publicKey: TEST_PUBLIC_KEY,
+            repositoryRoot: `${TEST_REPOSITORY}/`,
+        });
+
+        expect(expression).toContain(`path:${TEST_REPOSITORY}"`);
+        expect(expression).not.toContain(`${TEST_REPOSITORY}//`);
+    });
+
+    it("uses an optional username in the Nix expression", () => {
+        const expression = buildE2EVmExpression({
+            profile: "server",
+            publicKey: TEST_PUBLIC_KEY,
+            repositoryRoot: TEST_REPOSITORY,
+            username: "tester",
+        });
+
+        expect(expression).toContain('username = "tester"');
+        expect(expression).not.toContain('username = "hursh"');
+    });
+
+    it("escapes Nix string values", () => {
+        const expression = buildE2EVmExpression({
+            profile: "server",
+            publicKey: 'ssh-ed25519 AAAA "quoted" \\ value',
+            repositoryRoot: TEST_REPOSITORY,
+        });
+
+        expect(expression).toContain('\\"quoted\\"');
+        expect(expression).toContain("\\\\ value");
+    });
+
+    it("builds QEMU runner environment overrides", () => {
+        const environment = buildRunnerEnvironment({
+            diskImage: TEST_DISK_IMAGE,
+            networkOptions: "hostfwd=tcp:127.0.0.1:2222-:22",
+            qemuOptions: "",
+            sharedDirectory: TEST_SHARED_DIRECTORY,
+            temporaryDirectory: TEST_RUN_DIRECTORY,
+        });
+
+        expect(environment).toEqual({
+            NIX_DISK_IMAGE: TEST_DISK_IMAGE,
+            QEMU_NET_OPTS: "hostfwd=tcp:127.0.0.1:2222-:22",
+            QEMU_OPTS: "",
+            SHARED_DIR: TEST_SHARED_DIRECTORY,
+            TMPDIR: TEST_RUN_DIRECTORY,
+        });
+    });
+
+    it("builds SSH arguments", () => {
+        const argumentsList = buildSshArguments({
+            identityPath: TEST_IDENTITY,
+            port: TEST_PORT,
+            username: DEFAULT_USERNAME,
+        });
+
+        expect(argumentsList).toContain("BatchMode=yes");
+        expect(argumentsList).toContain("StrictHostKeyChecking=no");
+        expect(argumentsList).toContain("UserKnownHostsFile=/dev/null");
+        expect(argumentsList).toContain("-i");
+        expect(argumentsList).toContain(TEST_IDENTITY);
+        expect(argumentsList).toContain("-p");
+        expect(argumentsList).toContain(String(TEST_PORT));
+        expect(argumentsList).toContain("hursh@127.0.0.1");
+        expect(argumentsList).not.toContain("true");
+    });
+
+    it("appends an SSH command when provided", () => {
+        const argumentsList = buildSshArguments({
+            command: "hostname",
+            identityPath: TEST_IDENTITY,
+            port: TEST_PORT,
+            username: DEFAULT_USERNAME,
+        });
+
+        expect(argumentsList.at(-1)).toBe("hostname");
+    });
+
+    it("formats an SSH command", () => {
+        const command = formatSshCommand({
+            identityPath: TEST_IDENTITY,
+            port: TEST_PORT,
+            username: DEFAULT_USERNAME,
+        });
+
+        expect(command).toContain(`ssh -i ${TEST_IDENTITY}`);
+        expect(command).toContain(`-p ${String(TEST_PORT)}`);
+        expect(command).toContain("StrictHostKeyChecking=no");
+        expect(command).toContain("UserKnownHostsFile=/dev/null");
+        expect(command).toContain("hursh@127.0.0.1");
+    });
+
+    it("parses checklist answers", () => {
+        expect(parseChecklistAnswer("y")).toBe("pass");
+        expect(parseChecklistAnswer("yes")).toBe("pass");
+        expect(parseChecklistAnswer(" Y ")).toBe("pass");
+        expect(parseChecklistAnswer("n")).toBe("fail");
+        expect(parseChecklistAnswer("no")).toBe("fail");
+        expect(parseChecklistAnswer("s")).toBe("skip");
+        expect(parseChecklistAnswer("skip")).toBe("skip");
+        expect(parseChecklistAnswer("maybe")).toBeNull();
+        expect(parseChecklistAnswer("")).toBeNull();
+    });
+
+    it("builds shared and desktop prechecks", () => {
+        const serverChecks = prechecksFor("server");
+        const desktopChecks = prechecksFor("desktop");
+        const serverLabels = serverChecks.map((check) => check.label);
+        const desktopLabels = desktopChecks.map((check) => check.label);
+        const hostnameCheck = serverChecks.find((check) => check.label === "Hostname");
+        const desktopHostname = desktopChecks.find((check) => check.label === "Hostname");
+        expect(serverLabels).toContain("Hostname");
+        expect(serverLabels).toContain("Docker");
+        expect(serverLabels).toContain("Git");
+        expect(serverLabels).toContain("1Password CLI");
+        expect(serverLabels).not.toContain("Brave");
+        expect(desktopLabels).toContain("Brave");
+        expect(desktopLabels).toContain("GNOME");
+        expect(desktopLabels).toContain("Zed");
+        expect(desktopLabels).toContain("Brave policy");
+        expect(desktopLabels).toContain("Dconf database");
+        expect(hostnameCheck?.expected).toBe("server");
+        expect(desktopHostname?.expected).toBe("desktop");
+        expect(desktopChecks.length).toBeGreaterThan(serverChecks.length);
+    });
+
+    it("matches the VM SSH port", () => {
+        expect(SSH_PORT).toBe(22);
+    });
+});

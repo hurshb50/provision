@@ -95,21 +95,7 @@ async function checkAgent(options: VaultOptions): Promise<void> {
 }
 
 /**
- * Configures Git to use GitHub credentials.
- *
- * @example
- * await configureGitSigning();
- */
-async function configureGitSigning(): Promise<void> {
-    const result = await runCommand({ commandArguments: ["gh", "auth", "setup-git"] });
-    const failed = result.exitCode !== 0;
-
-    if (failed) {
-        fail("GitHub git configuration failed.");
-    }
-}
-
-/**
+ * Verifies GitHub authentication.
  * Counts non-empty lines in output.
  *
  * @param text - Output text.
@@ -565,10 +551,8 @@ async function signInGithub(options: SignInOptions): Promise<void> {
         fail("GitHub sign-in failed.");
     }
 
-    await configureGitSigning();
     await verifyGithubStatus();
     writeOutput("GitHub: signed in");
-    writeOutput("Git signing: configured");
 }
 
 /**

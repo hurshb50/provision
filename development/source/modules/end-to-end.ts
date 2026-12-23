@@ -20,8 +20,8 @@ const SERVER_INSTRUCTIONS = [
 const DESKTOP_CHECKLIST = [
     "Authentication works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
     "Docker works: `docker info` succeeds.",
-    "Rebuild rerun is idempotent: `cd ~/provision && sudo nixos-rebuild switch --flake .#desktop` succeeds.",
-    "Reboot works: reboot the virtual machine; login and desktop return.",
+    "Rebuild rerun is idempotent: `cd ~/provision && sudo nixos-rebuild test --flake .#desktop` succeeds.",
+    "Reboot works: `sudo reboot`; login and desktop return.",
     "GNOME settings persist: dark theme, accent, dock, and caps swap.",
     "Wallpaper appears in light and dark modes.",
     "Fonts render: Comic Code and Nerd Font Symbols.",
@@ -33,8 +33,8 @@ const DESKTOP_CHECKLIST = [
 const SERVER_CHECKLIST = [
     "GitHub auth works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts server` succeeds; `gh auth status` passes.",
     "Docker works: `docker info` succeeds.",
-    "Rebuild rerun is idempotent: `cd ~/provision && sudo nixos-rebuild switch --flake .#server` succeeds.",
-    "Reboot works: reboot the virtual machine; SSH returns.",
+    "Rebuild rerun is idempotent: `cd ~/provision && sudo nixos-rebuild test --flake .#server` succeeds.",
+    "Reboot works: `sudo reboot`; SSH returns.",
     "Shell opens with expected prompt, completion, and aliases.",
     "SSH works with the generated test key.",
 ];

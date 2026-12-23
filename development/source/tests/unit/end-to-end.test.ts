@@ -57,7 +57,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("setup-authentication.ts desktop");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("ssh-add -l");
-        expect(combined).toContain("nixos-rebuild switch --flake .#desktop");
+        expect(combined).toContain("nixos-rebuild test --flake .#desktop");
         expect(combined).toContain("Comic Code");
         expect(combined).toContain("Nerd Font Symbols");
         expect(combined).not.toContain("test key");
@@ -82,7 +82,7 @@ describe("end-to-end helpers", () => {
         const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
         expect(combined).toContain("setup-authentication.ts server");
         expect(combined).toContain("gh auth status");
-        expect(combined).toContain("nixos-rebuild switch --flake .#server");
+        expect(combined).toContain("nixos-rebuild test --flake .#server");
         expect(combined).toContain("SSH works");
         expect(combined).not.toContain("Comic Code");
         expect(items[0]).toContain("GitHub auth works");

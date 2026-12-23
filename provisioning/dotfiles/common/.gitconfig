@@ -22,3 +22,11 @@
 [user]
 	name = "Hursh Patel"
 	email = "hurshb50@gmail.com"
+
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential

@@ -412,6 +412,13 @@ describe("repository migration", () => {
         expect(missing).toEqual([]);
     });
 
+    it("configures GitHub credentials in gitconfig", async () => {
+        const path = repositoryPath("provisioning/dotfiles/common/.gitconfig");
+        const contents = await readFile(path, "utf8");
+        expect(contents).toContain('[credential "https://github.com"]');
+        expect(contents).toContain("helper = !gh auth git-credential");
+    });
+
     it("defines shared Brave policies", async () => {
         const path = repositoryPath("provisioning/policies/common/brave/policies.json");
         const text = await readFile(path, "utf8");

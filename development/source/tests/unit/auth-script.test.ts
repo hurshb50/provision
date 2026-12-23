@@ -86,13 +86,6 @@ if [[ "$command_name" == "auth" && "$subcommand" == "login" ]]; then
     exit 0
 fi
 
-if [[ "$command_name" == "auth" && "$subcommand" == "setup-git" ]]; then
-    if [[ "$GH_SETUP_STATUS" != "0" ]]; then
-        exit "$GH_SETUP_STATUS"
-    fi
-    exit 0
-fi
-
 if [[ "$command_name" == "auth" && "$subcommand" == "status" ]]; then
     if [[ "$GH_STATUS_STATUS" != "0" ]]; then
         printf 'You are not logged in.\\n'
@@ -266,7 +259,6 @@ async function runAuthScript(options: RunAuthScriptOptions): Promise<ScriptResul
 
     const environmentVariables: Record<string, string> = {
         GH_LOGIN_STATUS: "0",
-        GH_SETUP_STATUS: "0",
         GH_STATUS_STATUS: "0",
         HOME: environment.homeDirectory,
         OP_ITEM_CREATE_STATUS: "0",
@@ -680,10 +672,9 @@ describe("setup-authentication.ts", () => {
             expect(result.stderr).toBe("");
             expect(result.stdout).toContain("1Password: signed in");
             expect(result.stdout).toContain("GitHub: signed in");
-            expect(result.stdout).toContain("Git signing: configured");
             expect(result.stdout).not.toContain(TEST_TOKEN);
             expect(result.stderr).not.toContain(TEST_TOKEN);
-            expect(ghLines).toEqual(["gh auth login --with-token", "gh auth setup-git", "gh auth status"]);
+            expect(ghLines).toEqual(["gh auth login --with-token", "gh auth status"]);
             expect(opLines).toEqual(["op vault list", `op read ${DEFAULT_REFERENCE}`]);
             expect(sshCalls).toHaveLength(0);
             expect(submittedToken).toBe(TEST_TOKEN);
@@ -763,7 +754,7 @@ describe("setup-authentication.ts", () => {
             ]);
 
             expect(createCall).toBeDefined();
-            expect(ghLines).toEqual(["gh auth login --with-token", "gh auth setup-git", "gh auth status"]);
+            expect(ghLines).toEqual(["gh auth login --with-token", "gh auth status"]);
             expect(submittedToken).toBe(TEST_TOKEN);
             expect(sshLines).toEqual(["ssh-add -l"]);
             expect(recordedSocket).toBe(socketPath);

@@ -40,11 +40,3 @@ run = "bun source/scripts/test-end-to-end.ts"
 [tasks.check]
 description = "Check flake configurations and checks"
 run = "nix flake check --no-build .."
-
-[tasks.test-vm]
-description = "Run the server VM test"
-run = "nix build --no-link --print-build-logs ..#checks.x86_64-linux.server-vm"
-
-[tasks.build-desktop-vm]
-description = "Build the desktop VM"
-run = "nixos-rebuild build-vm --flake ..#desktop"

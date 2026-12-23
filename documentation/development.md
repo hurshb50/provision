@@ -33,15 +33,13 @@ Task summary:
 - `install-dependencies`: install Bun dependencies
 - `format-check`: check TypeScript formatting
 - `format-fix`: apply TypeScript formatting
-- `lint-check`: check shell and TypeScript lint
+- `lint-check`: check TypeScript lint
 - `lint-fix`: fix TypeScript lint issues
 - `type-check`: check TypeScript types
 - `test-unit`: run unit tests
 - `test-integration`: run flake evaluation and VM tests
 - `test-end-to-end`: run a manual end-to-end VM check
 - `check`: evaluate configurations and flake checks
-- `test-vm`: run the server VM test
-- `build-desktop-vm`: build the desktop VM
 
 ## Test levels
 
@@ -150,13 +148,13 @@ Keep desktop VM builds selective and manual.
 
 ## Desktop validation
 
-Build the desktop VM:
+Use the desktop end-to-end test for manual validation.
 
 ```bash
-mise -C development run build-desktop-vm
+mise -C development run test-end-to-end -- desktop
 ```
 
-Or run directly:
+Or build the desktop VM directly:
 
 ```bash
 nixos-rebuild build-vm --flake .#desktop

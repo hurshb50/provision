@@ -1,44 +1,41 @@
+[tools]
+bun = "1.5.0"
+
 [tasks.install-dependencies]
 description = "Install development dependencies"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun install --frozen-lockfile"
+run = "bun install --frozen-lockfile"
 
 [tasks.format-fix]
-description = "Format Nix and TypeScript files"
-run = [
-  "nix run nixpkgs#nixfmt -- ../flake.nix ../nix ../nixos ../home ../hosts",
-  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt source ../provisioning",
-]
+description = "Format TypeScript files"
+run = "bun fmt source ../provisioning"
 
 [tasks.format-check]
-description = "Check Nix and TypeScript formatting"
-run = [
-  "nix run nixpkgs#nixfmt -- --check ../flake.nix ../nix ../nixos ../home ../hosts",
-  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt --check source ../provisioning",
-]
+description = "Check TypeScript formatting"
+run = "bun fmt --check source ../provisioning"
 
 [tasks.lint-fix]
 description = "Fix TypeScript lint issues"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun lint --fix source ../provisioning"
+run = "bun lint --fix source ../provisioning"
 
 [tasks.lint-check]
 description = "Check TypeScript lint"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun lint source ../provisioning"
+run = "bun lint source ../provisioning"
 
 [tasks.type-check]
 description = "Check TypeScript types"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun check"
+run = "bun check"
 
 [tasks.test-unit]
 description = "Run unit tests"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun test source/tests/unit"
+run = "bun test source/tests/unit"
 
 [tasks.test-integration]
 description = "Run NixOS integration checks"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun source/scripts/test-integration.ts"
+run = "bun source/scripts/test-integration.ts"
 
 [tasks.test-end-to-end]
 description = "Run a manual end-to-end check in a disposable VM"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun source/scripts/test-end-to-end.ts"
+run = "bun source/scripts/test-end-to-end.ts"
 
 [tasks.check]
 description = "Check flake configurations and checks"

@@ -31,8 +31,8 @@ mise -C development run test-unit
 Task summary:
 
 - `install-dependencies`: install Bun dependencies
-- `format-check`: check Nix and TypeScript formatting
-- `format-fix`: apply Nix and TypeScript formatting
+- `format-check`: check TypeScript formatting
+- `format-fix`: apply TypeScript formatting
 - `lint-check`: check shell and TypeScript lint
 - `lint-fix`: fix TypeScript lint issues
 - `type-check`: check TypeScript types

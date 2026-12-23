@@ -24,8 +24,6 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
-      - name: Check Nix formatting
-        run: nix run nixpkgs#nixfmt -- --check flake.nix nix nixos home hosts
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest

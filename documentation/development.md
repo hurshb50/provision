@@ -8,10 +8,12 @@ User configuration uses Home Manager.
 ## Prerequisites
 
 Use a NixOS host with flakes enabled.
-The repository configuration enables `nix-command` and flakes.
+On non-NixOS hosts, `install-dependencies` installs nix-portable.
+nix-portable supports `x86_64-linux` only.
+End-to-end tests still require real Nix.
 VM tests need hardware virtualization support.
-Development tasks fetch Bun through `mise`.
-Install JavaScript dependencies once:
+Development tasks use Bun through `mise`.
+Install dependencies once:
 
 ```bash
 mise -C development run install-dependencies

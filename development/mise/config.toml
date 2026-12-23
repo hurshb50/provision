@@ -2,8 +2,11 @@
 bun = "1.5.0"
 
 [tasks.install-dependencies]
-description = "Install development dependencies"
-run = "bun install --frozen-lockfile"
+description = "Install dependencies and Nix fallback"
+run = [
+  "bun install --frozen-lockfile",
+  "bun source/scripts/install-nix.ts",
+]
 
 [tasks.format-fix]
 description = "Format TypeScript files"

@@ -1,113 +1,113 @@
 # Development
 
-Provisioning lives in `mise/` and `provisioning/`.
-
+Provisioning lives in `nixos/`, `home/`, and `provisioning/`.
 Development tooling lives in `development/`.
+System configuration uses flakes and NixOS modules.
+User configuration uses Home Manager.
 
-## Checks
+## Prerequisites
+
+Use a NixOS host with flakes enabled.
+The repository configuration enables `nix-command` and flakes.
+VM tests need hardware virtualization support.
+There is no `install-dependencies` task.
+
+## Tasks
 
 Run development commands from `development/`:
 
 ```bash
-cd development
-bun install
-mise run format-check
-mise run lint-check
-mise run type-check
-mise run test-unit
+mise -C development run format-check
+mise -C development run lint-check
+mise -C development run check
 ```
 
-After changing `package.json`, run `bun install` in `development/`.
-
-Fix issues:
+Fix formatting:
 
 ```bash
-cd development
-mise run format-fix
-mise run lint-fix
+mise -C development run format-fix
 ```
 
-## Docker
+Task summary:
 
-Build and run a local container from the repository root:
+- `format-check`: check Nix and shell formatting
+- `format-fix`: apply formatting
+- `lint-check`: run shell lint checks
+- `check`: evaluate configurations and flake checks
+- `test-vm`: run the server VM test
+- `build-desktop-vm`: build the desktop VM
+
+## Direct Nix commands
+
+From the repository root:
 
 ```bash
-docker build -f development/Dockerfile -t provision .
-docker run --rm -it provision
+nix flake check
+nix build .#checks.x86_64-linux.server-vm
+nixos-rebuild build-vm --flake .#desktop
 ```
 
-Choose a profile:
+`nix flake check` evaluates both profiles.
+It runs the server VM test and other flake checks.
+Keep desktop VM builds selective and manual.
+
+## Server VM test
+
+The server VM test lives in `nix/tests/server-vm.nix`.
+It checks:
+
+- the system boots
+- hostname is `server`
+- user `hursh` exists
+- Docker is active
+- `hursh` is in the `docker` group
+- `git` and `op` are available
+- the auth script is executable
+- Home Manager dotfiles exist
+- desktop packages are absent
+
+Run it with:
 
 ```bash
-docker build -f development/Dockerfile -t provision --build-arg PROFILE=server .
+mise -C development run test-vm
 ```
 
-The container has no systemd, D-Bus, or 1Password session.
+## Desktop validation
 
-## Integration
-
-Run integration checks from `development/`:
+Build the desktop VM:
 
 ```bash
-cd development
-mise run test-integration -- container
-mise run test-integration -- virtual-machine <profile>
+mise -C development run build-desktop-vm
 ```
 
-`container` checks `server` in Docker.
-`virtual-machine` checks one profile in Multipass.
-Both use the local working tree.
-
-Covers fresh bootstrap, doctor, and idempotent bootstrap rerun.
-Run these on demand because they build a container image or virtual machine.
-
-## End-to-end
-
-Run a manual end-to-end check from `development/`:
+Or run directly:
 
 ```bash
-cd development
-mise run test-end-to-end -- <profile>
+nixos-rebuild build-vm --flake .#desktop
+./result/bin/run-*-vm
 ```
 
-The working tree must be clean, and the current branch must match `origin`.
-Desktop profiles use libvirt and `virt-viewer`; server profiles use Multipass.
-The script prints manual setup instructions starting with the bootstrap command.
-It then presents a profile-specific checklist covering doctor, bootstrap rerun, reboot, and visual checks.
-It deletes the overlay and virtual machine afterward.
-Answer `y` for pass, `n` for fail, or `s` to skip.
+Set a temporary `hursh` password from the VM console for testing.
 
-### Local setup
+Manual desktop checks:
 
-Run from `development/`:
+- GNOME session works.
+- Wallpaper and theme appear.
+- Fonts render.
+- Brave policies are present under `/etc/brave/policies/managed`.
+- Zed launches.
+- 1Password GUI and CLI work after sign-in.
+- SSH agent socket exists at `~/.1password/agent.sock`.
+- Dotfiles and skills exist.
 
-```bash
-mise run install-dependencies
-```
-
-The task runs `mise install` and `bun install`, installs host packages, creates the test SSH key, configures libvirt, and creates the desktop base virtual machine.
-It downloads the Ubuntu 26.04 Desktop image and can take a while.
-Log out and back in after the first run so the libvirt group applies.
-
-Rebuild the desktop base virtual machine with:
-
-```bash
-mise run install-dependencies -- --force
-```
-
-The desktop base virtual machine uses user `tester`, passwordless sudo, OpenSSH, automatic login, and the local test SSH key.
-The baseline image is stored at `/var/lib/libvirt/images/provision/ubuntu-26.04-desktop.qcow2`.
-The SSH key is stored at `~/.config/provision/virtual-machines/test-key`.
-Never snapshot after signing in.
-Each run creates a disposable overlay and deletes it afterward.
-
-Desktop virtual machine checks stay selective and manual.
-Containers and automated virtual machine checks cannot cover systemd, D-Bus, GNOME, interactive 1Password, or reboot behavior.
+The VM has no 1Password session until you sign in manually.
+Desktop VM checks stay selective and manual.
 
 ## Continuous integration
 
 Runs on pull requests and pushes to `main`.
-
-Checks format, lint, type check, unit tests, and profile configuration.
+It installs Nix with flake support.
+It evaluates both profiles and runs checks.
+Desktop VM builds remain manual.
 
 See `AGENTS.md` for change rules.

@@ -10,7 +10,12 @@ User configuration uses Home Manager.
 Use a NixOS host with flakes enabled.
 The repository configuration enables `nix-command` and flakes.
 VM tests need hardware virtualization support.
-There is no `install-dependencies` task.
+Development tasks fetch Bun through `mise`.
+Install JavaScript dependencies once:
+
+```bash
+mise -C development run install-dependencies
+```
 
 ## Tasks
 
@@ -19,23 +24,114 @@ Run development commands from `development/`:
 ```bash
 mise -C development run format-check
 mise -C development run lint-check
-mise -C development run check
-```
-
-Fix formatting:
-
-```bash
-mise -C development run format-fix
+mise -C development run type-check
+mise -C development run test-unit
 ```
 
 Task summary:
 
-- `format-check`: check Nix formatting
-- `format-fix`: apply Nix formatting
-- `lint-check`: run shell lint checks
+- `install-dependencies`: install Bun dependencies
+- `format-check`: check Nix and TypeScript formatting
+- `format-fix`: apply Nix and TypeScript formatting
+- `lint-check`: check shell and TypeScript lint
+- `lint-fix`: fix TypeScript lint issues
+- `type-check`: check TypeScript types
+- `test-unit`: run unit tests
+- `test-integration`: run flake evaluation and VM tests
+- `test-end-to-end`: run a manual end-to-end VM check
 - `check`: evaluate configurations and flake checks
 - `test-vm`: run the server VM test
 - `build-desktop-vm`: build the desktop VM
+
+## Test levels
+
+Unit tests run in Bun with no Nix evaluation.
+Integration tests evaluate the flake and build NixOS VM tests.
+End-to-end tests boot a disposable VM for manual checks.
+
+## Unit tests
+
+Unit tests live in `development/source/tests/unit`.
+They cover:
+
+- shared Bun helpers
+- the authentication script
+- repository layout and migration rules
+- end-to-end helper functions
+
+Run them with:
+
+```bash
+mise -C development run test-unit
+```
+
+## Integration tests
+
+Integration tests live in `development/source/scripts/test-integration.ts`.
+They run `nix flake check --no-build` and selected VM tests.
+
+```bash
+mise -C development run test-integration -- server
+mise -C development run test-integration -- desktop
+mise -C development run test-integration -- all
+```
+
+The server VM test lives in `nix/tests/server-vm.nix`.
+The desktop VM test lives in `nix/tests/desktop-vm.nix`.
+Both boot NixOS and check system state.
+
+The server VM test checks:
+
+- the system boots
+- hostname is `server`
+- user `hursh` exists
+- Docker is active
+- `hursh` is in the `docker` group
+- `git`, `op`, and `gh` are available
+- the auth script is executable
+- Home Manager dotfiles exist
+- desktop packages are absent
+
+The desktop VM test checks:
+
+- the system boots
+- hostname is `desktop`
+- GNOME, Brave, Zed, and 1Password are installed
+- Brave policies exist
+- fonts resolve
+- Home Manager dotfiles exist
+- dconf settings and GNOME extensions exist
+
+Keep desktop VM builds selective and manual in CI.
+
+## End-to-end test
+
+End-to-end tests live in `development/source/scripts/test-end-to-end.ts`.
+They boot a disposable VM from the current working tree.
+Requirements:
+
+- a clean git working tree
+- Nix with flakes
+- virtualization support
+- a graphical session for desktop VMs
+
+Run one profile:
+
+```bash
+mise -C development run test-end-to-end -- server
+mise -C development run test-end-to-end -- desktop
+```
+
+The script builds a VM with a temporary SSH key.
+It enables passwordless sudo inside that VM.
+It copies the repository to `~/provision`.
+It runs automated prechecks over SSH.
+It then prompts a manual checklist.
+
+The VM is deleted after the run.
+1Password sign-in stays manual.
+Sign in inside the VM before the authentication checks.
+Desktop checks need you to view the QEMU window.
 
 ## Direct Nix commands
 
@@ -44,33 +140,13 @@ From the repository root:
 ```bash
 nix flake check
 nix build .#checks.x86_64-linux.server-vm
+nix build .#checks.x86_64-linux.desktop-vm
 nixos-rebuild build-vm --flake .#desktop
 ```
 
 `nix flake check` evaluates both profiles.
 It runs the server VM test and other flake checks.
 Keep desktop VM builds selective and manual.
-
-## Server VM test
-
-The server VM test lives in `nix/tests/server-vm.nix`.
-It checks:
-
-- the system boots
-- hostname is `server`
-- user `hursh` exists
-- Docker is active
-- `hursh` is in the `docker` group
-- `git` and `op` are available
-- the auth script is executable
-- Home Manager dotfiles exist
-- desktop packages are absent
-
-Run it with:
-
-```bash
-mise -C development run test-vm
-```
 
 ## Desktop validation
 
@@ -106,8 +182,9 @@ Desktop VM checks stay selective and manual.
 ## Continuous integration
 
 Runs on pull requests and pushes to `main`.
-It installs Nix with flake support.
-It evaluates both profiles and runs checks.
-Desktop VM builds remain manual.
+It installs Nix and Bun.
+It checks formatting, lint, types, and unit tests.
+It evaluates both profiles and runs the server VM test.
+Desktop and end-to-end checks remain manual.
 
 See `AGENTS.md` for change rules.

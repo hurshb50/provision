@@ -28,6 +28,24 @@ jobs:
         run: nix run nixpkgs#nixfmt -- --check flake.nix nix nixos home hosts
       - name: Lint shell scripts
         run: nix shell nixpkgs#shellcheck -c shellcheck provisioning/source/scripts/setup-authentication.sh
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install development dependencies
+        working-directory: development
+        run: bun install --frozen-lockfile
+      - name: Check TypeScript formatting
+        working-directory: development
+        run: bun fmt --check source
+      - name: Lint TypeScript
+        working-directory: development
+        run: bun lint source
+      - name: Check types
+        working-directory: development
+        run: bun check
+      - name: Run unit tests
+        working-directory: development
+        run: bun test source/tests/unit
       - name: Check flake
         run: |
           nix flake check --no-build

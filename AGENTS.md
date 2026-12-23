@@ -38,7 +38,8 @@ provisioning/policies/common/    Shared policies
 provisioning/policies/desktop/   Desktop policies
 provisioning/source/scripts/     Provisioning scripts
 development/                     Development tooling
-development/mise/config.toml     Development tasks
+  mise/config.toml               Development tasks
+  source/                        Bun scripts and tests
 documentation/                   Guides
 ```
 
@@ -71,6 +72,7 @@ documentation/                   Guides
 - Default GitHub reference: `op://Personal/GitHub/token`.
 - Desktop SSH key: `provision-personal`.
 - Development tasks: `development/mise/config.toml`.
+- Use Bun for development tooling and tests.
 - Keep provisioning code independent from development code.
 - Target configurations must not reference `development/` or `provisioning/source/`.
 - Run development commands with `mise -C development`.
@@ -82,10 +84,13 @@ documentation/                   Guides
 ```bash
 mise -C development run format-check
 mise -C development run lint-check
-mise -C development run check
-mise -C development run test-vm
+mise -C development run type-check
+mise -C development run test-unit
+mise -C development run test-integration -- server
+mise -C development run test-end-to-end -- server
 nix flake check
 nixos-rebuild build-vm --flake .#desktop
 ```
 
 Keep desktop VM checks selective and manual.
+Keep end-to-end checks manual.

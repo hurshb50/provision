@@ -1,14 +1,47 @@
+[tasks.install-dependencies]
+description = "Install development dependencies"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun install --frozen-lockfile"
+
 [tasks.format-fix]
-description = "Format Nix files"
-run = "nix run nixpkgs#nixfmt -- ../flake.nix ../nix ../nixos ../home ../hosts"
+description = "Format Nix and TypeScript files"
+run = [
+  "nix run nixpkgs#nixfmt -- ../flake.nix ../nix ../nixos ../home ../hosts",
+  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt source",
+]
 
 [tasks.format-check]
-description = "Check Nix formatting"
-run = "nix run nixpkgs#nixfmt -- --check ../flake.nix ../nix ../nixos ../home ../hosts"
+description = "Check Nix and TypeScript formatting"
+run = [
+  "nix run nixpkgs#nixfmt -- --check ../flake.nix ../nix ../nixos ../home ../hosts",
+  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt --check source",
+]
+
+[tasks.lint-fix]
+description = "Fix TypeScript lint issues"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun lint --fix source"
 
 [tasks.lint-check]
-description = "Lint shell scripts"
-run = "nix shell nixpkgs#shellcheck -c shellcheck ../provisioning/source/scripts/setup-authentication.sh"
+description = "Check shell and TypeScript lint"
+run = [
+  "nix shell nixpkgs#shellcheck -c shellcheck ../provisioning/source/scripts/setup-authentication.sh",
+  "{{ mise_bin | quote }} x http:bun@latest -- bun lint source",
+]
+
+[tasks.type-check]
+description = "Check TypeScript types"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun check"
+
+[tasks.test-unit]
+description = "Run unit tests"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun test source/tests/unit"
+
+[tasks.test-integration]
+description = "Run NixOS integration checks"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun source/scripts/test-integration.ts"
+
+[tasks.test-end-to-end]
+description = "Run a manual end-to-end check in a disposable VM"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun source/scripts/test-end-to-end.ts"
 
 [tasks.check]
 description = "Check flake configurations and checks"

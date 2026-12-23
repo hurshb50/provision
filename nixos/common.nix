@@ -1,13 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  inputs,
-  profile,
-  hostName,
-  username,
-  ...
-}:
+{ pkgs, hostName, username, ... }:
 {
   imports = [
     ./modules/docker.nix
@@ -19,20 +10,23 @@
   networking.hostName = hostName;
   system.stateVersion = "26.11";
 
+  # Unfree allowlist matches package pnames, not attribute names.
   nixpkgs.config.allowUnfreePackages = [
-    "_1password"
-    "_1password-cli"
-    "_1password-gui"
+    "1password"
+    "1password-cli"
   ];
 
+  # Password stays unset in git; use `passwd` on the machine.
   users.users.${username} = {
     isNormalUser = true;
     extraGroups = [ "wheel" ];
   };
 
-  programs.ssh.enable = true;
+  # NixOS provides the OpenSSH client and ssh_config via programs.ssh.
+  programs.ssh.package = pkgs.openssh;
 
   environment.systemPackages = with pkgs; [
+    cacert
     curl
     git
     git-lfs

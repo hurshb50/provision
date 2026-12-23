@@ -1,4 +1,7 @@
 { username, ... }:
 {
-  # Populated by the core platform work package.
+  virtualisation.docker.enable = true;
+
+  # Group changes take effect after logging in again.
+  users.users.${username}.extraGroups = [ "docker" ];
 }

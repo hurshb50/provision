@@ -1,4 +1,4 @@
 { ... }:
 {
-  # Populated by the core platform work package.
+  programs._1password.enable = true;
 }

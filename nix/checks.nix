@@ -1,4 +1,8 @@
-{ nixpkgs, self, home-manager }:
+{
+  nixpkgs,
+  self,
+  home-manager,
+}:
 {
   x86_64-linux = {
     desktop-eval = self.nixosConfigurations.desktop.config.system.build.toplevel;

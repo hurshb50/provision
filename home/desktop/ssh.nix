@@ -1,7 +1,6 @@
 { lib, ... }:
 {
-  home.file.".ssh/config".source =
-    ../../provisioning/dotfiles/desktop/.ssh/config;
+  home.file.".ssh/config".source = ../../provisioning/dotfiles/desktop/.ssh/config;
 
   home.activation.sshDirectory = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     run mkdir -p "$HOME/.ssh"

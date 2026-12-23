@@ -1,5 +1,9 @@
 { inputs }:
-{ profile, hostName, username }:
+{
+  profile,
+  hostName,
+  username,
+}:
 let
   inherit (inputs) nixpkgs home-manager;
 
@@ -9,22 +13,19 @@ let
     else
       ../../hosts/server/hardware-configuration.nix;
 
-  profileModule =
-    if profile == "desktop" then
-      ../../nixos/desktop.nix
-    else
-      ../../nixos/server.nix;
+  profileModule = if profile == "desktop" then ../../nixos/desktop.nix else ../../nixos/server.nix;
 
-  homeModule =
-    if profile == "desktop" then
-      ../../home/desktop.nix
-    else
-      ../../home/common.nix;
+  homeModule = if profile == "desktop" then ../../home/desktop.nix else ../../home/common.nix;
 in
 nixpkgs.lib.nixosSystem {
   system = "x86_64-linux";
   specialArgs = {
-    inherit inputs profile hostName username;
+    inherit
+      inputs
+      profile
+      hostName
+      username
+      ;
   };
   modules = [
     hostConfiguration
@@ -36,7 +37,12 @@ nixpkgs.lib.nixosSystem {
         useGlobalPkgs = true;
         useUserPackages = true;
         extraSpecialArgs = {
-          inherit inputs profile hostName username;
+          inherit
+            inputs
+            profile
+            hostName
+            username
+            ;
         };
         users.${username} = homeModule;
       };

@@ -8,6 +8,7 @@ const DESKTOP_PROFILES = new Set(["desktop"]);
 const DESKTOP_INSTRUCTIONS = [
     "Sign in to 1Password in the virtual machine.",
     "Enable CLI integration and the SSH agent in 1Password.",
+    "Open Console in the virtual machine.",
     "The repository is in `~/provision`.",
 ];
 
@@ -186,10 +187,16 @@ function formatSshCommand(options: SshCommandOptions): string {
  */
 function instructionsFor(options: InstructionsOptions): Array<string> {
     const isDesktop = DESKTOP_PROFILES.has(options.profile);
-    const profileInstructions = isDesktop ? DESKTOP_INSTRUCTIONS : SERVER_INSTRUCTIONS;
+
+    if (isDesktop) {
+        const optionalSsh = `Optional SSH: \`${options.sshCommand}\`.`;
+
+        return [...DESKTOP_INSTRUCTIONS, optionalSsh];
+    }
+
     const connection = `SSH into the VM: \`${options.sshCommand}\`.`;
 
-    return [connection, ...profileInstructions];
+    return [connection, ...SERVER_INSTRUCTIONS];
 }
 
 /**

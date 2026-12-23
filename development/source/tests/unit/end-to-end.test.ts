@@ -111,8 +111,10 @@ describe("end-to-end helpers", () => {
 
         const desktopText = desktop.join("\n");
         const serverText = server.join("\n");
-        expect(desktop[0]).toContain(sshCommand);
-        expect(desktopText).toContain("Sign in to 1Password in the virtual machine");
+        expect(desktop[0]).toContain("Sign in to 1Password in the virtual machine");
+        expect(desktopText).toContain("Open Console");
+        expect(desktopText).toContain("Optional SSH");
+        expect(desktopText).toContain(sshCommand);
         expect(desktopText).toContain("CLI integration");
         expect(desktopText).toContain("SSH agent");
         expect(desktopText).toContain("~/provision");

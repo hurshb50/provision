@@ -125,6 +125,7 @@ For non-interactive use, set `OP_SERVICE_ACCOUNT_TOKEN`.
 Desktop SSH keys live in 1Password.
 The 1Password SSH agent signs requests.
 The tracked `~/.ssh/config` routes `Host *` to `~/.1password/agent.sock`.
+Desktop shells export `SSH_AUTH_SOCK` for `ssh-add -l`.
 
 GitHub uses `gh`, not SSH.
 

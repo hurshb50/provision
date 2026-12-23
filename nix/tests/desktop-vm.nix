@@ -110,6 +110,10 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"test -e /home/hursh/{path}")
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")
+    t.assertIn(
+        "/home/hursh/.1password/agent.sock",
+        machine.succeed("su - hursh -c 'echo $SSH_AUTH_SOCK'"),
+    )
     machine.succeed("test -s /home/hursh/.config/dconf/user")
 
     for extension in [

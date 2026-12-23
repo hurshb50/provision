@@ -26,7 +26,7 @@ jobs:
             system-features = nixos-test benchmark big-parallel kvm
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.5.0
       - name: Install development dependencies
         working-directory: development
         run: bun install --frozen-lockfile

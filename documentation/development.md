@@ -98,9 +98,10 @@ The desktop VM test checks:
 - the system boots
 - hostname is `desktop`
 - GNOME, Brave, Zed, and 1Password are installed
-- Brave policies exist
+- Brave policies and preferences exist
 - fonts resolve
 - Home Manager dotfiles exist
+- desktop shells export `SSH_AUTH_SOCK`
 - dconf settings and GNOME extensions exist
 
 Keep desktop VM builds selective and manual in CI.

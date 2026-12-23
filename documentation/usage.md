@@ -227,4 +227,3 @@ See [development](development.md) for VM validation.
 - Profile mismatch: check the profile in the rebuild command.
 
 The previous Ubuntu and `mise bootstrap` flow is retired.
-See the [migration plan](nixos-migration.md) for the record.

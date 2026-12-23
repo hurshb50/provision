@@ -56,5 +56,4 @@ Log out and back in after Docker group changes.
 
 - [Usage](documentation/usage.md)
 - [Development](documentation/development.md)
-- [NixOS migration plan](documentation/nixos-migration.md)
 - [Ideas](documentation/ideas.md)

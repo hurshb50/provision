@@ -32,6 +32,7 @@ const DESKTOP_SYSTEM_IMPORTS = [
 const HARDWARE_TEMPLATES = ["hosts/desktop/hardware-configuration.nix", "hosts/server/hardware-configuration.nix"];
 
 const LEGACY_PATHS = [
+    ".dockerignore",
     "bootstrap.sh",
     "development/Dockerfile",
     "development/source/tests/unit/bootstrap.test.ts",

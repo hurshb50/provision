@@ -56,6 +56,7 @@ They cover:
 
 - shared Bun helpers
 - the authentication script
+- Brave preferences
 - repository layout and migration rules
 - end-to-end helper functions
 

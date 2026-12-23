@@ -21,7 +21,6 @@ const SOCKET_RELATIVE_PATH = ".1password/agent.sock";
 const SSH_ADD_NO_IDENTITIES_STATUS = 1;
 const SSH_ADD_OK_STATUS = 0;
 const TEXT_ENCODER = new TextEncoder();
-const TRAILING_NEWLINES_PATTERN = /\n+$/u;
 
 const USAGE = `Usage: ${SCRIPT_COMMAND} <desktop|server> [op-reference]
 
@@ -533,7 +532,7 @@ async function signInGithub(options: SignInOptions): Promise<void> {
         fail(`Could not read secret from 1Password.\nReference: ${options.reference}`);
     }
 
-    const token = readResult.stdout.replace(TRAILING_NEWLINES_PATTERN, "");
+    const token = readResult.stdout.trim();
     const tokenEmpty = token === "";
 
     if (tokenEmpty) {
@@ -546,9 +545,14 @@ async function signInGithub(options: SignInOptions): Promise<void> {
     });
 
     const loginFailed = loginResult.exitCode !== 0;
+    const loginOutput = `${loginResult.stdout}${loginResult.stderr}`;
+    const redactedOutput = loginOutput.replaceAll(token, "[redacted]");
+    const loginDetail = redactedOutput.trim();
+    const hasLoginDetail = loginDetail !== "";
 
     if (loginFailed) {
-        fail("GitHub sign-in failed.");
+        const message = hasLoginDetail ? `GitHub sign-in failed.\n${loginDetail}` : "GitHub sign-in failed.";
+        fail(message);
     }
 
     await verifyGithubStatus();

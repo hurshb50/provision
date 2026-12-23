@@ -14,6 +14,7 @@ const COMMON_SYSTEM_IMPORTS = ["./modules/docker.nix", "./modules/nix-gc.nix", "
 
 const DESKTOP_HOME_IMPORTS = [
     "./common.nix",
+    "./desktop/brave.nix",
     "./desktop/dconf.nix",
     "./desktop/ssh.nix",
     "./desktop/wallpapers.nix",
@@ -40,8 +41,6 @@ const LEGACY_PATHS = [
     "development/source/tests/unit/profiles.test.ts",
     "development/source/tests/unit/scripts.test.ts",
     "mise",
-    "provisioning/source/modules",
-    "provisioning/source/scripts/brave-settings.ts",
     "provisioning/source/scripts/cleanup.ts",
     "provisioning/source/scripts/doctor.ts",
     "provisioning/source/scripts/gnome-settings.ts",
@@ -75,6 +74,8 @@ const REQUIRED_LAYOUT = [
     "nixos/desktop/zed.nix",
     "nixos/modules/docker.nix",
     "nixos/server.nix",
+    "provisioning/source/modules/brave-settings.ts",
+    "provisioning/source/scripts/brave-settings.ts",
     "provisioning/source/scripts/setup-authentication.ts",
 ];
 

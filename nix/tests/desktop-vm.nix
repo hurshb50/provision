@@ -80,6 +80,12 @@ pkgs.testers.runNixOSTest {
 
     machine.succeed("grep -q RestoreOnStartup /etc/brave/policies/managed/mise.json")
     machine.succeed("grep -q ExtensionInstallForcelist /etc/brave/policies/managed/mise-extensions.json")
+    machine.succeed(
+        "grep -q '\"vertical_tabs_enabled\": true' /home/hursh/.config/BraveSoftware/Brave-Browser/Default/Preferences"
+    )
+    machine.succeed(
+        "grep -q '\"pinned_to_tabstrip\": false' /home/hursh/.config/BraveSoftware/Brave-Browser/Default/Preferences"
+    )
 
     for query in [
         "Comic Code Ligatures",

@@ -53,7 +53,7 @@ sudo passwd hursh
 The desktop profile provides:
 
 - GNOME and GDM
-- Brave with managed policies
+- Brave with vertical tabs and managed policies
 - Zed
 - Ubuntu Sans, Comic Code, and Nerd Font Symbols
 - Wallpapers and desktop dconf settings

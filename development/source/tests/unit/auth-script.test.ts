@@ -81,6 +81,7 @@ subcommand="$2"
 if [[ "$command_name" == "auth" && "$subcommand" == "login" ]]; then
     cat > "$STUB_STDIN_LOG"
     if [[ "$GH_LOGIN_STATUS" != "0" ]]; then
+        printf 'HTTP 401: Bad credentials\n' >&2
         exit "$GH_LOGIN_STATUS"
     fi
     exit 0
@@ -629,6 +630,7 @@ describe("setup-authentication.ts", () => {
 
             expect(result.exitCode).toBe(1);
             expect(result.stderr).toContain("GitHub sign-in failed.");
+            expect(result.stderr).toContain("HTTP 401: Bad credentials");
             expect(result.stdout).not.toContain(TEST_TOKEN);
             expect(result.stderr).not.toContain(TEST_TOKEN);
         } finally {

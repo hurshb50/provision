@@ -47,7 +47,7 @@ describe("end-to-end helpers", () => {
         const combined = items.join("\n");
         const authIndex = items.findIndex((item) => item.includes("Authentication works"));
         const dockerIndex = items.findIndex((item) => item.includes("Docker works"));
-        const rerunIndex = items.findIndex((item) => item.includes("Rebuild rerun"));
+        const rerunIndex = items.findIndex((item) => item.includes("Rebuild works"));
         const rebootIndex = items.findIndex((item) => item.includes("Reboot works"));
         const gnomeIndex = items.findIndex((item) => item.includes("GNOME settings"));
         const wallpaperIndex = items.findIndex((item) => item.includes("Wallpaper"));
@@ -57,7 +57,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("setup-authentication.ts desktop");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("ssh-add -l");
-        expect(combined).toContain("nixos-rebuild test --flake .#desktop");
+        expect(combined).toContain("nixos-rebuild build --flake .#desktop");
         expect(combined).toContain("Comic Code");
         expect(combined).toContain("Nerd Font Symbols");
         expect(combined).not.toContain("test key");
@@ -77,12 +77,12 @@ describe("end-to-end helpers", () => {
         const combined = items.join("\n");
         const authIndex = items.findIndex((item) => item.includes("GitHub auth works"));
         const dockerIndex = items.findIndex((item) => item.includes("Docker works"));
-        const rerunIndex = items.findIndex((item) => item.includes("Rebuild rerun"));
+        const rerunIndex = items.findIndex((item) => item.includes("Rebuild works"));
         const rebootIndex = items.findIndex((item) => item.includes("Reboot works"));
         const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
         expect(combined).toContain("setup-authentication.ts server");
         expect(combined).toContain("gh auth status");
-        expect(combined).toContain("nixos-rebuild test --flake .#server");
+        expect(combined).toContain("nixos-rebuild build --flake .#server");
         expect(combined).toContain("SSH works");
         expect(combined).not.toContain("Comic Code");
         expect(items[0]).toContain("GitHub auth works");

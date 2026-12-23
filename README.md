@@ -1,14 +1,59 @@
 # provision
 
-Machine setup for Ubuntu desktops and servers.
+NixOS machine provisioning for desktop and server profiles.
 
-## Bootstrap
+## Install
+
+1. Install NixOS from the ISO.
+2. Clone this repository.
+3. Replace `hosts/<profile>/hardware-configuration.nix` with `nixos-generate-config` output.
+4. Rebuild with the profile:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hurshb50/provision/main/bootstrap.sh | bash -s -- desktop
+sudo nixos-rebuild switch --flake .#desktop
+sudo nixos-rebuild switch --flake .#server
 ```
 
-Profiles: `desktop`, `server`.
-The script installs prerequisites and mise, then bootstraps the profile.
+Use one profile per machine.
+Set the `hursh` password after the first switch:
 
-See [usage](documentation/usage.md), [development](documentation/development.md), [terminal style](documentation/terminal-style.md), and [ideas](documentation/ideas.md).
+```bash
+sudo passwd hursh
+```
+
+## Authentication
+
+Sign in to 1Password manually first.
+Then run the setup script:
+
+```bash
+bun provisioning/source/scripts/setup-authentication.ts desktop
+bun provisioning/source/scripts/setup-authentication.ts server
+```
+
+The default GitHub reference is `op://Personal/GitHub/token`.
+Desktop creates or checks the `provision-personal` SSH key.
+Server configures GitHub only.
+Desktop SSH uses the 1Password SSH agent socket at `~/.1password/agent.sock`.
+
+## Daily use
+
+Pull changes and rebuild:
+
+```bash
+git pull
+sudo nixos-rebuild switch --flake .#desktop
+```
+
+Use `.#server` on servers.
+
+List generations with `nixos-rebuild list-generations`.
+Roll back with `sudo nixos-rebuild switch --rollback`.
+Garbage collection runs weekly and keeps 30 days.
+Log out and back in after Docker group changes.
+
+## Documentation
+
+- [Usage](documentation/usage.md)
+- [Development](documentation/development.md)
+- [Ideas](documentation/ideas.md)

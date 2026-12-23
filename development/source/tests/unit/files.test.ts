@@ -3,7 +3,7 @@ import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { isSocket, isSymlink, pathExists } from "../../../../provisioning/source/modules/files.ts";
+import { isSocket, isSymlink, pathExists } from "../../modules/files.ts";
 
 const TEMPORARY_DIRECTORY = tmpdir();
 const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "provision-files-");

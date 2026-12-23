@@ -1,21 +1,21 @@
 #!/usr/bin/env bun
 
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { isRecord, mergeBravePreferences } from "../modules/brave-settings.ts";
-import { pathExists } from "../modules/files.ts";
 
-const HOME_DIRECTORY = homedir();
-const BRAVE_DIRECTORY = join(HOME_DIRECTORY, ".config/BraveSoftware/Brave-Browser");
+const BRAVE_RELATIVE_DIRECTORY = ".config/BraveSoftware/Brave-Browser";
 const DEFAULT_PROFILE = "Default";
+const HOME_DIRECTORY = homedir();
+const BRAVE_DIRECTORY = join(HOME_DIRECTORY, BRAVE_RELATIVE_DIRECTORY);
 const JSON_INDENTATION = 2;
 const PREFERENCES_NAME = "Preferences";
 const PREFERENCES_PERMISSIONS = 0o600;
 
 /**
- * Applies required Brave profile preferences.
+ * Runs the Brave preferences update.
  *
  * @example
  * await main();
@@ -69,6 +69,26 @@ function parsePreferences(text: string): null | Record<string, unknown> {
 }
 
 /**
+ * Checks whether a path exists.
+ *
+ * @param path - Path to inspect.
+ *
+ * @returns Whether the path exists.
+ *
+ * @example
+ * const exists = await pathExists("/tmp/Preferences");
+ */
+async function pathExists(path: string): Promise<boolean> {
+    try {
+        await lstat(path);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Finds Brave profile preferences files.
  *
  * @returns Preferences file paths.
@@ -89,10 +109,9 @@ async function preferencePaths(): Promise<Array<string>> {
     const directories = entries.filter((entry) => entry.isDirectory());
 
     const checks = directories.map(async (entry) => {
-        const path = join(BRAVE_DIRECTORY, entry.name, PREFERENCES_NAME);
-        const exists = await pathExists(path);
+        const profilePath = join(BRAVE_DIRECTORY, entry.name);
 
-        return exists ? path : null;
+        return profilePreferencePath(profilePath);
     });
 
     const results = await Promise.all(checks);
@@ -104,6 +123,23 @@ async function preferencePaths(): Promise<Array<string>> {
     }
 
     return [defaultPath];
+}
+
+/**
+ * Finds the preferences path for one Brave profile.
+ *
+ * @param profilePath - Brave profile directory.
+ *
+ * @returns Preferences path, or null when missing.
+ *
+ * @example
+ * const path = await profilePreferencePath("/tmp/Default");
+ */
+async function profilePreferencePath(profilePath: string): Promise<null | string> {
+    const path = join(profilePath, PREFERENCES_NAME);
+    const exists = await pathExists(path);
+
+    return exists ? path : null;
 }
 
 /**
@@ -147,8 +183,8 @@ async function updatePreferencesFile(path: string): Promise<void> {
     }
 
     const directory = dirname(path);
-    await mkdir(directory, { recursive: true });
     const text = `${JSON.stringify(result.settings, null, JSON_INDENTATION)}\n`;
+    await mkdir(directory, { recursive: true });
     await writeFile(path, text, { mode: PREFERENCES_PERMISSIONS });
 }
 

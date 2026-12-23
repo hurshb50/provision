@@ -1,113 +1,192 @@
 # Development
 
-Provisioning lives in `mise/` and `provisioning/`.
-
+Provisioning lives in `nixos/`, `home/`, and `provisioning/`.
 Development tooling lives in `development/`.
+System configuration uses flakes and NixOS modules.
+User configuration uses Home Manager.
 
-## Checks
+## Prerequisites
+
+Use a NixOS host with flakes enabled.
+On non-NixOS hosts, `install-dependencies` installs nix-portable.
+nix-portable supports `x86_64-linux` only.
+End-to-end tests work with Nix or nix-portable.
+Desktop end-to-end tests need a graphical session.
+VM tests need hardware virtualization support.
+Development tasks use Bun through `mise`.
+Install dependencies once:
+
+```bash
+mise -C development run install-dependencies
+```
+
+## Tasks
 
 Run development commands from `development/`:
 
 ```bash
-cd development
-bun install
-mise run format-check
-mise run lint-check
-mise run type-check
-mise run test-unit
+mise -C development run format-check
+mise -C development run lint-check
+mise -C development run type-check
+mise -C development run test-unit
 ```
 
-After changing `package.json`, run `bun install` in `development/`.
+Task summary:
 
-Fix issues:
+- `install-dependencies`: install Bun dependencies
+- `format-check`: check TypeScript formatting
+- `format-fix`: apply TypeScript formatting
+- `lint-check`: check TypeScript lint
+- `lint-fix`: fix TypeScript lint issues
+- `type-check`: check TypeScript types
+- `test-unit`: run unit tests
+- `test-integration`: run flake evaluation and VM tests
+- `test-end-to-end`: run a manual end-to-end VM check
+
+## Test levels
+
+Unit tests run in Bun with no Nix evaluation.
+Integration tests evaluate the flake and build NixOS VM tests.
+End-to-end tests boot a disposable VM for manual checks.
+
+## Unit tests
+
+Unit tests live in `development/source/tests/unit`.
+They cover:
+
+- shared Bun helpers
+- the authentication script
+- Brave preferences
+- repository layout and migration rules
+- end-to-end helper functions
+
+Run them with:
 
 ```bash
-cd development
-mise run format-fix
-mise run lint-fix
+mise -C development run test-unit
 ```
 
-## Docker
+## Integration tests
 
-Build and run a local container from the repository root:
+Integration tests live in `development/source/scripts/test-integration.ts`.
+They run `nix flake check --no-build` and selected VM tests.
 
 ```bash
-docker build -f development/Dockerfile -t provision .
-docker run --rm -it provision
+mise -C development run test-integration -- server
+mise -C development run test-integration -- desktop
+mise -C development run test-integration -- all
 ```
 
-Choose a profile:
+The server VM test lives in `nix/tests/server-vm.nix`.
+The desktop VM test lives in `nix/tests/desktop-vm.nix`.
+Both boot NixOS and check system state.
+
+The server VM test checks:
+
+- the system boots
+- hostname is `server`
+- user `hursh` exists
+- Docker is active
+- `hursh` is in the `docker` group
+- `git`, `op`, and `gh` are available
+- the auth script runs with Bun
+- Home Manager dotfiles exist
+- desktop packages are absent
+
+The desktop VM test checks:
+
+- the system boots
+- hostname is `desktop`
+- GNOME, Brave, Zed, and 1Password are installed
+- Brave policies and preferences exist
+- fonts resolve
+- Home Manager dotfiles exist
+- desktop shells export `SSH_AUTH_SOCK`
+- dconf settings and GNOME extensions exist
+
+Keep desktop VM builds selective and manual in CI.
+
+## End-to-end test
+
+End-to-end tests live in `development/source/scripts/test-end-to-end.ts`.
+They boot a disposable VM from the current working tree.
+Requirements:
+
+- a clean git working tree
+- Nix with flakes
+- virtualization support
+- a graphical session for desktop VMs
+
+Run one profile:
 
 ```bash
-docker build -f development/Dockerfile -t provision --build-arg PROFILE=server .
+mise -C development run test-end-to-end -- server
+mise -C development run test-end-to-end -- desktop
 ```
 
-The container has no systemd, D-Bus, or 1Password session.
+The script builds a VM with a temporary SSH key.
+It enables passwordless sudo inside that VM.
+It copies the repository to `~/provision`.
+It runs automated prechecks over SSH.
+It then prompts a manual checklist.
 
-## Integration
+The VM is deleted after the run.
+1Password sign-in stays manual.
+Sign in inside the VM before the authentication checks.
+Desktop checks need you to view the QEMU window.
 
-Run integration checks from `development/`:
+## Direct Nix commands
+
+From the repository root:
 
 ```bash
-cd development
-mise run test-integration -- container
-mise run test-integration -- virtual-machine <profile>
+nix flake check
+nix build .#checks.x86_64-linux.server-vm
+nix build .#checks.x86_64-linux.desktop-vm
+nixos-rebuild build-vm --flake .#desktop
 ```
 
-`container` checks `server` in Docker.
-`virtual-machine` checks one profile in Multipass.
-Both use the local working tree.
+`nix flake check` evaluates both profiles.
+It runs the server VM test and other flake checks.
+Keep desktop VM builds selective and manual.
 
-Covers fresh bootstrap, doctor, and idempotent bootstrap rerun.
-Run these on demand because they build a container image or virtual machine.
+## Desktop validation
 
-## End-to-end
-
-Run a manual end-to-end check from `development/`:
+Use the desktop end-to-end test for manual validation.
 
 ```bash
-cd development
-mise run test-end-to-end -- <profile>
+mise -C development run test-end-to-end -- desktop
 ```
 
-The working tree must be clean, and the current branch must match `origin`.
-Desktop profiles use libvirt and `virt-viewer`; server profiles use Multipass.
-The script prints manual setup instructions starting with the bootstrap command.
-It then presents a profile-specific checklist covering doctor, bootstrap rerun, reboot, and visual checks.
-It deletes the overlay and virtual machine afterward.
-Answer `y` for pass, `n` for fail, or `s` to skip.
-
-### Local setup
-
-Run from `development/`:
+Or build the desktop VM directly:
 
 ```bash
-mise run install-dependencies
+nixos-rebuild build-vm --flake .#desktop
+./result/bin/run-*-vm
 ```
 
-The task runs `mise install` and `bun install`, installs host packages, creates the test SSH key, configures libvirt, and creates the desktop base virtual machine.
-It downloads the Ubuntu 26.04 Desktop image and can take a while.
-Log out and back in after the first run so the libvirt group applies.
+Set a temporary `hursh` password from the VM console for testing.
 
-Rebuild the desktop base virtual machine with:
+Manual desktop checks:
 
-```bash
-mise run install-dependencies -- --force
-```
+- GNOME session works.
+- Wallpaper and theme appear.
+- Fonts render.
+- Brave policies are present under `/etc/brave/policies/managed`.
+- Zed launches.
+- 1Password GUI and CLI work after sign-in.
+- SSH agent socket exists at `~/.1password/agent.sock`.
+- Dotfiles and skills exist.
 
-The desktop base virtual machine uses user `tester`, passwordless sudo, OpenSSH, automatic login, and the local test SSH key.
-The baseline image is stored at `/var/lib/libvirt/images/provision/ubuntu-26.04-desktop.qcow2`.
-The SSH key is stored at `~/.config/provision/virtual-machines/test-key`.
-Never snapshot after signing in.
-Each run creates a disposable overlay and deletes it afterward.
-
-Desktop virtual machine checks stay selective and manual.
-Containers and automated virtual machine checks cannot cover systemd, D-Bus, GNOME, interactive 1Password, or reboot behavior.
+The VM has no 1Password session until you sign in manually.
+Desktop VM checks stay selective and manual.
 
 ## Continuous integration
 
 Runs on pull requests and pushes to `main`.
-
-Checks format, lint, type check, unit tests, and profile configuration.
+It installs Nix and Bun.
+It checks formatting, lint, types, and unit tests.
+It evaluates both profiles and runs the server VM test.
+Desktop and end-to-end checks remain manual.
 
 See `AGENTS.md` for change rules.

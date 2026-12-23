@@ -1,100 +1,131 @@
-const PROFILES = ["desktop", "server"];
+import { resolve } from "node:path";
+
+const DEFAULT_USERNAME = "hursh";
+const PROFILES: Array<string> = ["desktop", "server"];
+const SSH_PORT = 22;
 const DESKTOP_PROFILES = new Set(["desktop"]);
-const ADDRESS_PATTERN = /ipv4\s+(\d{1,3}(?:\.\d{1,3}){3})\//u;
 
 const DESKTOP_INSTRUCTIONS = [
-    "Sign in to 1Password.",
-    "Enable system authentication in Settings -> Security.",
-    "In 1Password, enable command-line interface integration and SSH agent.",
+    "Sign in to 1Password in the virtual machine.",
+    "Enable CLI integration and the SSH agent in 1Password.",
+    "Open Console in the virtual machine.",
+    "The repository is in `~/provision`.",
 ];
 
-const SERVER_INSTRUCTIONS = ["Sign in to 1Password CLI: `eval $(op account add --signin)`, then `op vault list`."];
-
-const DESKTOP_AUTHENTICATION_CHECK =
-    "Run and confirm authentication: `cd ~/.dotfiles && mise run setup-authentication` creates `provision-personal` and lists agent keys; `gh auth status` passes.";
+const SERVER_INSTRUCTIONS = [
+    "Sign in to 1Password CLI in the virtual machine: `eval $(op account add --signin)`.",
+    "Confirm CLI access with `op vault list`.",
+    "The repository is in `~/provision`.",
+];
 
 const DESKTOP_CHECKLIST = [
-    "GNOME settings persisted after reboot: dark theme, accent color, dock, and keyboard options.",
-    "Wallpaper appears in both light and dark modes.",
-    "Fonts render correctly: Comic Code and Nerd Font symbols.",
+    "Authentication works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
+    "Docker works: `docker info` succeeds.",
+    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake .#desktop` succeeds.",
+    "Reboot works: `sudo reboot`; login and desktop return.",
+    "GNOME settings persist: dark theme, accent, dock, and caps swap.",
+    "Wallpaper appears in light and dark modes.",
+    "Fonts render: Comic Code and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
-    "Profile is saved: `cat ~/.config/mise/miserc.local.toml` shows desktop.",
     "Zed launches with expected settings and keymap.",
     "Brave launches with expected policies and extensions.",
 ];
 
-const SERVER_AUTH_CHECK =
-    "GitHub auth works: `cd ~/.dotfiles && mise run setup-authentication`, then `gh auth status`.";
-
 const SERVER_CHECKLIST = [
-    "Shell opens with expected prompt, completion, and aliases after reboot.",
-    "Profile is saved: `cat ~/.config/mise/miserc.local.toml` shows server.",
+    "GitHub auth works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts server` succeeds; `gh auth status` passes.",
+    "Docker works: `docker info` succeeds.",
+    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake .#server` succeeds.",
+    "Reboot works: `sudo reboot`; SSH returns.",
+    "Shell opens with expected prompt, completion, and aliases.",
+    "SSH works with the generated test key: reconnect from your host using the printed SSH command.",
 ];
 
-const SERVER_SECURE_SHELL_ITEM =
-    'Secure Shell works with local keys: `mkdir -p ~/.ssh && ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && ssh -o StrictHostKeyChecking=no localhost echo ok`.';
-
-const DOCTOR_CHECK =
-    "Doctor passes: `cd ~/.dotfiles && mise run doctor` reports no failures and one expected Docker group warning before reboot.";
-
-const REBOOT_CHECK =
-    "Reboot works: reboot the virtual machine, then confirm `cd ~/.dotfiles && mise run doctor` reports all checks passed.";
-
 /**
- * Builds a libvirt domain configuration for a disposable overlay.
+ * Builds the Nix expression for a disposable end-to-end VM.
  *
- * @param options - Domain name and overlay path.
+ * @param options - Repository, profile, and connection details.
  *
- * @returns Libvirt domain XML.
+ * @returns Nix expression text.
  *
  * @example
- * const configuration = buildDesktopDomainConfiguration({ name: "provision-end-to-end", overlayPath: "/tmp/overlay.qcow2" });
+ * const expression = buildE2EVmExpression(options);
  */
-function buildDesktopDomainConfiguration(options: DesktopDomainOptions): string {
-    const name = escapeXml(options.name);
-    const overlayPath = escapeXml(options.overlayPath);
+function buildE2EVmExpression(options: E2EExpressionOptions): string {
+    const repositoryRoot = resolve(options.repositoryRoot);
+    const flakeReference = quoteNixString(`path:${repositoryRoot}`);
+    const modulePath = quoteNixString(`${repositoryRoot}/nix/tests/e2e-vm.nix`);
 
-    return `<domain type="kvm">
-  <name>${name}</name>
-  <memory unit="GiB">4</memory>
-  <vcpu>2</vcpu>
-  <os>
-    <type arch="x86_64">hvm</type>
-    <boot dev="hd"/>
-  </os>
-  <features>
-    <acpi/>
-    <apic/>
-  </features>
-  <cpu mode="host-passthrough" check="none"/>
-  <clock offset="utc"/>
-  <on_poweroff>destroy</on_poweroff>
-  <on_reboot>restart</on_reboot>
-  <on_crash>destroy</on_crash>
-  <devices>
-    <disk type="file" device="disk">
-      <driver name="qemu" type="qcow2"/>
-      <source file="${overlayPath}"/>
-      <target dev="vda" bus="virtio"/>
-    </disk>
-    <interface type="network">
-      <source network="default"/>
-      <model type="virtio"/>
-    </interface>
-    <serial type="pty">
-      <target port="0"/>
-    </serial>
-    <console type="pty">
-      <target type="serial" port="0"/>
-    </console>
-    <graphics type="spice" autoport="yes">
-      <listen type="address" address="127.0.0.1"/>
-    </graphics>
-    <video>
-      <model type="qxl"/>
-    </video>
-  </devices>
-</domain>`;
+    return [
+        "let",
+        `  flake = builtins.getFlake ${flakeReference};`,
+        "in",
+        `import ${modulePath} {`,
+        "  inherit flake;",
+        `  profile = ${quoteNixString(options.profile)};`,
+        `  username = ${quoteNixString(options.username ?? DEFAULT_USERNAME)};`,
+        `  publicKey = ${quoteNixString(options.publicKey)};`,
+        "}",
+    ].join("\n");
+}
+
+/**
+ * Builds the QEMU environment overrides for a VM run.
+ *
+ * @param options - Paths and QEMU options.
+ *
+ * @returns Environment overrides.
+ *
+ * @example
+ * const environment = buildRunnerEnvironment(options);
+ */
+function buildRunnerEnvironment(options: RunnerEnvironmentOptions): Record<string, string> {
+    return {
+        NIX_DISK_IMAGE: options.diskImage,
+        QEMU_NET_OPTS: options.networkOptions,
+        QEMU_OPTS: options.qemuOptions,
+        SHARED_DIR: options.sharedDirectory,
+        TMPDIR: options.temporaryDirectory,
+    };
+}
+
+/**
+ * Builds SSH arguments for the disposable VM.
+ *
+ * @param options - Connection details.
+ *
+ * @returns SSH argument list.
+ *
+ * @example
+ * const args = buildSshArguments(options);
+ */
+function buildSshArguments(options: SshCommandOptions): Array<string> {
+    const argumentsList = [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
+        "-o",
+        "LogLevel=ERROR",
+        "-i",
+        options.identityPath,
+        "-p",
+        String(options.port),
+        `${options.username}@127.0.0.1`,
+    ];
+
+    const command = options.command;
+    const hasNoCommand = command === undefined;
+
+    if (hasNoCommand) {
+        return argumentsList;
+    }
+
+    return [...argumentsList, command];
 }
 
 /**
@@ -109,51 +140,63 @@ function buildDesktopDomainConfiguration(options: DesktopDomainOptions): string 
  */
 function checklistFor(profile: string): Array<string> {
     const isDesktop = DESKTOP_PROFILES.has(profile);
-    const rerunItem = `Bootstrap rerun is idempotent: \`bash /tmp/provision-bootstrap.sh ${profile}\` reports converged state.`;
 
     if (isDesktop) {
-        return [DESKTOP_AUTHENTICATION_CHECK, DOCTOR_CHECK, rerunItem, REBOOT_CHECK, ...DESKTOP_CHECKLIST];
+        return [...DESKTOP_CHECKLIST];
     }
 
-    return [SERVER_AUTH_CHECK, DOCTOR_CHECK, rerunItem, REBOOT_CHECK, ...SERVER_CHECKLIST, SERVER_SECURE_SHELL_ITEM];
+    return [...SERVER_CHECKLIST];
 }
 
 /**
- * Escapes XML text.
+ * Formats an SSH command for display.
  *
- * @param value - Text to escape.
+ * @param options - Connection details.
  *
- * @returns Escaped text.
+ * @returns SSH command text.
  *
  * @example
- * const escaped = escapeXml("a&b");
+ * const command = formatSshCommand(options);
  */
-function escapeXml(value: string): string {
-    return value
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&apos;");
+function formatSshCommand(options: SshCommandOptions): string {
+    const port = String(options.port);
+
+    return [
+        "ssh",
+        "-i",
+        options.identityPath,
+        "-p",
+        port,
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
+        `${options.username}@127.0.0.1`,
+    ].join(" ");
 }
 
 /**
  * Lists manual setup instructions for a profile.
  *
- * @param profile - Active profile.
- * @param bootstrapCommand - Bootstrap command shown for manual setup.
+ * @param options - Profile and displayed SSH command.
  *
- * @returns Profile-specific setup instructions.
+ * @returns Profile-specific instructions.
  *
  * @example
- * const instructions = instructionsFor("desktop", "bash /tmp/provision-bootstrap.sh desktop");
+ * const instructions = instructionsFor({ profile: "desktop", sshCommand });
  */
-function instructionsFor(profile: string, bootstrapCommand: string): Array<string> {
-    const isDesktop = DESKTOP_PROFILES.has(profile);
-    const instructions = isDesktop ? DESKTOP_INSTRUCTIONS : SERVER_INSTRUCTIONS;
-    const bootstrapInstruction = `Run bootstrap in the virtual machine: \`${bootstrapCommand}\`.`;
+function instructionsFor(options: InstructionsOptions): Array<string> {
+    const isDesktop = DESKTOP_PROFILES.has(options.profile);
 
-    return [bootstrapInstruction, ...instructions];
+    if (isDesktop) {
+        const optionalSsh = `Optional SSH: \`${options.sshCommand}\`.`;
+
+        return [...DESKTOP_INSTRUCTIONS, optionalSsh];
+    }
+
+    const connection = `SSH into the VM: \`${options.sshCommand}\`.`;
+
+    return [connection, ...SERVER_INSTRUCTIONS];
 }
 
 /**
@@ -171,34 +214,216 @@ function isDesktopProfile(profile: string): boolean {
 }
 
 /**
- * Parses an IPv4 address from libvirt `domifaddr` output.
+ * Parses one checklist answer.
  *
- * @param output - Command output.
+ * @param answer - Raw user answer.
  *
- * @returns IPv4 address, or null when absent.
+ * @returns Parsed answer, or null when invalid.
  *
  * @example
- * const address = parseVirtualMachineAddress(" vnet0 52:54:00:00:00:01 ipv4 192.168.122.10/24");
+ * const answer = parseChecklistAnswer("y");
  */
-function parseVirtualMachineAddress(output: string): null | string {
-    const match = ADDRESS_PATTERN.exec(output);
-    const address = match?.[1] ?? null;
+function parseChecklistAnswer(answer: string): ChecklistAnswer | null {
+    const normalized = answer.trim().toLowerCase();
+    const passed = normalized === "y" || normalized === "yes";
 
-    return address;
+    if (passed) {
+        return "pass";
+    }
+
+    const failed = normalized === "n" || normalized === "no";
+
+    if (failed) {
+        return "fail";
+    }
+
+    const skipped = normalized === "s" || normalized === "skip";
+
+    if (skipped) {
+        return "skip";
+    }
+
+    return null;
 }
 
-interface DesktopDomainOptions {
-    /** Domain name. */
-    name: string;
-    /** Overlay disk path. */
-    overlayPath: string;
+/**
+ * Lists automated SSH prechecks for a profile.
+ *
+ * @param profile - Active profile.
+ *
+ * @returns Shell commands and expectations.
+ *
+ * @example
+ * const checks = prechecksFor("server");
+ */
+function prechecksFor(profile: string): Array<Precheck> {
+    const commonChecks: Array<Precheck> = [
+        {
+            command: "hostname",
+            expected: profile,
+            label: "Hostname",
+        },
+        {
+            command: "systemctl is-active docker.service",
+            expected: "active",
+            label: "Docker",
+        },
+        {
+            command: "command -v git",
+            label: "Git",
+        },
+        {
+            command: "command -v bun",
+            label: "Bun",
+        },
+        {
+            command: "command -v op",
+            label: "1Password CLI",
+        },
+        {
+            command: "test -e /home/hursh/.bashrc",
+            label: "Bash config",
+        },
+        {
+            command: "test -e /home/hursh/.gitconfig",
+            label: "Git config",
+        },
+        {
+            command: "test -e /home/hursh/.agents/skills",
+            label: "Agent skills",
+        },
+    ];
+
+    const server = !isDesktopProfile(profile);
+
+    if (server) {
+        return commonChecks;
+    }
+
+    const desktopChecks: Array<Precheck> = [
+        {
+            command: "command -v brave",
+            label: "Brave",
+        },
+        {
+            command: "command -v gnome-shell",
+            label: "GNOME",
+        },
+        {
+            command: "command -v zeditor",
+            label: "Zed",
+        },
+        {
+            command: "test -s /etc/brave/policies/managed/mise.json",
+            label: "Brave policy",
+        },
+        {
+            command: "test -s /etc/brave/policies/managed/mise-extensions.json",
+            label: "Brave extensions",
+        },
+        {
+            command: "fc-match 'Comic Code Ligatures' | grep -qi 'Comic Code'",
+            label: "Comic Code",
+        },
+        {
+            command: "test -s /home/hursh/.config/dconf/user",
+            label: "Dconf database",
+        },
+        {
+            command: "command -v 1password",
+            label: "1Password GUI",
+        },
+    ];
+
+    return [...commonChecks, ...desktopChecks];
 }
+
+/**
+ * Quotes a value as a Nix string.
+ *
+ * @param value - Text to quote.
+ *
+ * @returns Quoted Nix string literal.
+ *
+ * @example
+ * const quoted = quoteNixString("desktop");
+ */
+function quoteNixString(value: string): string {
+    return JSON.stringify(value);
+}
+
+interface ChecklistResult {
+    /** Parsed answer. */
+    answer: ChecklistAnswer;
+    /** Checklist item text. */
+    item: string;
+}
+
+interface E2EExpressionOptions {
+    /** Active profile. */
+    profile: string;
+    /** SSH public key for the test user. */
+    publicKey: string;
+    /** Absolute repository path. */
+    repositoryRoot: string;
+    /** Test username. */
+    username?: string;
+}
+
+interface InstructionsOptions {
+    /** Active profile. */
+    profile: string;
+    /** Printed SSH command. */
+    sshCommand: string;
+}
+
+interface Precheck {
+    /** Shell command to run over SSH. */
+    command: string;
+    /** Expected trimmed output, when fixed. */
+    expected?: string;
+    /** Row label. */
+    label: string;
+}
+
+interface RunnerEnvironmentOptions {
+    /** Disk image path. */
+    diskImage: string;
+    /** QEMU network options. */
+    networkOptions: string;
+    /** QEMU options. */
+    qemuOptions: string;
+    /** Shared directory path. */
+    sharedDirectory: string;
+    /** Temporary directory path. */
+    temporaryDirectory: string;
+}
+
+interface SshCommandOptions {
+    /** Optional remote command. */
+    command?: string;
+    /** SSH identity path. */
+    identityPath: string;
+    /** Forwarded SSH port. */
+    port: number;
+    /** Remote username. */
+    username: string;
+}
+
+type ChecklistAnswer = "fail" | "pass" | "skip";
 
 export {
-    buildDesktopDomainConfiguration,
+    buildE2EVmExpression,
+    buildRunnerEnvironment,
+    buildSshArguments,
     checklistFor,
+    DEFAULT_USERNAME,
+    formatSshCommand,
     instructionsFor,
     isDesktopProfile,
-    parseVirtualMachineAddress,
+    parseChecklistAnswer,
+    prechecksFor,
     PROFILES,
+    SSH_PORT,
 };
+export type { ChecklistAnswer, ChecklistResult, Precheck };

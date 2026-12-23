@@ -16,26 +16,36 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
         with:
-          lfs: true
-      - uses: jdx/mise-action@v5
-      - run: bun install --frozen-lockfile
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            system-features = nixos-test benchmark big-parallel kvm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Install development dependencies
         working-directory: development
-      - run: mise run format-check
+        run: bun install --frozen-lockfile
+      - name: Check TypeScript formatting
         working-directory: development
-      - run: mise run lint-check
+        run: bun fmt --check source ../provisioning
+      - name: Lint TypeScript
         working-directory: development
-      - run: mise run type-check
+        run: bun lint source ../provisioning
+      - name: Check types
         working-directory: development
-      - run: mise run test-unit
+        run: bun check
+      - name: Run unit tests
         working-directory: development
-      - name: Validate profiles
+        run: bun test source/tests/unit
+      - name: Check flake
         run: |
-          for profile in desktop server; do
-            MISE_ENV="$profile" mise config ls >/dev/null
-            MISE_ENV="$profile" mise tasks ls >/dev/null
-            MISE_ENV="$profile" mise bootstrap plan --json >/dev/null
-          done
+          nix flake check --no-build
+          nix eval .#nixosConfigurations.desktop.config.system.build.toplevel.drvPath
+          nix eval .#nixosConfigurations.server.config.system.build.toplevel.drvPath
+      - name: Run server VM test
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.server-vm

@@ -3,21 +3,19 @@ const UNCOLLAPSED_WIDTH = 240;
 /**
  * Applies one preference.
  *
- * @param section - Section object to update.
- * @param key - Preference key.
- * @param value - Required value.
+ * @param options - Section, key, and value.
  *
  * @returns Whether the preference changed.
  *
  * @example
- * const changed = applyPreference({}, "enabled", true);
+ * const changed = applyPreference({ key: "enabled", section: {}, value: true });
  */
-function applyPreference(section: Record<string, unknown>, key: string, value: unknown): boolean {
-    const matches = section[key] === value;
+function applyPreference(options: PreferenceOptions): boolean {
+    const matches = options.section[options.key] === options.value;
     const differs = !matches;
 
     if (differs) {
-        section[key] = value;
+        options.section[options.key] = options.value;
 
         return true;
     }
@@ -44,7 +42,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Merges required Brave vertical tab preferences into existing preferences.
+ * Merges required Brave preferences into existing preferences.
  *
  * @param current - Existing preferences, or null.
  *
@@ -57,19 +55,71 @@ function mergeBravePreferences(current: null | Record<string, unknown>): Prefere
     const base = current ?? {};
     const settings: Record<string, unknown> = { ...base };
     let changed = current === null;
-    const brave = readSection(settings, "brave");
-    const tabs = readSection(brave, "tabs");
-    const tabSearch = readSection(settings, "tab_search");
-    const verticalTabs = readSection(settings, "vertical_tabs");
-    const enabledChanged = applyPreference(tabs, "vertical_tabs_enabled", true);
-    const toggleChanged = applyPreference(tabs, "vertical_tabs_show_toggle_button", false);
-    const collapsedChanged = applyPreference(verticalTabs, "collapsed_state", false);
-    const widthChanged = applyPreference(verticalTabs, "uncollapsed_width", UNCOLLAPSED_WIDTH);
-    const addressBarChanged = applyPreference(brave, "location_bar_is_wide", true);
-    const sidePanelChanged = applyPreference(brave, "show_side_panel_button", false);
-    const tabSearchChanged = applyPreference(tabSearch, "pinned_to_tabstrip", false);
+
+    const brave = readSection({
+        key: "brave",
+        settings,
+    });
+
+    const tabs = readSection({
+        key: "tabs",
+        settings: brave,
+    });
+
+    const tabSearch = readSection({
+        key: "tab_search",
+        settings,
+    });
+
+    const verticalTabs = readSection({
+        key: "vertical_tabs",
+        settings,
+    });
+
+    const enabledChanged = applyPreference({
+        key: "vertical_tabs_enabled",
+        section: tabs,
+        value: true,
+    });
+
+    const toggleChanged = applyPreference({
+        key: "vertical_tabs_show_toggle_button",
+        section: tabs,
+        value: false,
+    });
+
+    const collapsedChanged = applyPreference({
+        key: "collapsed_state",
+        section: verticalTabs,
+        value: false,
+    });
+
+    const widthChanged = applyPreference({
+        key: "uncollapsed_width",
+        section: verticalTabs,
+        value: UNCOLLAPSED_WIDTH,
+    });
+
+    const addressBarChanged = applyPreference({
+        key: "location_bar_is_wide",
+        section: brave,
+        value: true,
+    });
+
+    const sidePanelChanged = applyPreference({
+        key: "show_side_panel_button",
+        section: brave,
+        value: false,
+    });
+
+    const tabSearchChanged = applyPreference({
+        key: "pinned_to_tabstrip",
+        section: tabSearch,
+        value: false,
+    });
+
     const tabChanges = [enabledChanged, toggleChanged, collapsedChanged, widthChanged, sidePanelChanged];
-    const hasTabChanges = tabChanges.some(Boolean);
+    const hasTabChanges = tabChanges.includes(true);
     changed ||= hasTabChanges || addressBarChanged || tabSearchChanged;
     brave.tabs = tabs;
     settings.brave = brave;
@@ -85,16 +135,15 @@ function mergeBravePreferences(current: null | Record<string, unknown>): Prefere
 /**
  * Reads a nested settings section.
  *
- * @param settings - Settings object.
- * @param key - Section key.
+ * @param options - Settings and section key.
  *
  * @returns Copied section.
  *
  * @example
- * const section = readSection({}, "brave");
+ * const section = readSection({ key: "brave", settings: {} });
  */
-function readSection(settings: Record<string, unknown>, key: string): Record<string, unknown> {
-    const value = settings[key];
+function readSection(options: SectionOptions): Record<string, unknown> {
+    const value = options.settings[options.key];
     const valid = isRecord(value);
     const invalid = !valid;
 
@@ -105,10 +154,26 @@ function readSection(settings: Record<string, unknown>, key: string): Record<str
     return { ...value };
 }
 
+interface PreferenceOptions {
+    /** Preference key. */
+    key: string;
+    /** Section to update. */
+    section: Record<string, unknown>;
+    /** Required value. */
+    value: unknown;
+}
+
 interface PreferencesResult {
     /** Whether preferences changed. */
     changed: boolean;
     /** Merged preferences. */
+    settings: Record<string, unknown>;
+}
+
+interface SectionOptions {
+    /** Section key. */
+    key: string;
+    /** Settings object. */
     settings: Record<string, unknown>;
 }
 

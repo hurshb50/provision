@@ -1,35 +1,41 @@
-[tasks.format-fix]
-description = "Format code"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun fmt source ../provisioning"
-
-[tasks.format-check]
-description = "Check code formatting"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun fmt --check source ../provisioning"
+[tools]
+bun = "1.5.0"
 
 [tasks.install-dependencies]
-description = "Install development dependencies"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun source/scripts/install-dependencies.ts"
+description = "Install dependencies and Nix fallback"
+run = [
+  "bun install --frozen-lockfile",
+  "bun source/scripts/install-nix.ts",
+]
+
+[tasks.format-fix]
+description = "Format TypeScript files"
+run = "bun fmt source ../provisioning"
+
+[tasks.format-check]
+description = "Check TypeScript formatting"
+run = "bun fmt --check source ../provisioning"
 
 [tasks.lint-fix]
-description = "Fix lint issues"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun lint --fix source ../provisioning"
+description = "Fix TypeScript lint issues"
+run = "bun lint --fix source ../provisioning"
 
 [tasks.lint-check]
-description = "Check lint issues"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun lint source ../provisioning"
+description = "Check TypeScript lint"
+run = "bun lint source ../provisioning"
 
 [tasks.type-check]
-description = "Check types"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun check"
+description = "Check TypeScript types"
+run = "bun check"
 
 [tasks.test-unit]
 description = "Run unit tests"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun test source/tests/unit"
+run = "bun test source/tests/unit"
 
 [tasks.test-integration]
-description = "Run integration checks"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun source/scripts/test-integration.ts"
+description = "Run NixOS integration checks"
+run = "bun source/scripts/test-integration.ts"
 
 [tasks.test-end-to-end]
-description = "Run manual end-to-end check"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun source/scripts/test-end-to-end.ts"
+description = "Run a manual end-to-end check in a disposable VM"
+run = "bun source/scripts/test-end-to-end.ts"

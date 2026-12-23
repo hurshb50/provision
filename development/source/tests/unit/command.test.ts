@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { runCommand } from "../../../../provisioning/source/modules/command.ts";
+import { runCommand } from "../../modules/command.ts";
 
 describe("runCommand", () => {
     it("captures stdout and stderr", async () => {

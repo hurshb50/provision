@@ -1,25 +1,43 @@
-#!/usr/bin/env bun
-
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, mkdtemp, open, readFile, rm } from "node:fs/promises";
+import { createConnection, createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { createInterface, type Interface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-import { readCommandArguments, wantsHelp } from "../../../provisioning/source/modules/arguments.ts";
-import { runCommand } from "../../../provisioning/source/modules/command.ts";
-import { pathExists } from "../../../provisioning/source/modules/files.ts";
+import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
+import { requireCommands, runCommand } from "../modules/command.ts";
+import {
+    buildE2EVmExpression,
+    buildRunnerEnvironment,
+    buildSshArguments,
+    type ChecklistAnswer,
+    checklistFor,
+    type ChecklistResult,
+    DEFAULT_USERNAME,
+    formatSshCommand,
+    instructionsFor,
+    isDesktopProfile,
+    parseChecklistAnswer,
+    type Precheck,
+    prechecksFor,
+    PROFILES,
+    SSH_PORT,
+} from "../modules/end-to-end.ts";
+import { pathExists } from "../modules/files.ts";
 import {
     type Capabilities,
     detectCapabilities,
     type ErrorReport,
     formatLegend,
     formatPrompt,
-    formatPromptMarker,
     type LegendEntry,
     type ListItem,
     type Report,
     type Row,
+    type Status,
     writeErrorReport,
     writeInfo,
     writeProgress,
@@ -28,32 +46,41 @@ import {
     writeSuccess,
     writeUsage,
     writeWarning,
-} from "../../../provisioning/source/modules/terminal.ts";
-import {
-    buildDesktopDomainConfiguration,
-    checklistFor,
-    instructionsFor,
-    isDesktopProfile,
-    parseVirtualMachineAddress,
-    PROFILES,
-} from "../modules/end-to-end.ts";
+} from "../modules/terminal.ts";
 
 const EXIT_FAILURE = 1;
-const TEMPORARY_DIRECTORY_PERMISSIONS = 0o755;
 const EXIT_INTERRUPT = 130;
 const EXIT_TERMINATE = 143;
-const REPOSITORY_URL = "https://github.com/hurshb50/provision.git";
-const BOOTSTRAP_SCRIPT_URL = new URL("../../../bootstrap.sh", import.meta.url);
-const BOOTSTRAP_SCRIPT_PATH = fileURLToPath(BOOTSTRAP_SCRIPT_URL);
-const MULTIPASS_IMAGE = "26.04";
-const VIRTUAL_MACHINE_PREFIX = "provision-end-to-end-";
-const LIBVIRT_CONNECTION = "qemu:///system";
-const DESKTOP_SSH_USER = "tester";
-const HOME_DIRECTORY = homedir();
-const BASE_IMAGE_PATH = "/var/lib/libvirt/images/provision/ubuntu-26.04-desktop.qcow2";
-const SSH_KEY_PATH = join(HOME_DIRECTORY, ".config/provision/virtual-machines/test-key");
-const BRANCH_PATTERN = /^[A-Za-z0-9._/-]+$/u;
-const WHITESPACE_PATTERN = /\s+/u;
+const BOOT_TIMEOUT_MS = 240000;
+const CONNECT_TIMEOUT_MS = 2000;
+const POLL_INTERVAL_MS = 2000;
+const CHECKLIST_DEFAULT_INDEX = 0;
+const DETAIL_LINE_LIMIT = 10;
+const LOG_LINE_LIMIT = 20;
+const LOCALHOST = "127.0.0.1";
+const NIX_STORE_PREFIX = "/nix/store/";
+const PORTABLE_STORE_RELATIVE = ".nix-portable/nix/store";
+const REPOSITORY_URL = new URL("../../../", import.meta.url);
+const REPOSITORY_ROOT = fileURLToPath(REPOSITORY_URL);
+
+const REMOVE_OPTIONS = {
+    force: true,
+    recursive: true,
+};
+
+const QEMU_DESKTOP_OPTIONS = "";
+const QEMU_SERVER_OPTIONS = "-display none";
+const ARCHIVE_EXCLUDES = ["--exclude=.git", "--exclude=node_modules", "--exclude=.worktrees"];
+
+const USAGE = `Usage: bun source/scripts/test-end-to-end.ts <profile>
+
+Run a manual end-to-end check in a disposable NixOS VM.
+
+Arguments:
+  profile  One of: ${PROFILES.join(", ")}
+
+Options:
+  -h, --help  Show this help.`;
 
 const CHECKLIST_LEGEND: Array<LegendEntry> = [
     {
@@ -72,682 +99,718 @@ const CHECKLIST_LEGEND: Array<LegendEntry> = [
     },
 ];
 
-const STARTUP_ATTEMPTS = 90;
-const VIRTUAL_MACHINE_DELAY_MS = 2000;
-
-const SSH_OPTIONS = [
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=5",
-    "-o",
-    "StrictHostKeyChecking=no",
-    "-o",
-    "UserKnownHostsFile=/dev/null",
-];
-
-const REMOVE_OPTIONS = {
-    force: true,
-    recursive: true,
-};
-
-const USAGE = `Usage: test-end-to-end <profile>
-
-Run a manual end-to-end check using a pushed branch.
-
-Arguments:
-  profile  One of: ${PROFILES.join(", ")}
-
-Options:
-  -h, --help  Show this help.`;
-
-let activeDesktopDomainName: null | string = null;
-let activeVirtualMachineName: null | string = null;
+let activeVirtualMachine: ChildProcess | null = null;
 let temporaryDirectory: null | string = null;
+let cleaned = false;
 
 /**
- * Reads one line from the checklist input.
+ * Recursively asks checklist items.
  *
- * @param reader - Checklist input reader.
- * @param prompt - Prompt text.
+ * @param options - Checklist state.
+ *
+ * @returns Completed results.
+ *
+ * @example
+ * const results = await askChecklistItem(state);
+ */
+async function askChecklistItem(options: ChecklistState): Promise<Array<ChecklistResult>> {
+    const item = options.items[options.index];
+    const done = item === undefined;
+
+    if (done) {
+        return options.results;
+    }
+
+    const prompt = formatPrompt(options.index, item, options.capabilities);
+
+    const answer = await askQuestion({
+        iterator: options.iterator,
+        prompt,
+        reader: options.reader,
+    });
+
+    const parsed = parseChecklistAnswer(answer);
+    const invalid = parsed === null;
+
+    if (invalid) {
+        writeWarning("Answer `y`, `n`, or `s`.");
+
+        return askChecklistItem(options);
+    }
+
+    return askChecklistItem({
+        ...options,
+        index: options.index + 1,
+        results: [
+            ...options.results,
+            {
+                answer: parsed,
+                item,
+            },
+        ],
+    });
+}
+
+/**
+ * Writes one line from the checklist input.
+ *
+ * @param options - Reader and prompt text.
  *
  * @returns Answer text.
  *
  * @example
- * const answer = await askQuestion(reader, "Continue? ");
+ * const answer = await askQuestion({ reader, prompt: "Continue? " });
  */
-async function askQuestion(reader: ChecklistReader, prompt: string): Promise<string> {
-    // eslint-disable-next-line promise/avoid-new
-    return new Promise((resolve) => {
-        reader.question(prompt, resolve);
-    });
-}
+async function askQuestion(options: AskQuestionOptions): Promise<string> {
+    options.reader.setPrompt(options.prompt);
+    options.reader.prompt();
+    const result = await options.iterator.next();
+    const closed = result.done === true;
 
-/**
- * Builds the repository source for a pushed branch.
- *
- * @param branch - Pushed branch name.
- *
- * @returns Repository source.
- *
- * @example
- * const source = buildBootstrapSource("main");
- */
-function buildBootstrapSource(branch: string): string {
-    return `${REPOSITORY_URL}?ref=${branch}`;
-}
-
-/**
- * Builds the manual bootstrap command.
- *
- * @param profile - Active profile.
- *
- * @returns Shell command.
- *
- * @example
- * const command = buildManualBootstrapCommand("desktop");
- */
-function buildManualBootstrapCommand(profile: string): string {
-    return `bash /tmp/provision-bootstrap.sh ${profile}`;
-}
-
-/**
- * Builds the wrapped bootstrap script for manual runs.
- *
- * @param branch - Pushed branch name.
- *
- * @returns Bootstrap script content.
- *
- * @example
- * const script = await buildManualBootstrapScript("main");
- */
-async function buildManualBootstrapScript(branch: string): Promise<string> {
-    const script = await Bun.file(BOOTSTRAP_SCRIPT_PATH).text();
-    const source = buildBootstrapSource(branch);
-
-    const configuration = [
-        "#!/usr/bin/env bash",
-        "",
-        `export PROVISION_REPOSITORY_URL="${source}"`,
-        "export MISE_GITHUB_ATTESTATIONS=false",
-        "export MISE_SLSA=false",
-        "",
-    ].join("\n");
-
-    return `${configuration}${script}`;
-}
-
-/**
- * Builds setup status rows for a check.
- *
- * @param branch - Pushed branch name.
- * @param name - Virtual machine name.
- * @param staleRemoved - Whether a stale domain was removed.
- *
- * @returns Setup rows.
- *
- * @example
- * const rows = buildSetupRows("main", "provision-end-to-end-server", false);
- */
-function buildSetupRows(branch: string, name: string, staleRemoved: boolean): Array<Row> {
-    const rows: Array<Row> = [
-        {
-            label: "Host tools",
-            status: "pass",
-            value: "Ready",
-        },
-        {
-            label: "Repository",
-            status: "pass",
-            value: `\`${branch}\``,
-        },
-    ];
-
-    if (staleRemoved) {
-        rows.push({
-            label: "Stale domain",
-            status: "warn",
-            value: "Removed",
-        });
+    if (closed) {
+        throw new Error("Checklist input closed.");
     }
 
-    rows.push(
-        {
-            label: "Virtual machine",
-            status: "pass",
-            value: `\`${name}\``,
-        },
-        {
-            label: "Bootstrap script",
-            status: "pass",
-            value: "Copied",
-        },
-    );
-
-    return rows;
+    return result.value;
 }
 
 /**
- * Removes a desktop libvirt domain.
+ * Builds a checklist results report.
  *
- * @param name - Domain name.
+ * @param results - Checklist answers.
+ *
+ * @returns Report rows.
  *
  * @example
- * await cleanupDesktopDomain("provision-end-to-end-desktop");
+ * const rows = buildChecklistRows(results);
  */
-async function cleanupDesktopDomain(name: string): Promise<void> {
-    const exists = await desktopDomainExists(name);
-    const missing = !exists;
+function buildChecklistRows(results: Array<ChecklistResult>): Array<Row> {
+    const entries = results.map((result, index) => ({
+        answer: result.answer,
+        index,
+        item: result.item,
+    }));
 
-    if (missing) {
-        return;
-    }
-
-    writeProgress(`Removing \`${name}\`...`);
-    await runVirsh(["destroy", name]);
-    await runVirsh(["undefine", name]);
+    return entries.map((entry) => ({
+        details: [entry.item],
+        label: `Check ${entry.index + 1}`,
+        status: statusForAnswer(entry.answer),
+        value: valueForAnswer(entry.answer),
+    }));
 }
 
 /**
- * Deletes a Multipass virtual machine.
+ * Builds a setup report.
  *
- * @param name - Virtual machine name.
+ * @param options - Report rows and instructions.
  *
- * @example
- * await cleanupMultipassVirtualMachine("provision-end-to-end-server");
- */
-async function cleanupMultipassVirtualMachine(name: string): Promise<void> {
-    const exists = await virtualMachineExists(name);
-    const missing = !exists;
-
-    if (missing) {
-        return;
-    }
-
-    writeProgress(`Removing \`${name}\`...`);
-    await runMultipass(["delete", "--purge", name]);
-}
-
-/**
- * Cleans up active virtual machines, domains, and temporary files.
+ * @returns Report content.
  *
  * @example
- * await cleanupResources();
+ * const report = buildSetupReport({ instructions, rows });
  */
-async function cleanupResources(): Promise<void> {
-    const domainName = activeDesktopDomainName;
-    activeDesktopDomainName = null;
-    const hasDomain = domainName !== null;
-
-    if (hasDomain) {
-        await cleanupDesktopDomain(domainName);
-    }
-
-    const virtualMachineName = activeVirtualMachineName;
-    activeVirtualMachineName = null;
-    const hasVirtualMachine = virtualMachineName !== null;
-
-    if (hasVirtualMachine) {
-        await cleanupMultipassVirtualMachine(virtualMachineName);
-    }
-
-    await removeTemporaryArtifacts();
-}
-
-/**
- * Builds connection rows for the virtual machine.
- *
- * @param profile - Active profile.
- * @param target - SSH address or virtual machine name.
- *
- * @returns Connection rows.
- *
- * @example
- * const rows = connectionRows("server", "provision-end-to-end-server");
- */
-function connectionRows(profile: string, target: string): Array<Row> {
-    const desktop = isDesktopProfile(profile);
-
-    if (desktop) {
-        return [
-            {
-                details: [`\`ssh -i ${SSH_KEY_PATH} ${DESKTOP_SSH_USER}@${target}\``],
-                label: "SSH",
-                status: "pass",
-                value: "Ready",
-            },
-        ];
-    }
-
-    return [
-        {
-            details: [`\`multipass shell ${target}\``],
-            label: "Shell",
-            status: "pass",
-            value: "Ready",
-        },
-    ];
-}
-
-/**
- * Copies the bootstrap script into the desktop virtual machine.
- *
- * @param address - Virtual machine SSH address.
- * @param scriptContent - Script content to copy.
- *
- * @throws {Error} When the copy fails.
- *
- * @example
- * await copyDesktopBootstrapScript("192.168.122.10", "#!/usr/bin/env bash");
- */
-async function copyDesktopBootstrapScript(address: string, scriptContent: string): Promise<void> {
-    writeProgress("Copying bootstrap script...");
-
-    const result = await runCommand({
-        commandArguments: [
-            "ssh",
-            "-i",
-            SSH_KEY_PATH,
-            ...SSH_OPTIONS,
-            `${DESKTOP_SSH_USER}@${address}`,
-            "cat > /tmp/provision-bootstrap.sh",
-        ],
-        stdin: scriptContent,
-    });
-
-    ensureSuccess(result, "copy bootstrap script");
-}
-
-/**
- * Copies the bootstrap script into the server virtual machine.
- *
- * @param name - Virtual machine name.
- * @param scriptContent - Script content to copy.
- *
- * @throws {Error} When the copy fails.
- *
- * @example
- * await copyServerBootstrapScript("provision-end-to-end-server", "#!/usr/bin/env bash");
- */
-async function copyServerBootstrapScript(name: string, scriptContent: string): Promise<void> {
-    writeProgress("Copying bootstrap script...");
-    const temporaryParent = homedir();
-    const temporaryPrefix = join(temporaryParent, "provision-end-to-end-");
-    const directory = await mkdtemp(temporaryPrefix);
-
-    try {
-        const scriptPath = join(directory, "bootstrap.sh");
-        await writeFile(scriptPath, scriptContent);
-        const result = await runMultipass(["transfer", scriptPath, `${name}:/tmp/provision-bootstrap.sh`]);
-        ensureSuccess(result, "copy bootstrap script");
-    } finally {
-        await rm(directory, {
-            force: true,
-            recursive: true,
-        });
-    }
-}
-
-/**
- * Creates a copy-on-write overlay from the base desktop image.
- *
- * @param overlayPath - Overlay disk path.
- *
- * @throws {Error} When creating the overlay fails.
- *
- * @example
- * await createDesktopOverlay("/tmp/overlay.qcow2");
- */
-async function createDesktopOverlay(overlayPath: string): Promise<void> {
-    const result = await runCommand({
-        commandArguments: ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", BASE_IMAGE_PATH, overlayPath],
-    });
-
-    ensureSuccess(result, "overlay");
-}
-
-/**
- * Checks whether a libvirt domain exists.
- *
- * @param name - Domain name.
- *
- * @returns Whether the domain exists.
- *
- * @example
- * const exists = await desktopDomainExists("provision-end-to-end-desktop");
- */
-async function desktopDomainExists(name: string): Promise<boolean> {
-    const result = await runVirsh(["dominfo", name]);
-    const exists = result.exitCode === 0;
-
-    return exists;
-}
-
-/**
- * Removes a stale desktop domain before starting a check.
- *
- * @param name - Domain name.
- *
- * @returns Whether a stale domain was removed.
- *
- * @example
- * const removed = await ensureDesktopDomainAbsent("provision-end-to-end-desktop");
- */
-async function ensureDesktopDomainAbsent(name: string): Promise<boolean> {
-    const exists = await desktopDomainExists(name);
-
-    if (exists) {
-        await cleanupDesktopDomain(name);
-    }
-
-    return exists;
-}
-
-/**
- * Checks the desktop base image and SSH key.
- *
- * @example
- * await ensureDesktopHostArtifacts();
- */
-async function ensureDesktopHostArtifacts(): Promise<void> {
-    const baseExists = await pathExists(BASE_IMAGE_PATH);
-    const baseMissing = !baseExists;
-
-    if (baseMissing) {
-        exitWithError({
-            detail: `Expected \`${BASE_IMAGE_PATH}\`.`,
-            message: "Desktop base image is missing.",
-            nextSteps: [
-                {
-                    kind: "text",
-                    text: "Follow the base virtual machine setup in `documentation/development.md`.",
-                },
-            ],
-        });
-    }
-
-    const keyExists = await pathExists(SSH_KEY_PATH);
-    const keyMissing = !keyExists;
-
-    if (keyMissing) {
-        exitWithError({
-            detail: `Expected \`${SSH_KEY_PATH}\`.`,
-            message: "Desktop SSH key is missing.",
-            nextSteps: [
-                {
-                    kind: "text",
-                    text: "Follow the base virtual machine setup in `documentation/development.md`.",
-                },
-            ],
-        });
-    }
-}
-
-/**
- * Checks host tools and desktop base artifacts.
- *
- * @param profile - Active profile.
- *
- * @example
- * await ensureHostTools("desktop");
- */
-async function ensureHostTools(profile: string): Promise<void> {
-    const desktop = isDesktopProfile(profile);
-    const required = desktop ? ["git", "qemu-img", "ssh", "virsh"] : ["git", "multipass"];
-    const missing = required.filter((command) => Bun.which(command) === null);
-    const hasMissing = missing.length > 0;
-
-    if (hasMissing) {
-        const names = missing.map((command) => `\`${command}\``).join(", ");
-
-        const nextSteps: Array<ListItem> =
-            desktop ?
-                [
-                    {
-                        command:
-                            "sudo apt install git libvirt-daemon-system qemu-system-x86 qemu-utils openssh-client virt-viewer",
-                        kind: "command",
-                    },
-                ]
-            :   [
-                    {
-                        command: "sudo apt install git",
-                        kind: "command",
-                    },
-                    {
-                        command: "sudo snap install multipass",
-                        kind: "command",
-                    },
-                ];
-
-        exitWithError({
-            message: `Missing required commands: ${names}`,
-            nextSteps,
-        });
-    }
-
-    if (desktop) {
-        await ensureDesktopHostArtifacts();
-    }
-}
-
-/**
- * Checks that the Multipass virtual machine name is unused.
- *
- * @param name - Virtual machine name.
- *
- * @example
- * await ensureMultipassVirtualMachineAbsent("provision-end-to-end-server");
- */
-async function ensureMultipassVirtualMachineAbsent(name: string): Promise<void> {
-    const exists = await virtualMachineExists(name);
-
-    if (exists) {
-        exitWithError({
-            detail: `A virtual machine named \`${name}\` already exists.`,
-            message: "Multipass virtual machine already exists.",
-            nextSteps: [
-                {
-                    command: `multipass delete --purge ${name}`,
-                    kind: "command",
-                },
-            ],
-        });
-    }
-}
-
-/**
- * Throws when a command fails.
- *
- * @param result - Command result.
- * @param label - Step name.
- *
- * @throws {Error} When the command failed.
- *
- * @example
- * ensureSuccess(result, "bootstrap");
- */
-function ensureSuccess(result: CommandResult, label: string): void {
-    const failed = result.exitCode !== 0;
-
-    if (failed) {
-        const message = failedMessage(result, label);
-        throw new Error(message);
-    }
-}
-
-/**
- * Runs a command inside the desktop virtual machine over SSH.
- *
- * @param address - Virtual machine SSH address.
- * @param command - Shell command to run.
- *
- * @returns Command result.
- *
- * @example
- * const result = await executeDesktopSsh("192.168.122.10", "mise --version");
- */
-async function executeDesktopSsh(address: string, command: string): Promise<CommandResult> {
-    return runCommand({
-        commandArguments: ["ssh", "-i", SSH_KEY_PATH, ...SSH_OPTIONS, `${DESKTOP_SSH_USER}@${address}`, command],
-    });
-}
-
-/**
- * Writes an error report and exits.
- *
- * @param report - Error report content.
- *
- * @example
- * exitWithError({ message: "Setup failed." });
- */
-function exitWithError(report: ErrorReport): never {
-    writeErrorReport(report);
-    process.exit(EXIT_FAILURE);
-}
-
-/**
- * Builds the failure message for a command result.
- *
- * @param result - Command result.
- * @param label - Step name.
- *
- * @returns Failure message.
- *
- * @example
- * const message = failedMessage(result, "bootstrap");
- */
-function failedMessage(result: CommandResult, label: string): string {
-    const stderr = result.stderr.trim();
-    const hasStderr = stderr !== "";
-    const output = hasStderr ? stderr : result.stdout.trim();
-
-    return `${label} failed: ${output}`;
-}
-
-/**
- * Handles interrupt signals.
- *
- * @example
- * handleInterrupt();
- */
-function handleInterrupt(): void {
-    void stopAfterSignal("SIGINT");
-}
-
-/**
- * Handles termination signals.
- *
- * @example
- * handleTerminate();
- */
-function handleTerminate(): void {
-    void stopAfterSignal("SIGTERM");
-}
-
-/**
- * Converts manual setup instructions into list items.
- *
- * @param profile - Active profile.
- * @param bootstrapCommand - Bootstrap command shown for manual setup.
- *
- * @returns Ordered list items.
- *
- * @example
- * const items = instructionItems("server", "bash /tmp/provision-bootstrap.sh server");
- */
-function instructionItems(profile: string, bootstrapCommand: string): Array<ListItem> {
-    const instructions = instructionsFor(profile, bootstrapCommand);
-    const items: Array<ListItem> = [];
-
-    for (const text of instructions) {
-        items.push({
-            kind: "text",
-            text,
-        });
-    }
-
-    return items;
-}
-
-/**
- * Launches the server virtual machine.
- *
- * @param name - Virtual machine name.
- *
- * @throws {Error} When launch fails.
- *
- * @example
- * await launchMultipassVirtualMachine("provision-end-to-end-server");
- */
-async function launchMultipassVirtualMachine(name: string): Promise<void> {
-    writeProgress(`Launching \`${name}\`...`);
-
-    const commandArguments = [
-        "launch",
-        MULTIPASS_IMAGE,
-        "--name",
-        name,
-        "--cpus",
-        "2",
-        "--memory",
-        "4G",
-        "--disk",
-        "20G",
-    ];
-
-    const result = await runMultipass(commandArguments);
-    ensureSuccess(result, "launch");
-}
-
-/**
- * Opens the graphical viewer or reports a manual connection.
- *
- * @param name - Domain name.
- *
- * @returns Viewer status row.
- *
- * @example
- * const row = launchViewer("provision-end-to-end-desktop");
- */
-function launchViewer(name: string): Row {
-    const command = `virt-viewer --connect ${LIBVIRT_CONNECTION} ${name}`;
-    const detail = `\`${command}\``;
-    const hasViewer = Bun.which("virt-viewer") !== null;
-    const missing = !hasViewer;
-
-    if (missing) {
-        return {
-            details: [detail],
-            label: "Viewer",
-            status: "warn",
-            value: "Connect manually",
-        };
-    }
-
-    const viewer = Bun.spawn(["virt-viewer", "--connect", LIBVIRT_CONNECTION, name], {
-        stderr: "ignore",
-        stdin: "ignore",
-        stdout: "ignore",
-    });
-
-    viewer.unref();
+function buildSetupReport(options: SetupReportOptions): Report {
+    const items: Array<ListItem> = options.instructions.map((text) => ({
+        kind: "text",
+        text,
+    }));
 
     return {
-        details: [detail],
-        label: "Viewer",
-        status: "pass",
-        value: "Open",
+        sections: [
+            {
+                rows: options.rows,
+                title: "Checks",
+            },
+            {
+                lists: [
+                    {
+                        items,
+                        ordered: true,
+                    },
+                ],
+                title: "Instructions",
+            },
+        ],
+        title: "End-to-end setup",
     };
 }
 
 /**
- * Runs the end-to-end command-line interface.
+ * Builds the disposable VM.
+ *
+ * @param options - Profile and public key.
+ *
+ * @returns VM store path.
+ *
+ * @example
+ * const outPath = await buildVirtualMachine(options);
+ */
+async function buildVirtualMachine(options: BuildVmOptions): Promise<string> {
+    writeProgress(`Building \`${options.profile}\` VM...`);
+
+    const expression = buildE2EVmExpression({
+        profile: options.profile,
+        publicKey: options.publicKey,
+        repositoryRoot: REPOSITORY_ROOT,
+    });
+
+    const result = await runRepositoryCommand({
+        commandArguments: [
+            "nix",
+            "--extra-experimental-features",
+            "nix-command flakes",
+            "build",
+            "--impure",
+            "--no-link",
+            "--print-out-paths",
+            "--expr",
+            expression,
+        ],
+    });
+
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        throw failureError("VM build failed.", result);
+    }
+
+    const outPath = lastNonEmptyLine(result.stdout);
+    const missing = outPath === null;
+
+    if (missing) {
+        throw new Error("VM build produced no output path.");
+    }
+
+    return outPath;
+}
+
+/**
+ * Removes temporary resources.
+ *
+ * @example
+ * await cleanup();
+ */
+async function cleanup(): Promise<void> {
+    const alreadyCleaned = cleaned;
+
+    if (alreadyCleaned) {
+        return;
+    }
+
+    cleaned = true;
+    const machine = activeVirtualMachine;
+    activeVirtualMachine = null;
+    const machineRunning = machine !== null && machine.exitCode === null && machine.signalCode === null;
+
+    if (machineRunning) {
+        killMachine(machine);
+    }
+
+    const directory = temporaryDirectory;
+    temporaryDirectory = null;
+    const hasDirectory = directory !== null;
+
+    if (hasDirectory) {
+        await rm(directory, REMOVE_OPTIONS);
+    }
+}
+
+/**
+ * Closes the checklist reader.
+ *
+ * @param reader - Input reader.
+ *
+ * @example
+ * closeReader(reader);
+ */
+function closeReader(reader: Interface): void {
+    reader.close();
+}
+
+/**
+ * Copies the repository into the VM.
+ *
+ * @param options - Connection details.
+ *
+ * @example
+ * await copyRepository(options);
+ */
+async function copyRepository(options: SshOptions): Promise<void> {
+    const archivePath = join(temporaryDirectory ?? "", "provision.tar.gz");
+
+    const archiveResult = await runCommand({
+        commandArguments: ["tar", "-C", REPOSITORY_ROOT, "-czf", archivePath, ...ARCHIVE_EXCLUDES, "."],
+    });
+
+    const archiveFailed = archiveResult.exitCode !== 0;
+
+    if (archiveFailed) {
+        throw failureError("Could not archive the repository.", archiveResult);
+    }
+
+    const remoteArchive = `/home/${options.username}/provision.tar.gz`;
+    const port = String(options.port);
+
+    const scpResult = await runCommand({
+        commandArguments: [
+            "scp",
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "UserKnownHostsFile=/dev/null",
+            "-o",
+            "LogLevel=ERROR",
+            "-i",
+            options.identityPath,
+            "-P",
+            port,
+            archivePath,
+            `${options.username}@${LOCALHOST}:${remoteArchive}`,
+        ],
+    });
+
+    const scpFailed = scpResult.exitCode !== 0;
+
+    if (scpFailed) {
+        throw failureError("Could not copy the repository into the VM.", scpResult);
+    }
+
+    const extractResult = await runSshCommand({
+        command: `mkdir -p ~/provision && tar -xzf ${remoteArchive} -C ~/provision && rm ${remoteArchive}`,
+        identityPath: options.identityPath,
+        port: options.port,
+        username: options.username,
+    });
+
+    const extractFailed = extractResult.exitCode !== 0;
+
+    if (extractFailed) {
+        throw failureError("Could not extract the repository in the VM.", extractResult);
+    }
+}
+
+/**
+ * Checks that git reports a clean working tree.
+ *
+ * @example
+ * await ensureCleanRepository();
+ */
+async function ensureCleanRepository(): Promise<void> {
+    const environment = {
+        ...process.env,
+        GIT_OPTIONAL_LOCKS: "0",
+    };
+
+    const result = await runRepositoryCommand({
+        commandArguments: ["git", "status", "--porcelain"],
+        environment,
+    });
+
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        throw failureError("Could not inspect the git working tree.", result);
+    }
+
+    const dirty = result.stdout.trim() !== "";
+
+    if (dirty) {
+        throw new Error("The git working tree is dirty. Commit or stash changes before running.");
+    }
+}
+
+/**
+ * Checks for a graphical session on desktop runs.
+ *
+ * @param profile - Active profile.
+ *
+ * @throws When a desktop run has no graphical session.
+ *
+ * @example
+ * ensureDisplay("desktop");
+ */
+function ensureDisplay(profile: string): void {
+    const desktop = isDesktopProfile(profile);
+    const server = !desktop;
+
+    if (server) {
+        return;
+    }
+
+    const hasDisplay = (process.env.DISPLAY ?? "") !== "" || (process.env.WAYLAND_DISPLAY ?? "") !== "";
+    const noDisplay = !hasDisplay;
+
+    if (noDisplay) {
+        throw new Error("The desktop end-to-end check requires a graphical session.");
+    }
+}
+
+/**
+ * Checks required host tools.
+ *
+ * @example
+ * ensureHostCommands();
+ */
+function ensureHostCommands(): void {
+    requireCommands(["git", "nix", "scp", "ssh", "ssh-keygen", "tar"]);
+}
+
+/**
+ * Converts an error value to text.
+ *
+ * @param error - Thrown value.
+ *
+ * @returns Error message.
+ *
+ * @example
+ * const text = errorMessage(new Error("failed"));
+ */
+function errorMessage(error: unknown): string {
+    const isError = error instanceof Error;
+
+    if (isError) {
+        return error.message;
+    }
+
+    return String(error);
+}
+
+/**
+ * Builds failure detail text.
+ *
+ * @param result - Command result.
+ *
+ * @returns Joined failure output.
+ *
+ * @example
+ * const text = failureDetail(result);
+ */
+function failureDetail(result: CommandResult): string {
+    const lines = summarizeOutput(result);
+
+    return lines.join("\n");
+}
+
+/**
+ * Builds an error with command failure detail.
+ *
+ * @param message - Error summary.
+ * @param result - Failed command result.
+ *
+ * @returns Error with failure output.
+ *
+ * @example
+ * const error = failureError("Command failed.", result);
+ */
+function failureError(message: string, result: CommandResult): Error {
+    const detail = failureDetail(result);
+
+    return new Error(`${message}\n${detail}`);
+}
+
+/**
+ * Finds an available local TCP port.
+ *
+ * @returns Available port number.
+ *
+ * @example
+ * const port = await findAvailablePort();
+ */
+async function findAvailablePort(): Promise<number> {
+    const server = createServer();
+    server.listen(0, LOCALHOST);
+    await once(server, "listening");
+    const address = server.address();
+    const usable = address !== null && typeof address !== "string";
+    const unusable = !usable;
+
+    if (unusable) {
+        server.close();
+        throw new Error("Could not determine an available port.");
+    }
+
+    const port = address.port;
+    server.close();
+    await once(server, "close");
+
+    return port;
+}
+
+/**
+ * Generates a temporary SSH key pair.
+ *
+ * @param options - Temporary directory.
+ *
+ * @returns Key paths and public key text.
+ *
+ * @example
+ * const key = await generateTestKey({ directory });
+ */
+async function generateTestKey(options: DirectoryOptions): Promise<TestKey> {
+    const privateKeyPath = join(options.directory, "test-key");
+    const publicKeyPath = `${privateKeyPath}.pub`;
+
+    const result = await runCommand({
+        commandArguments: ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", privateKeyPath],
+    });
+
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        throw failureError("Could not generate the test SSH key.", result);
+    }
+
+    const publicKeyText = await readFile(publicKeyPath, "utf8");
+    const publicKey = publicKeyText.trim();
+
+    return {
+        privateKeyPath,
+        publicKey,
+    };
+}
+
+/**
+ * Handles process termination signals.
+ *
+ * @param exitCode - Process exit code.
+ *
+ * @example
+ * await handleSignal(130);
+ */
+async function handleSignal(exitCode: number): Promise<never> {
+    await cleanup();
+    process.exit(exitCode);
+}
+
+/**
+ * Checks whether a local TCP port accepts connections.
+ *
+ * @param options - Host and port.
+ *
+ * @returns True when the port is open.
+ *
+ * @example
+ * const open = await isPortOpen({ host: "127.0.0.1", port: 2222 });
+ */
+async function isPortOpen(options: PortOptions): Promise<boolean> {
+    const socket = createConnection(options);
+    const signal = AbortSignal.timeout(CONNECT_TIMEOUT_MS);
+
+    try {
+        await once(socket, "connect", { signal });
+
+        return true;
+    } catch {
+        return false;
+    } finally {
+        socket.destroy();
+    }
+}
+
+/**
+ * Kills a VM process group.
+ *
+ * @param machine - VM child process.
+ *
+ * @example
+ * killMachine(machine);
+ */
+function killMachine(machine: ChildProcess): void {
+    const pid = machine.pid;
+    const missingPid = pid === undefined;
+
+    if (missingPid) {
+        machine.kill("SIGKILL");
+        return;
+    }
+
+    try {
+        process.kill(-pid, "SIGKILL");
+    } catch {
+        machine.kill("SIGKILL");
+    }
+}
+
+/**
+ * Returns the last non-empty line of text.
+ *
+ * @param text - Multiline text.
+ *
+ * @returns Last non-empty line, or null.
+ *
+ * @example
+ * const path = lastNonEmptyLine(output);
+ */
+function lastNonEmptyLine(text: string): null | string {
+    const lines = text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== "");
+
+    const index = lines.length - 1;
+    const last = lines[index] ?? null;
+
+    return last;
+}
+
+/**
+ * Runs the command-line interface.
  *
  * @example
  * await main();
  */
 async function main(): Promise<void> {
+    registerSignalHandlers();
+
+    try {
+        await runEndToEnd();
+    } catch (error) {
+        const report: ErrorReport = {
+            detail: errorMessage(error),
+            message: "End-to-end check failed.",
+        };
+
+        writeErrorReport(report);
+        process.exitCode = EXIT_FAILURE;
+    } finally {
+        await cleanup();
+    }
+}
+
+/**
+ * Maps a Nix store path into the nix-portable store.
+ *
+ * @param storePath - Virtual Nix store path.
+ *
+ * @returns Host path in the nix-portable store.
+ *
+ * @example
+ * const hostPath = mapNixPortablePath("/nix/store/example");
+ */
+function mapNixPortablePath(storePath: string): string {
+    const homeDirectory = homedir();
+    const portableStorePath = join(homeDirectory, PORTABLE_STORE_RELATIVE);
+    const relativePath = storePath.slice(NIX_STORE_PREFIX.length);
+
+    return join(portableStorePath, relativePath);
+}
+
+/**
+ * Reads the tail of the VM log.
+ *
+ * @param logPath - VM log path.
+ *
+ * @returns Log tail text.
+ *
+ * @example
+ * const tail = await readLogTail(logPath);
+ */
+async function readLogTail(logPath: string): Promise<string> {
+    const exists = await pathExists(logPath);
+    const missing = !exists;
+
+    if (missing) {
+        return "";
+    }
+
+    const text = await readFile(logPath, "utf8");
+
+    return text.split("\n").slice(-LOG_LINE_LIMIT).join("\n");
+}
+
+/**
+ * Registers termination handlers.
+ *
+ * @example
+ * registerSignalHandlers();
+ */
+function registerSignalHandlers(): void {
+    process.once("SIGINT", () => {
+        void handleSignal(EXIT_INTERRUPT);
+    });
+
+    process.once("SIGTERM", () => {
+        void handleSignal(EXIT_TERMINATE);
+    });
+}
+
+/**
+ * Reads the selected profile argument.
+ *
+ * @param commandArguments - Command-line arguments.
+ *
+ * @returns Profile name.
+ *
+ * @throws When the profile is missing, unknown, or extra arguments exist.
+ *
+ * @example
+ * const profile = resolveProfile(["desktop"]);
+ */
+function resolveProfile(commandArguments: Array<string>): string {
+    const [argument, ...remaining] = commandArguments;
+    const extra = remaining.length > 0;
+    const profileList = PROFILES.join(", ");
+
+    if (extra) {
+        const unexpected = remaining.join(" ");
+
+        throw new Error(`Unexpected arguments: ${unexpected}`);
+    }
+
+    const missing = argument === undefined;
+
+    if (missing) {
+        throw new Error(`Missing profile. Choose one of: ${profileList}.`);
+    }
+
+    const valid = PROFILES.includes(argument);
+    const invalid = !valid;
+
+    if (invalid) {
+        throw new Error(`Unknown profile: \`${argument}\`. Choose one of: ${profileList}.`);
+    }
+
+    return argument;
+}
+
+/**
+ * Runs the interactive checklist.
+ *
+ * @param options - Items and reader.
+ *
+ * @returns Checklist results.
+ *
+ * @example
+ * const results = await runChecklist({ items, reader });
+ */
+async function runChecklist(options: ChecklistOptions): Promise<Array<ChecklistResult>> {
+    const capabilities = detectCapabilities(process.stdout, process.env);
+    const legend = formatLegend(CHECKLIST_LEGEND, capabilities);
+    writeSectionHeading("Manual checklist");
+    writeInfo(legend);
+    writeInfo("");
+
+    const results = await askChecklistItem({
+        capabilities,
+        index: CHECKLIST_DEFAULT_INDEX,
+        items: options.items,
+        iterator: options.iterator,
+        reader: options.reader,
+        results: [],
+    });
+
+    closeReader(options.reader);
+
+    return results;
+}
+
+/**
+ * Runs the end-to-end workflow.
+ *
+ * @example
+ * await runEndToEnd();
+ */
+async function runEndToEnd(): Promise<void> {
     const commandArguments = readCommandArguments();
     const help = wantsHelp(commandArguments);
 
@@ -756,639 +819,574 @@ async function main(): Promise<void> {
         return;
     }
 
-    const profile = readProfile(commandArguments);
-    const desktop = isDesktopProfile(profile);
-    const label = desktop ? "Desktop" : "Server";
-    writeReport({ title: `${label} end-to-end check` });
-    writeInfo("");
-
-    try {
-        await ensureHostTools(profile);
-        const branch = await verifyRepositoryState();
-        const passed = desktop ? await runDesktopCheck(profile, branch) : await runServerCheck(profile, branch);
-        const exitCode = passed ? 0 : EXIT_FAILURE;
-        process.exit(exitCode);
-    } catch (error) {
-        const isError = error instanceof Error;
-        const message = isError ? error.message : String(error);
-        exitWithError({ message });
-    }
-}
-
-/**
- * Creates and starts the disposable desktop virtual machine.
- *
- * @param name - Domain name.
- *
- * @returns Virtual machine SSH address.
- *
- * @throws {Error} When preparation fails.
- *
- * @example
- * const address = await prepareDesktopVirtualMachine("provision-end-to-end-desktop");
- */
-async function prepareDesktopVirtualMachine(name: string): Promise<string> {
-    writeProgress("Preparing desktop virtual machine...");
-    const temporaryParent = tmpdir();
-    const temporaryPrefix = join(temporaryParent, "provision-end-to-end-");
-    const directory = await mkdtemp(temporaryPrefix);
+    const profile = resolveProfile(commandArguments);
+    ensureDisplay(profile);
+    ensureHostCommands();
+    await ensureCleanRepository();
+    const nixPortable = await usesNixPortable();
+    const baseDirectory = tmpdir();
+    const directoryPrefix = join(baseDirectory, "provision-e2e-");
+    const directory = await mkdtemp(directoryPrefix);
     temporaryDirectory = directory;
-    await chmod(directory, TEMPORARY_DIRECTORY_PERMISSIONS);
-    const overlayPath = join(directory, "overlay.qcow2");
-    const domainPath = join(directory, "domain.xml");
-    await createDesktopOverlay(overlayPath);
-    const accessArguments = ["setfacl", "-m", "u:libvirt-qemu:rw-", overlayPath];
-    const accessResult = await runCommand({ commandArguments: accessArguments });
-    ensureSuccess(accessResult, "overlay permissions");
+    const key = await generateTestKey({ directory });
+    const port = await findAvailablePort();
 
-    const domainOptions = {
-        name,
-        overlayPath,
-    };
+    const outPath = await buildVirtualMachine({
+        profile,
+        publicKey: key.publicKey,
+    });
 
-    const configuration = buildDesktopDomainConfiguration(domainOptions);
-    await writeFile(domainPath, configuration);
-    const defineResult = await runVirsh(["define", domainPath]);
-    ensureSuccess(defineResult, "define");
-    const startResult = await runVirsh(["start", name]);
-    ensureSuccess(startResult, "start");
+    const runnerName = `run-${profile}-vm`;
+    const runnerPath = join(outPath, "bin", runnerName);
+    const visibleRunnerPath = nixPortable ? mapNixPortablePath(runnerPath) : runnerPath;
+    const hasRunner = await pathExists(visibleRunnerPath);
+    const missing = !hasRunner;
 
-    return waitForDesktopSsh(name);
-}
+    if (missing) {
+        throw new Error(`VM runner is missing: ${runnerPath}`);
+    }
 
-/**
- * Presents the manual checklist.
- *
- * @param profile - Active profile.
- *
- * @returns Whether every answered item passed.
- *
- * @example
- * const passed = await presentChecklist("server");
- */
-async function presentChecklist(profile: string): Promise<boolean> {
-    const items = checklistFor(profile);
+    const diskImage = join(directory, `${profile}.qcow2`);
+    const sharedDirectory = join(directory, "shared");
+    await mkdir(sharedDirectory, { recursive: true });
+    const runnerCommand = nixPortable ? "nix" : runnerPath;
+    const runnerArguments = nixPortable ? ["shell", outPath, "-c", runnerName] : [];
+
+    const machine = await startVirtualMachine({
+        directory,
+        diskImage,
+        port,
+        profile,
+        runnerArguments,
+        runnerCommand,
+        sharedDirectory,
+    });
+
+    await waitForVm({
+        identityPath: key.privateKeyPath,
+        logPath: machine.logPath,
+        port,
+        process: machine.process,
+        username: DEFAULT_USERNAME,
+    });
+
+    const checks = prechecksFor(profile);
+
+    const precheckRows = await runPrechecks({
+        checks,
+        identityPath: key.privateKeyPath,
+        port,
+        username: DEFAULT_USERNAME,
+    });
+
+    const failedPrecheck = precheckRows.some((row) => row.status === "fail");
+
+    if (failedPrecheck) {
+        writeReport({
+            sections: [
+                {
+                    rows: precheckRows,
+                    title: "Prechecks",
+                },
+            ],
+            title: "End-to-end setup",
+        });
+
+        throw new Error("Automated VM prechecks failed.");
+    }
+
+    await copyRepository({
+        identityPath: key.privateKeyPath,
+        port,
+        username: DEFAULT_USERNAME,
+    });
+
+    const sshCommand = formatSshCommand({
+        identityPath: key.privateKeyPath,
+        port,
+        username: DEFAULT_USERNAME,
+    });
+
+    const instructions = instructionsFor({
+        profile,
+        sshCommand,
+    });
+
+    const setupRows: Array<Row> = [
+        {
+            label: "Host tools",
+            status: "pass",
+            value: "Ready",
+        },
+        {
+            label: "SSH",
+            status: "pass",
+            value: "Connected",
+        },
+        {
+            label: "Profile",
+            value: `\`${profile}\``,
+        },
+        {
+            label: "Repository",
+            status: "pass",
+            value: "Copied to `~/provision`",
+        },
+        ...precheckRows,
+    ];
+
+    const setupReport = buildSetupReport({
+        instructions,
+        rows: setupRows,
+    });
+
+    writeReport(setupReport);
 
     const reader = createInterface({
         input: process.stdin,
         output: process.stdout,
     });
 
-    const capabilities = detectCapabilities(process.stdout, process.env);
-    writeInfo("");
-    writeSectionHeading("Manual checklist");
-    const legend = formatLegend(CHECKLIST_LEGEND, capabilities);
-    writeInfo(legend);
-    writeInfo("");
-    const results = await readChecklistAnswers(reader, items, capabilities);
-    reader.close();
-    const failedCount = results.filter((answer) => answer === "fail").length;
-    const failed = failedCount > 0;
-    writeInfo("");
+    const iterator = reader[Symbol.asyncIterator]();
+    const items = checklistFor(profile);
+
+    const results = await runChecklist({
+        items,
+        iterator,
+        reader,
+    });
+
+    const rows = buildChecklistRows(results);
+    const failed = results.some((result) => result.answer === "fail");
+
+    writeReport({
+        sections: [
+            {
+                rows,
+                title: "Checklist",
+            },
+        ],
+        title: "End-to-end results",
+    });
 
     if (failed) {
-        writeErrorReport({
-            detail: "Review the failed items and rerun.",
-            message: "Manual checklist failed.",
-        });
-
-        return false;
+        throw new Error("Checklist reported failures.");
     }
 
-    writeSuccess("Manual checklist passed.");
-
-    return true;
+    writeSuccess("End-to-end check passed.");
 }
 
 /**
- * Reads one checklist answer.
+ * Runs a single precheck.
  *
- * @param reader - Checklist input reader.
- * @param prompt - Prompt text.
- * @param capabilities - Output capabilities.
+ * @param options - Check and connection details.
  *
- * @returns Checklist answer.
+ * @returns Result row.
  *
  * @example
- * const answer = await readChecklistAnswer(reader, "  1. Continue?  > ", capabilities);
+ * const row = await runPrecheckCheck(options);
  */
-async function readChecklistAnswer(
-    reader: ChecklistReader,
-    prompt: string,
-    capabilities: Capabilities,
-): Promise<ChecklistAnswer> {
-    const answerText = await askQuestion(reader, prompt);
-    const trimmed = answerText.trim();
-    const normalized = trimmed.toLowerCase();
-    const isPass = normalized === "y";
+async function runPrecheckCheck(options: PrecheckCheckOptions): Promise<Row> {
+    const result = await runSshCommand({
+        command: options.check.command,
+        identityPath: options.identityPath,
+        port: options.port,
+        username: options.username,
+    });
 
-    if (isPass) {
-        return "pass";
+    const expected = options.check.expected;
+    const wrongOutput = expected !== undefined && result.stdout.trim() !== expected;
+    const failed = result.exitCode !== 0 || wrongOutput;
+
+    const row: Row = {
+        label: options.check.label,
+        status: failed ? "fail" : "pass",
+        value: failed ? "Failed" : "Passed",
+    };
+
+    const passed = !failed;
+
+    if (passed) {
+        return row;
     }
 
-    const isFail = normalized === "n";
+    return {
+        ...row,
+        details: summarizeOutput(result),
+    };
+}
 
-    if (isFail) {
+/**
+ * Recursively runs one precheck.
+ *
+ * @param options - Precheck state.
+ *
+ * @returns Result rows.
+ *
+ * @example
+ * const rows = await runPrecheckItem(state);
+ */
+async function runPrecheckItem(options: PrecheckState): Promise<Array<Row>> {
+    const check = options.checks[options.index];
+    const done = check === undefined;
+
+    if (done) {
+        return options.rows;
+    }
+
+    const row = await runPrecheckCheck({
+        check,
+        identityPath: options.identityPath,
+        port: options.port,
+        username: options.username,
+    });
+
+    return runPrecheckItem({
+        ...options,
+        index: options.index + 1,
+        rows: [...options.rows, row],
+    });
+}
+
+/**
+ * Runs automated SSH prechecks.
+ *
+ * @param options - Checks and connection details.
+ *
+ * @returns Result rows.
+ *
+ * @example
+ * const rows = await runPrechecks(options);
+ */
+async function runPrechecks(options: PrecheckOptions): Promise<Array<Row>> {
+    return runPrecheckItem({
+        ...options,
+        index: 0,
+        rows: [],
+    });
+}
+
+/**
+ * Runs a command from the repository root.
+ *
+ * @param options - Command and environment.
+ *
+ * @returns Command result.
+ *
+ * @example
+ * const result = await runRepositoryCommand(options);
+ */
+async function runRepositoryCommand(options: RepositoryCommandOptions): Promise<CommandResult> {
+    const shellScript = 'cd "$1" && shift && exec "$@"';
+    const commandArguments = ["sh", "-c", shellScript, "sh", REPOSITORY_ROOT, ...options.commandArguments];
+
+    return runCommand({
+        commandArguments,
+        environment: options.environment ?? process.env,
+    });
+}
+
+/**
+ * Runs an SSH command against the disposable VM.
+ *
+ * @param options - SSH command options.
+ *
+ * @returns Command result.
+ *
+ * @example
+ * const result = await runSshCommand(options);
+ */
+async function runSshCommand(options: SshRunOptions): Promise<CommandResult> {
+    const commandArguments = buildSshArguments({
+        command: options.command,
+        identityPath: options.identityPath,
+        port: options.port,
+        username: options.username,
+    });
+
+    return runCommand({ commandArguments });
+}
+
+/**
+ * Starts the VM runner process.
+ *
+ * @param options - Runner and environment details.
+ *
+ * @returns Child process and log path.
+ *
+ * @example
+ * const machine = await startVirtualMachine(options);
+ */
+async function startVirtualMachine(options: StartVmOptions): Promise<RunningVm> {
+    const logPath = join(options.directory, "vm.log");
+    const logHandle = await open(logPath, "w");
+    const desktop = isDesktopProfile(options.profile);
+    const qemuOptions = desktop ? QEMU_DESKTOP_OPTIONS : QEMU_SERVER_OPTIONS;
+
+    const environment = {
+        ...process.env,
+        ...buildRunnerEnvironment({
+            diskImage: options.diskImage,
+            networkOptions: `hostfwd=tcp:${LOCALHOST}:${options.port}-:${SSH_PORT}`,
+            qemuOptions,
+            sharedDirectory: options.sharedDirectory,
+            temporaryDirectory: options.directory,
+        }),
+    };
+
+    const child = spawn(options.runnerCommand, options.runnerArguments, {
+        detached: true,
+        env: environment,
+        stdio: ["ignore", logHandle.fd, logHandle.fd],
+    });
+
+    await logHandle.close();
+    activeVirtualMachine = child;
+
+    return {
+        logPath,
+        process: child,
+    };
+}
+
+/**
+ * Maps a checklist answer to a status.
+ *
+ * @param answer - Checklist answer.
+ *
+ * @returns Row status.
+ *
+ * @example
+ * const status = statusForAnswer("pass");
+ */
+function statusForAnswer(answer: ChecklistAnswer): Status {
+    const failed = answer === "fail";
+
+    if (failed) {
         return "fail";
     }
 
-    const isSkip = normalized === "s";
+    const skipped = answer === "skip";
 
-    if (isSkip) {
-        return "skip";
+    if (skipped) {
+        return "warn";
     }
 
-    writeWarning("Answer y, n, or s.");
-    const continuation = `     ${formatPromptMarker(capabilities)}`;
-
-    return readChecklistAnswer(reader, continuation, capabilities);
+    return "pass";
 }
 
 /**
- * Reads all checklist answers.
+ * Captures command failure output.
  *
- * @param reader - Checklist input reader.
- * @param items - Remaining checklist items.
- * @param capabilities - Output capabilities.
- * @param index - Current prompt index.
+ * @param result - Command result.
  *
- * @returns Checklist answers.
+ * @returns Failure detail lines.
  *
  * @example
- * const answers = await readChecklistAnswers(reader, items, capabilities);
+ * const lines = summarizeOutput(result);
  */
-async function readChecklistAnswers(
-    reader: ChecklistReader,
-    items: Array<string>,
-    capabilities: Capabilities,
-    index = 0,
-): Promise<Array<ChecklistAnswer>> {
-    const [item, ...remaining] = items;
-    const missing = item === undefined;
+function summarizeOutput(result: CommandResult): Array<string> {
+    const combined = `${result.stdout}\n${result.stderr}`;
+    const output = combined.trim();
+    const empty = output === "";
 
-    if (missing) {
-        return [];
+    if (empty) {
+        return [`Exit code ${result.exitCode}.`];
     }
 
-    const prompt = formatPrompt(index, item, capabilities);
-    const answer = await readChecklistAnswer(reader, prompt, capabilities);
-    const rest = await readChecklistAnswers(reader, remaining, capabilities, index + 1);
-
-    return [answer, ...rest];
+    return output.split("\n").slice(-DETAIL_LINE_LIMIT);
 }
 
 /**
- * Reads and validates the profile argument.
+ * Checks whether nix-portable is being used.
  *
- * @param commandArguments - Command-line arguments.
- *
- * @returns Valid profile name.
+ * @returns True when Nix runs through nix-portable.
  *
  * @example
- * const profile = readProfile(["server"]);
+ * const portable = await usesNixPortable();
  */
-function readProfile(commandArguments: Array<string>): string {
-    const [profile = "", ...remaining] = commandArguments;
-    const hasRemaining = remaining.length > 0;
-    const expected = PROFILES.map((name) => `\`${name}\``).join(", ");
+async function usesNixPortable(): Promise<boolean> {
+    const nixStore = await pathExists(NIX_STORE_PREFIX);
+    const homeDirectory = homedir();
+    const portableStorePath = join(homeDirectory, PORTABLE_STORE_RELATIVE);
+    const portableStore = await pathExists(portableStorePath);
+    const missingNixStore = !nixStore;
 
-    const helpSteps: Array<ListItem> = [
-        {
-            command: "test-end-to-end --help",
-            kind: "command",
-        },
-    ];
-
-    if (hasRemaining) {
-        const unexpected = remaining.join(" ");
-
-        exitWithError({
-            detail: "Provide exactly one profile.",
-            message: `Unexpected arguments: \`${unexpected}\``,
-            nextSteps: helpSteps,
-        });
-    }
-
-    const missingProfile = profile === "";
-
-    if (missingProfile) {
-        exitWithError({
-            detail: `Expected one of: ${expected}.`,
-            message: "Missing profile.",
-            nextSteps: helpSteps,
-        });
-    }
-
-    const valid = PROFILES.includes(profile);
-    const invalid = !valid;
-
-    if (invalid) {
-        exitWithError({
-            detail: `Expected one of: ${expected}.`,
-            message: `Unknown profile: \`${profile}\``,
-            nextSteps: helpSteps,
-        });
-    }
-
-    return profile;
+    return missingNixStore && portableStore;
 }
 
 /**
- * Checks whether the desktop virtual machine is ready over SSH.
+ * Maps a checklist answer to display text.
  *
- * @param address - Virtual machine SSH address, or null.
+ * @param answer - Checklist answer.
  *
- * @returns Ready SSH address, or null.
- *
- * @example
- * const readyAddress = await readyDesktopAddress("192.168.122.10");
- */
-async function readyDesktopAddress(address: null | string): Promise<null | string> {
-    const missing = address === null;
-
-    if (missing) {
-        return null;
-    }
-
-    const result = await executeDesktopSsh(address, "true");
-    const ready = result.exitCode === 0;
-    const readyAddress = ready ? address : null;
-
-    return readyAddress;
-}
-
-/**
- * Removes local temporary artifacts.
+ * @returns Display text.
  *
  * @example
- * await removeTemporaryArtifacts();
+ * const value = valueForAnswer("pass");
  */
-async function removeTemporaryArtifacts(): Promise<void> {
-    const directory = temporaryDirectory;
-    temporaryDirectory = null;
-    const missing = directory === null;
-
-    if (missing) {
-        return;
-    }
-
-    await rm(directory, REMOVE_OPTIONS);
-}
-
-/**
- * Runs the desktop end-to-end check.
- *
- * @param profile - Active profile.
- * @param branch - Pushed branch name.
- *
- * @returns Whether the checklist passed.
- *
- * @example
- * const passed = await runDesktopCheck("desktop", "main");
- */
-async function runDesktopCheck(profile: string, branch: string): Promise<boolean> {
-    const name = `${VIRTUAL_MACHINE_PREFIX}${profile}`;
-    const removedStale = await ensureDesktopDomainAbsent(name);
-    activeDesktopDomainName = name;
-    process.once("SIGINT", handleInterrupt);
-    process.once("SIGTERM", handleTerminate);
-
-    try {
-        const address = await prepareDesktopVirtualMachine(name);
-        const script = await buildManualBootstrapScript(branch);
-        await copyDesktopBootstrapScript(address, script);
-        const bootstrapCommand = buildManualBootstrapCommand(profile);
-        const viewer = launchViewer(name);
-        const connections = [viewer, ...connectionRows(profile, address)];
-        const setup = buildSetupRows(branch, name, removedStale);
-
-        const report: Report = {
-            sections: [
-                {
-                    rows: setup,
-                    title: "Setup",
-                },
-                {
-                    rows: connections,
-                    title: "Connection",
-                },
-                {
-                    lists: [
-                        {
-                            items: instructionItems(profile, bootstrapCommand),
-                            ordered: true,
-                        },
-                    ],
-                    title: "Manual setup",
-                },
-            ],
-        };
-
-        writeReport(report);
-        return await presentChecklist(profile);
-    } finally {
-        process.off("SIGINT", handleInterrupt);
-        process.off("SIGTERM", handleTerminate);
-        writeInfo("");
-        await cleanupResources();
-    }
-}
-
-/**
- * Runs the Multipass command-line interface.
- *
- * @param commandArguments - Arguments for multipass.
- *
- * @returns Command result.
- *
- * @example
- * const result = await runMultipass(["list"]);
- */
-async function runMultipass(commandArguments: Array<string>): Promise<CommandResult> {
-    return runCommand({
-        commandArguments: ["multipass", ...commandArguments],
-    });
-}
-
-/**
- * Runs the server end-to-end check.
- *
- * @param profile - Active profile.
- * @param branch - Pushed branch name.
- *
- * @returns Whether the checklist passed.
- *
- * @example
- * const passed = await runServerCheck("server", "main");
- */
-async function runServerCheck(profile: string, branch: string): Promise<boolean> {
-    const name = `${VIRTUAL_MACHINE_PREFIX}${profile}`;
-    await ensureMultipassVirtualMachineAbsent(name);
-    activeVirtualMachineName = name;
-    process.once("SIGINT", handleInterrupt);
-    process.once("SIGTERM", handleTerminate);
-
-    try {
-        await launchMultipassVirtualMachine(name);
-        const script = await buildManualBootstrapScript(branch);
-        await copyServerBootstrapScript(name, script);
-        const bootstrapCommand = buildManualBootstrapCommand(profile);
-        const connections = connectionRows(profile, name);
-        const setup = buildSetupRows(branch, name, false);
-
-        const report: Report = {
-            sections: [
-                {
-                    rows: setup,
-                    title: "Setup",
-                },
-                {
-                    rows: connections,
-                    title: "Connection",
-                },
-                {
-                    lists: [
-                        {
-                            items: instructionItems(profile, bootstrapCommand),
-                            ordered: true,
-                        },
-                    ],
-                    title: "Manual setup",
-                },
-            ],
-        };
-
-        writeReport(report);
-        return await presentChecklist(profile);
-    } finally {
-        process.off("SIGINT", handleInterrupt);
-        process.off("SIGTERM", handleTerminate);
-        writeInfo("");
-        await cleanupResources();
-    }
-}
-
-/**
- * Runs the libvirt command-line interface.
- *
- * @param commandArguments - Arguments for virsh.
- *
- * @returns Command result.
- *
- * @example
- * const result = await runVirsh(["list"]);
- */
-async function runVirsh(commandArguments: Array<string>): Promise<CommandResult> {
-    return runCommand({
-        commandArguments: ["virsh", "--connect", LIBVIRT_CONNECTION, ...commandArguments],
-    });
-}
-
-/**
- * Cleans up artifacts and exits after a signal.
- *
- * @param signal - Received signal.
- *
- * @example
- * await stopAfterSignal("SIGINT");
- */
-async function stopAfterSignal(signal: NodeJS.Signals): Promise<void> {
-    await cleanupResources();
-    const isInterrupt = signal === "SIGINT";
-    const exitCode = isInterrupt ? EXIT_INTERRUPT : EXIT_TERMINATE;
-    process.exit(exitCode);
-}
-
-/**
- * Verifies the working tree and pushed branch state.
- *
- * @returns Current branch name.
- *
- * @example
- * const branch = await verifyRepositoryState();
- */
-async function verifyRepositoryState(): Promise<string> {
-    const statusResult = await runCommand({
-        commandArguments: ["git", "status", "--porcelain"],
-    });
-
-    const statusFailed = statusResult.exitCode !== 0;
-
-    if (statusFailed) {
-        const detail = failedMessage(statusResult, "git status");
-
-        exitWithError({
-            detail,
-            message: "Working tree status check failed.",
-        });
-    }
-
-    const dirty = statusResult.stdout.trim() !== "";
-
-    if (dirty) {
-        exitWithError({
-            detail: "Commit or stash changes, then rerun.",
-            message: "Working tree is not clean.",
-        });
-    }
-
-    const branchResult = await runCommand({
-        commandArguments: ["git", "symbolic-ref", "--short", "HEAD"],
-    });
-
-    const branchFailed = branchResult.exitCode !== 0;
-
-    if (branchFailed) {
-        exitWithError({
-            detail: "Check out a branch and push it.",
-            message: "HEAD is detached.",
-        });
-    }
-
-    const branch = branchResult.stdout.trim();
-    const validBranch = BRANCH_PATTERN.test(branch);
-    const invalidBranch = !validBranch;
-
-    if (invalidBranch) {
-        exitWithError({
-            detail: "Use letters, numbers, dots, slashes, underscores, or hyphens.",
-            message: `Branch name is not supported: \`${branch}\``,
-        });
-    }
-
-    const remoteResult = await runCommand({
-        commandArguments: ["git", "ls-remote", "--heads", "origin", branch],
-    });
-
-    const remoteFailed = remoteResult.exitCode !== 0;
-
-    if (remoteFailed) {
-        const detail = failedMessage(remoteResult, "git ls-remote");
-
-        exitWithError({
-            detail,
-            message: "Remote branch check failed.",
-        });
-    }
-
-    const remoteLine = remoteResult.stdout.trim();
-    const remoteMissing = remoteLine === "";
-
-    if (remoteMissing) {
-        exitWithError({
-            message: `Branch \`${branch}\` is not on origin.`,
-            nextSteps: [
-                {
-                    command: `git push -u origin ${branch}`,
-                    kind: "command",
-                },
-            ],
-        });
-    }
-
-    const remoteCommit = remoteLine.split(WHITESPACE_PATTERN)[0] ?? "";
-
-    const headResult = await runCommand({
-        commandArguments: ["git", "rev-parse", "HEAD"],
-    });
-
-    const headFailed = headResult.exitCode !== 0;
-
-    if (headFailed) {
-        const detail = failedMessage(headResult, "git rev-parse");
-
-        exitWithError({
-            detail,
-            message: "Local commit check failed.",
-        });
-    }
-
-    const localCommit = headResult.stdout.trim();
-    const mismatch = localCommit !== remoteCommit;
-
-    if (mismatch) {
-        exitWithError({
-            detail: "Push or pull first.",
-            message: `Local commit does not match \`origin/${branch}\`.`,
-        });
-    }
-
-    return branch;
-}
-
-/**
- * Finds the desktop virtual machine IPv4 address.
- *
- * @param name - Domain name.
- *
- * @returns IPv4 address, or null when not available.
- *
- * @example
- * const address = await virtualMachineAddress("provision-end-to-end-desktop");
- */
-async function virtualMachineAddress(name: string): Promise<null | string> {
-    const result = await runVirsh(["domifaddr", name, "--source", "lease"]);
-    const failed = result.exitCode !== 0;
+function valueForAnswer(answer: ChecklistAnswer): string {
+    const failed = answer === "fail";
 
     if (failed) {
-        return null;
+        return "Failed";
     }
 
-    return parseVirtualMachineAddress(result.stdout);
+    const skipped = answer === "skip";
+
+    if (skipped) {
+        return "Skipped";
+    }
+
+    return "Passed";
 }
 
 /**
- * Checks whether a Multipass virtual machine exists.
+ * Recursively waits for SSH and Home Manager activation.
  *
- * @param name - Virtual machine name.
- *
- * @returns Whether the virtual machine exists.
+ * @param options - Wait state.
  *
  * @example
- * const exists = await virtualMachineExists("provision-end-to-end-server");
+ * await waitForSsh(options);
  */
-async function virtualMachineExists(name: string): Promise<boolean> {
-    const result = await runMultipass(["info", name]);
-    const exists = result.exitCode === 0;
+async function waitForSsh(options: SshWaitOptions): Promise<void> {
+    const expired = Date.now() > options.deadline;
+    const exited = options.process.exitCode !== null || options.process.signalCode !== null;
 
-    return exists;
+    if (exited) {
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`VM exited before SSH was ready.\n${logTail}`);
+    }
+
+    if (expired) {
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`Timed out waiting for SSH.\n${logTail}`);
+    }
+
+    const service = `home-manager-${options.username}.service`;
+
+    const result = await runSshCommand({
+        command: `systemctl is-active --quiet ${service}`,
+        identityPath: options.identityPath,
+        port: options.port,
+        username: options.username,
+    });
+
+    const ready = result.exitCode === 0;
+    const waiting = !ready;
+
+    if (waiting) {
+        await Bun.sleep(POLL_INTERVAL_MS);
+        await waitForSsh(options);
+    }
 }
 
 /**
- * Waits for SSH access to the desktop virtual machine.
+ * Recursively waits for the VM port.
  *
- * @param name - Domain name.
- * @param attempt - Current attempt number.
- *
- * @returns Virtual machine SSH address.
- *
- * @throws {Error} When SSH access times out.
+ * @param options - Wait state.
  *
  * @example
- * const address = await waitForDesktopSsh("provision-end-to-end-desktop");
+ * await waitForTcp(options);
  */
-async function waitForDesktopSsh(name: string, attempt = 0): Promise<string> {
-    const address = await virtualMachineAddress(name);
-    const readyAddress = await readyDesktopAddress(address);
-    const ready = readyAddress !== null;
+async function waitForTcp(options: TcpWaitOptions): Promise<void> {
+    const expired = Date.now() > options.deadline;
+    const exited = options.process.exitCode !== null || options.process.signalCode !== null;
 
-    if (ready) {
-        return readyAddress;
+    if (exited) {
+        const logTail = await readLogTail(options.logPath);
+
+        throw new Error(`VM exited before SSH was ready.\n${logTail}`);
     }
 
-    const exhausted = attempt + 1 >= STARTUP_ATTEMPTS;
+    if (expired) {
+        const logTail = await readLogTail(options.logPath);
 
-    if (exhausted) {
-        throw new Error("Timed out waiting for the desktop virtual machine SSH server.");
+        throw new Error(`Timed out waiting for the VM port.\n${logTail}`);
     }
 
-    await Bun.sleep(VIRTUAL_MACHINE_DELAY_MS);
-    return waitForDesktopSsh(name, attempt + 1);
+    const portOpen = await isPortOpen({
+        host: options.host,
+        port: options.port,
+    });
+
+    const waiting = !portOpen;
+
+    if (waiting) {
+        await Bun.sleep(POLL_INTERVAL_MS);
+        await waitForTcp(options);
+    }
 }
 
-interface ChecklistReader {
-    /** Prompts for input and calls the callback with the answer. */
-    question: (prompt: string, callback: (answer: string) => void) => void;
+/**
+ * Waits for the VM SSH service and Home Manager activation.
+ *
+ * @param options - Connection and timeout details.
+ *
+ * @example
+ * await waitForVm(options);
+ */
+async function waitForVm(options: WaitVmOptions): Promise<void> {
+    const deadline = Date.now() + BOOT_TIMEOUT_MS;
+
+    await waitForTcp({
+        deadline,
+        host: LOCALHOST,
+        logPath: options.logPath,
+        port: options.port,
+        process: options.process,
+    });
+
+    await waitForSsh({
+        deadline,
+        identityPath: options.identityPath,
+        logPath: options.logPath,
+        port: options.port,
+        process: options.process,
+        username: options.username,
+    });
+}
+
+interface AskQuestionOptions {
+    /** Async line iterator. */
+    iterator: AsyncIterableIterator<string>;
+    /** Prompt text. */
+    prompt: string;
+    /** Input reader. */
+    reader: Interface;
+}
+
+interface BuildVmOptions {
+    /** Active profile. */
+    profile: string;
+    /** SSH public key. */
+    publicKey: string;
+}
+
+interface ChecklistOptions {
+    /** Checklist items. */
+    items: Array<string>;
+    /** Async line iterator. */
+    iterator: AsyncIterableIterator<string>;
+    /** Input reader. */
+    reader: Interface;
+}
+
+interface ChecklistState {
+    /** Terminal capabilities. */
+    capabilities: Capabilities;
+    /** Current item index. */
+    index: number;
+    /** Checklist items. */
+    items: Array<string>;
+    /** Async line iterator. */
+    iterator: AsyncIterableIterator<string>;
+    /** Input reader. */
+    reader: Interface;
+    /** Collected results. */
+    results: Array<ChecklistResult>;
 }
 
 interface CommandResult {
@@ -1400,7 +1398,140 @@ interface CommandResult {
     stdout: string;
 }
 
-type ChecklistAnswer = "fail" | "pass" | "skip";
+interface DirectoryOptions {
+    /** Temporary directory. */
+    directory: string;
+}
+
+interface PortOptions {
+    /** Host address. */
+    host: string;
+    /** Port number. */
+    port: number;
+}
+
+interface PrecheckCheckOptions {
+    /** Check definition. */
+    check: Precheck;
+    /** SSH identity path. */
+    identityPath: string;
+    /** Forwarded SSH port. */
+    port: number;
+    /** Remote username. */
+    username: string;
+}
+
+interface PrecheckOptions {
+    /** Checks to run. */
+    checks: Array<Precheck>;
+    /** SSH identity path. */
+    identityPath: string;
+    /** Forwarded SSH port. */
+    port: number;
+    /** Remote username. */
+    username: string;
+}
+
+interface PrecheckState extends PrecheckOptions {
+    /** Current check index. */
+    index: number;
+    /** Collected rows. */
+    rows: Array<Row>;
+}
+
+interface RepositoryCommandOptions {
+    /** Command and arguments. */
+    commandArguments: Array<string>;
+    /** Optional environment. */
+    environment?: Record<string, string | undefined>;
+}
+
+interface RunningVm {
+    /** VM log path. */
+    logPath: string;
+    /** QEMU child process. */
+    process: ChildProcess;
+}
+
+interface SetupReportOptions {
+    /** Ordered instructions. */
+    instructions: Array<string>;
+    /** Setup rows. */
+    rows: Array<Row>;
+}
+
+interface SshOptions {
+    /** SSH identity path. */
+    identityPath: string;
+    /** Forwarded SSH port. */
+    port: number;
+    /** Remote username. */
+    username: string;
+}
+
+interface SshRunOptions extends SshOptions {
+    /** Remote command. */
+    command: string;
+}
+
+interface SshWaitOptions extends SshOptions {
+    /** Wait deadline. */
+    deadline: number;
+    /** VM log path. */
+    logPath: string;
+    /** QEMU child process. */
+    process: ChildProcess;
+}
+
+interface StartVmOptions {
+    /** Temporary directory. */
+    directory: string;
+    /** Disk image path. */
+    diskImage: string;
+    /** Forwarded SSH port. */
+    port: number;
+    /** Active profile. */
+    profile: string;
+    /** VM runner arguments. */
+    runnerArguments: Array<string>;
+    /** VM runner command. */
+    runnerCommand: string;
+    /** Shared directory path. */
+    sharedDirectory: string;
+}
+
+interface TcpWaitOptions {
+    /** Wait deadline. */
+    deadline: number;
+    /** Host address. */
+    host: string;
+    /** VM log path. */
+    logPath: string;
+    /** Port number. */
+    port: number;
+    /** QEMU child process. */
+    process: ChildProcess;
+}
+
+interface TestKey {
+    /** Private key path. */
+    privateKeyPath: string;
+    /** Public key text. */
+    publicKey: string;
+}
+
+interface WaitVmOptions {
+    /** SSH identity path. */
+    identityPath: string;
+    /** VM log path. */
+    logPath: string;
+    /** Forwarded SSH port. */
+    port: number;
+    /** QEMU child process. */
+    process: ChildProcess;
+    /** Remote username. */
+    username: string;
+}
 
 const isMain = Bun.main === import.meta.path;
 

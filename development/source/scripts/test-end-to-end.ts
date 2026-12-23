@@ -58,6 +58,8 @@ const CHECKLIST_DEFAULT_INDEX = 0;
 const DETAIL_LINE_LIMIT = 10;
 const LOG_LINE_LIMIT = 20;
 const LOCALHOST = "127.0.0.1";
+const NIX_STORE_PREFIX = "/nix/store/";
+const PORTABLE_STORE_RELATIVE = ".nix-portable/nix/store";
 const REPOSITORY_URL = new URL("../../../", import.meta.url);
 const REPOSITORY_ROOT = fileURLToPath(REPOSITORY_URL);
 
@@ -454,25 +456,6 @@ function ensureHostCommands(): void {
 }
 
 /**
- * Checks that a real Nix installation is available.
- *
- * @example
- * await ensureRealNix();
- */
-async function ensureRealNix(): Promise<void> {
-    const nixStore = await pathExists("/nix/store");
-    const homeDirectory = homedir();
-    const portableStorePath = join(homeDirectory, ".nix-portable/nix/store");
-    const portableStore = await pathExists(portableStorePath);
-    const missingNixStore = !nixStore;
-    const usingPortable = missingNixStore && portableStore;
-
-    if (usingPortable) {
-        throw new Error("End-to-end tests require real Nix. nix-portable is not supported. Run on a NixOS host.");
-    }
-}
-
-/**
  * Converts an error value to text.
  *
  * @param error - Thrown value.
@@ -671,6 +654,24 @@ async function main(): Promise<void> {
 }
 
 /**
+ * Maps a Nix store path into the nix-portable store.
+ *
+ * @param storePath - Virtual Nix store path.
+ *
+ * @returns Host path in the nix-portable store.
+ *
+ * @example
+ * const hostPath = mapNixPortablePath("/nix/store/example");
+ */
+function mapNixPortablePath(storePath: string): string {
+    const homeDirectory = homedir();
+    const portableStorePath = join(homeDirectory, PORTABLE_STORE_RELATIVE);
+    const relativePath = storePath.slice(NIX_STORE_PREFIX.length);
+
+    return join(portableStorePath, relativePath);
+}
+
+/**
  * Reads the tail of the VM log.
  *
  * @param logPath - VM log path.
@@ -797,8 +798,8 @@ async function runEndToEnd(): Promise<void> {
     const profile = resolveProfile(commandArguments);
     ensureDisplay(profile);
     ensureHostCommands();
-    await ensureRealNix();
     await ensureCleanRepository();
+    const nixPortable = await usesNixPortable();
     const baseDirectory = tmpdir();
     const directoryPrefix = join(baseDirectory, "provision-e2e-");
     const directory = await mkdtemp(directoryPrefix);
@@ -811,8 +812,10 @@ async function runEndToEnd(): Promise<void> {
         publicKey: key.publicKey,
     });
 
-    const runnerPath = join(outPath, "bin", `run-${profile}-vm`);
-    const hasRunner = await pathExists(runnerPath);
+    const runnerName = `run-${profile}-vm`;
+    const runnerPath = join(outPath, "bin", runnerName);
+    const visibleRunnerPath = nixPortable ? mapNixPortablePath(runnerPath) : runnerPath;
+    const hasRunner = await pathExists(visibleRunnerPath);
     const missing = !hasRunner;
 
     if (missing) {
@@ -822,13 +825,16 @@ async function runEndToEnd(): Promise<void> {
     const diskImage = join(directory, `${profile}.qcow2`);
     const sharedDirectory = join(directory, "shared");
     await mkdir(sharedDirectory, { recursive: true });
+    const runnerCommand = nixPortable ? "nix" : runnerPath;
+    const runnerArguments = nixPortable ? ["shell", outPath, "-c", runnerName] : [];
 
     const machine = await startVirtualMachine({
         directory,
         diskImage,
         port,
         profile,
-        runnerPath,
+        runnerArguments,
+        runnerCommand,
         sharedDirectory,
     });
 
@@ -1104,7 +1110,7 @@ async function startVirtualMachine(options: StartVmOptions): Promise<RunningVm> 
         }),
     };
 
-    const child = spawn(options.runnerPath, [], {
+    const child = spawn(options.runnerCommand, options.runnerArguments, {
         env: environment,
         stdio: ["ignore", logHandle.fd, logHandle.fd],
     });
@@ -1164,6 +1170,24 @@ function summarizeOutput(result: CommandResult): Array<string> {
     }
 
     return output.split("\n").slice(-DETAIL_LINE_LIMIT);
+}
+
+/**
+ * Checks whether nix-portable is being used.
+ *
+ * @returns True when Nix runs through nix-portable.
+ *
+ * @example
+ * const portable = await usesNixPortable();
+ */
+async function usesNixPortable(): Promise<boolean> {
+    const nixStore = await pathExists(NIX_STORE_PREFIX);
+    const homeDirectory = homedir();
+    const portableStorePath = join(homeDirectory, PORTABLE_STORE_RELATIVE);
+    const portableStore = await pathExists(portableStorePath);
+    const missingNixStore = !nixStore;
+
+    return missingNixStore && portableStore;
 }
 
 /**
@@ -1443,8 +1467,10 @@ interface StartVmOptions {
     port: number;
     /** Active profile. */
     profile: string;
-    /** VM runner path. */
-    runnerPath: string;
+    /** VM runner arguments. */
+    runnerArguments: Array<string>;
+    /** VM runner command. */
+    runnerCommand: string;
     /** Shared directory path. */
     sharedDirectory: string;
 }

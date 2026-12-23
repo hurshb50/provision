@@ -199,6 +199,7 @@ describe("end-to-end helpers", () => {
 
         const portText = String(TEST_PORT);
         expect(argumentsList).toContain("BatchMode=yes");
+        expect(argumentsList[0]).toBe("ssh");
         expect(argumentsList).toContain("StrictHostKeyChecking=no");
         expect(argumentsList).toContain("UserKnownHostsFile=/dev/null");
         expect(argumentsList).toContain("-i");

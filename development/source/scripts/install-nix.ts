@@ -144,8 +144,6 @@ async function main(): Promise<void> {
         writeStderr(`Warning: add ${shimDirectory} to PATH.`);
         process.exit(EXIT_FAILURE);
     }
-
-    writeStderr("Note: end-to-end tests still require real Nix.");
 }
 
 /**

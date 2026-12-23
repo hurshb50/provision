@@ -10,7 +10,8 @@ User configuration uses Home Manager.
 Use a NixOS host with flakes enabled.
 On non-NixOS hosts, `install-dependencies` installs nix-portable.
 nix-portable supports `x86_64-linux` only.
-End-to-end tests still require real Nix.
+End-to-end tests work with Nix or nix-portable.
+Desktop end-to-end tests need a graphical session.
 VM tests need hardware virtualization support.
 Development tasks use Bun through `mise`.
 Install dependencies once:

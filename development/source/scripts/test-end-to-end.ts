@@ -1097,14 +1097,12 @@ async function runRepositoryCommand(options: RepositoryCommandOptions): Promise<
  * const result = await runSshCommand(options);
  */
 async function runSshCommand(options: SshRunOptions): Promise<CommandResult> {
-    const sshArguments = buildSshArguments({
+    const commandArguments = buildSshArguments({
         command: options.command,
         identityPath: options.identityPath,
         port: options.port,
         username: options.username,
     });
-
-    const commandArguments = ["ssh", ...sshArguments];
 
     return runCommand({ commandArguments });
 }

@@ -99,6 +99,7 @@ function buildRunnerEnvironment(options: RunnerEnvironmentOptions): Record<strin
  */
 function buildSshArguments(options: SshCommandOptions): Array<string> {
     const argumentsList = [
+        "ssh",
         "-o",
         "BatchMode=yes",
         "-o",

@@ -30,8 +30,8 @@ mise -C development run format-fix
 
 Task summary:
 
-- `format-check`: check Nix and shell formatting
-- `format-fix`: apply formatting
+- `format-check`: check Nix formatting
+- `format-fix`: apply Nix formatting
 - `lint-check`: run shell lint checks
 - `check`: evaluate configurations and flake checks
 - `test-vm`: run the server VM test

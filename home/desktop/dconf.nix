@@ -3,7 +3,7 @@ let
   wallpaper = "file://${config.home.homeDirectory}/.local/share/backgrounds/horizontal-wallpaper.jpeg";
 in
 {
-  # Ported from provisioning/source/scripts/gnome-settings.ts.
+  # Ported from the previous Ubuntu GNOME settings script.
   #
   # Yaru-sage-dark is built by nixpkgs yaru-theme (sage is a default accent
   # colour), but requires the desktop system to install pkgs.yaru-theme and

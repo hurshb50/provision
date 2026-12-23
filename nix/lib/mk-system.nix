@@ -10,9 +10,16 @@ let
       ../../hosts/server/hardware-configuration.nix;
 
   profileModule =
-    if profile == "desktop" then ../../nixos/desktop.nix else ../../nixos/server.nix;
+    if profile == "desktop" then
+      ../../nixos/desktop.nix
+    else
+      ../../nixos/server.nix;
 
-  homeModule = if profile == "desktop" then ../../home/desktop.nix else ../../home/common.nix;
+  homeModule =
+    if profile == "desktop" then
+      ../../home/desktop.nix
+    else
+      ../../home/common.nix;
 in
 nixpkgs.lib.nixosSystem {
   system = "x86_64-linux";

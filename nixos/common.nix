@@ -25,6 +25,9 @@
   # NixOS provides the OpenSSH client and ssh_config via programs.ssh.
   programs.ssh.package = pkgs.openssh;
 
+  # Expose system bash-completion files to Home Manager bash completion.
+  environment.pathsToLink = [ "/share/bash-completion" ];
+
   environment.systemPackages = with pkgs; [
     cacert
     curl

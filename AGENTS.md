@@ -72,7 +72,7 @@ documentation/                   Guides
 - Desktop SSH key: `provision-personal`.
 - Development tasks: `development/mise/config.toml`.
 - Keep provisioning code independent from development code.
-- Target configurations must not reference `development/` or `source/`.
+- Target configurations must not reference `development/` or `provisioning/source/`.
 - Run development commands with `mise -C development`.
 - Permit unfree packages for 1Password only.
 - Keep weekly Nix GC with 30-day retention.

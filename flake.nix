@@ -33,7 +33,7 @@
       nixosConfigurations = {
         inherit desktop server;
       };
-      checks = import ./nix/checks.nix { inherit nixpkgs self; };
+      checks = import ./nix/checks.nix { inherit nixpkgs self home-manager; };
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-rfc-style;
     };
 }

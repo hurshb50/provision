@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, open, readFile, rm } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface, type Interface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -454,6 +454,25 @@ function ensureHostCommands(): void {
 }
 
 /**
+ * Checks that a real Nix installation is available.
+ *
+ * @example
+ * await ensureRealNix();
+ */
+async function ensureRealNix(): Promise<void> {
+    const nixStore = await pathExists("/nix/store");
+    const homeDirectory = homedir();
+    const portableStorePath = join(homeDirectory, ".nix-portable/nix/store");
+    const portableStore = await pathExists(portableStorePath);
+    const missingNixStore = !nixStore;
+    const usingPortable = missingNixStore && portableStore;
+
+    if (usingPortable) {
+        throw new Error("End-to-end tests require real Nix. nix-portable is not supported. Run on a NixOS host.");
+    }
+}
+
+/**
  * Converts an error value to text.
  *
  * @param error - Thrown value.
@@ -778,6 +797,7 @@ async function runEndToEnd(): Promise<void> {
     const profile = resolveProfile(commandArguments);
     ensureDisplay(profile);
     ensureHostCommands();
+    await ensureRealNix();
     await ensureCleanRepository();
     const baseDirectory = tmpdir();
     const directoryPrefix = join(baseDirectory, "provision-e2e-");

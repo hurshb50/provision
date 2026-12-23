@@ -853,6 +853,25 @@ describe("setup-authentication.ts", () => {
         }
     });
 
+    it("trims whitespace from the token", async () => {
+        const environment = await createEnvironment();
+
+        try {
+            const result = await runAuthScript({
+                environment,
+                overrides: { OP_READ_VALUE: `  ${TEST_TOKEN}  ` },
+                scriptArguments: ["server"],
+            });
+
+            const stdin = await readFile(environment.stdinLog, "utf8");
+            const submittedToken = stdin.trim();
+            expect(result.exitCode).toBe(0);
+            expect(submittedToken).toBe(TEST_TOKEN);
+        } finally {
+            await removeEnvironment(environment);
+        }
+    });
+
     it("honors the GITHUB_TOKEN_REFERENCE override", async () => {
         const environment = await createEnvironment();
 

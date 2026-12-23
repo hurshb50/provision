@@ -36,7 +36,7 @@ const SERVER_CHECKLIST = [
     "Rebuild works: `cd ~/provision && nixos-rebuild build --flake .#server` succeeds.",
     "Reboot works: `sudo reboot`; SSH returns.",
     "Shell opens with expected prompt, completion, and aliases.",
-    "SSH works with the generated test key.",
+    "SSH works with the generated test key: reconnect from your host using the printed SSH command.",
 ];
 
 /**

@@ -1,35 +1,23 @@
 [tasks.format-fix]
-description = "Format code"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun fmt source ../provisioning"
+description = "Format Nix files"
+run = "nix run nixpkgs#nixfmt-rfc-style -- ../flake.nix ../nix ../nixos ../home ../hosts"
 
 [tasks.format-check]
-description = "Check code formatting"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun fmt --check source ../provisioning"
-
-[tasks.install-dependencies]
-description = "Install development dependencies"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun source/scripts/install-dependencies.ts"
-
-[tasks.lint-fix]
-description = "Fix lint issues"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun lint --fix source ../provisioning"
+description = "Check Nix formatting"
+run = "nix run nixpkgs#nixfmt-rfc-style -- --check ../flake.nix ../nix ../nixos ../home ../hosts"
 
 [tasks.lint-check]
-description = "Check lint issues"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun lint source ../provisioning"
+description = "Lint shell scripts"
+run = "nix shell nixpkgs#shellcheck -c shellcheck ../provisioning/source/scripts/setup-authentication.sh"
 
-[tasks.type-check]
-description = "Check types"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun check"
+[tasks.check]
+description = "Check flake configurations and checks"
+run = "nix flake check --no-build .."
 
-[tasks.test-unit]
-description = "Run unit tests"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun test source/tests/unit"
+[tasks.test-vm]
+description = "Run the server VM test"
+run = "nix build --no-link --print-build-logs ..#checks.x86_64-linux.server-vm"
 
-[tasks.test-integration]
-description = "Run integration checks"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun source/scripts/test-integration.ts"
-
-[tasks.test-end-to-end]
-description = "Run manual end-to-end check"
-run = "{{ mise_bin | quote }} x http:bun@canary -- bun source/scripts/test-end-to-end.ts"
+[tasks.build-desktop-vm]
+description = "Build the desktop VM"
+run = "nixos-rebuild build-vm --flake ..#desktop"

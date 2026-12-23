@@ -39,7 +39,6 @@ Task summary:
 - `test-unit`: run unit tests
 - `test-integration`: run flake evaluation and VM tests
 - `test-end-to-end`: run a manual end-to-end VM check
-- `check`: evaluate configurations and flake checks
 
 ## Test levels
 

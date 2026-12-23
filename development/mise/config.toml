@@ -36,7 +36,3 @@ run = "bun source/scripts/test-integration.ts"
 [tasks.test-end-to-end]
 description = "Run a manual end-to-end check in a disposable VM"
 run = "bun source/scripts/test-end-to-end.ts"
-
-[tasks.check]
-description = "Check flake configurations and checks"
-run = "nix flake check --no-build .."

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const AUTH_SCRIPT_URL = new URL("../../../../provisioning/source/scripts/setup-authentication.sh", import.meta.url);
+const AUTH_SCRIPT_URL = new URL("../../../../provisioning/source/scripts/setup-authentication.ts", import.meta.url);
 const AUTH_SCRIPT_PATH = fileURLToPath(AUTH_SCRIPT_URL);
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const EXECUTABLE_MODE = 0o755;
@@ -262,7 +262,7 @@ async function runAuthScript(options: RunAuthScriptOptions): Promise<ScriptResul
     const { environment } = options;
     const scriptArguments = options.scriptArguments ?? [];
     const overrides = options.overrides ?? {};
-    const bashPath = Bun.which("bash") ?? "/bin/bash";
+    const bunPath = process.execPath;
 
     const environmentVariables: Record<string, string> = {
         GH_LOGIN_STATUS: "0",
@@ -285,7 +285,7 @@ async function runAuthScript(options: RunAuthScriptOptions): Promise<ScriptResul
         ...overrides,
     };
 
-    const commandArguments = [bashPath, AUTH_SCRIPT_PATH, ...scriptArguments];
+    const commandArguments = [bunPath, AUTH_SCRIPT_PATH, ...scriptArguments];
 
     const child = Bun.spawn(commandArguments, {
         env: environmentVariables,
@@ -395,7 +395,7 @@ interface StubCall {
     command: string;
 }
 
-describe("setup-authentication.sh", () => {
+describe("setup-authentication.ts", () => {
     it.each(["-h", "--help"])("prints usage for %s", async (flag) => {
         const environment = await createEnvironment();
 
@@ -406,7 +406,7 @@ describe("setup-authentication.sh", () => {
             });
 
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain("Usage: setup-authentication.sh");
+            expect(result.stdout).toContain("Usage: bun provisioning/source/scripts/setup-authentication.ts");
             expect(result.stderr).toBe("");
         } finally {
             await removeEnvironment(environment);
@@ -420,7 +420,7 @@ describe("setup-authentication.sh", () => {
             const result = await runAuthScript({ environment });
             expect(result.exitCode).toBe(1);
             expect(result.stderr).toContain("Error: Missing profile.");
-            expect(result.stderr).toContain("Usage: setup-authentication.sh");
+            expect(result.stderr).toContain("Usage: bun provisioning/source/scripts/setup-authentication.ts");
         } finally {
             await removeEnvironment(environment);
         }
@@ -505,7 +505,11 @@ describe("setup-authentication.sh", () => {
             expect(result.exitCode).toBe(1);
             expect(result.stdout).toContain("1Password: not signed in");
             expect(result.stdout).toContain("Add a 1Password account and sign in:");
-            expect(result.stdout).toContain("Then rerun: setup-authentication.sh server");
+
+            expect(result.stdout).toContain(
+                "Then rerun: bun provisioning/source/scripts/setup-authentication.ts server",
+            );
+
             expect(ghCalls).toHaveLength(0);
             expect(opLines).toEqual(["op vault list"]);
         } finally {

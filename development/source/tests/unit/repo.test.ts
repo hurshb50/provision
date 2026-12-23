@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT_URL = new URL("../../../../", import.meta.url);
 const REPO_ROOT = fileURLToPath(REPO_ROOT_URL);
-const AUTH_SCRIPT_PATH = join(REPO_ROOT, "provisioning/source/scripts/setup-authentication.sh");
+const AUTH_SCRIPT_PATH = join(REPO_ROOT, "provisioning/source/scripts/setup-authentication.ts");
 const DARK_READER_EXTENSION_ID = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
 const EXECUTE_MASK = 0o111;
 const RESTORE_ON_STARTUP = 5;
@@ -45,7 +45,7 @@ const LEGACY_PATHS = [
     "provisioning/source/scripts/cleanup.ts",
     "provisioning/source/scripts/doctor.ts",
     "provisioning/source/scripts/gnome-settings.ts",
-    "provisioning/source/scripts/setup-authentication.ts",
+    "provisioning/source/scripts/setup-authentication.sh",
     "provisioning/source/scripts/zed-desktop-entry.ts",
 ];
 
@@ -75,7 +75,7 @@ const REQUIRED_LAYOUT = [
     "nixos/desktop/zed.nix",
     "nixos/modules/docker.nix",
     "nixos/server.nix",
-    "provisioning/source/scripts/setup-authentication.sh",
+    "provisioning/source/scripts/setup-authentication.ts",
 ];
 
 /**

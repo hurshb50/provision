@@ -54,7 +54,7 @@ describe("end-to-end helpers", () => {
         const zedIndex = items.findIndex((item) => item.includes("Zed"));
         const braveIndex = items.findIndex((item) => item.includes("Brave"));
         const fontsIndex = items.findIndex((item) => item.includes("Fonts"));
-        expect(combined).toContain("setup-authentication.sh desktop");
+        expect(combined).toContain("setup-authentication.ts desktop");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("ssh-add -l");
         expect(combined).toContain("nixos-rebuild switch --flake .#desktop");
@@ -80,7 +80,7 @@ describe("end-to-end helpers", () => {
         const rerunIndex = items.findIndex((item) => item.includes("Rebuild rerun"));
         const rebootIndex = items.findIndex((item) => item.includes("Reboot works"));
         const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
-        expect(combined).toContain("setup-authentication.sh server");
+        expect(combined).toContain("setup-authentication.ts server");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("nixos-rebuild switch --flake .#server");
         expect(combined).toContain("SSH works");
@@ -267,6 +267,7 @@ describe("end-to-end helpers", () => {
         expect(serverLabels).toContain("Hostname");
         expect(serverLabels).toContain("Docker");
         expect(serverLabels).toContain("Git");
+        expect(serverLabels).toContain("Bun");
         expect(serverLabels).toContain("1Password CLI");
         expect(serverLabels).not.toContain("Brave");
         expect(desktopLabels).toContain("Brave");

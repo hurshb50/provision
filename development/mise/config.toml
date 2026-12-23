@@ -6,26 +6,23 @@ run = "{{ mise_bin | quote }} x http:bun@latest -- bun install --frozen-lockfile
 description = "Format Nix and TypeScript files"
 run = [
   "nix run nixpkgs#nixfmt -- ../flake.nix ../nix ../nixos ../home ../hosts",
-  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt source",
+  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt source ../provisioning",
 ]
 
 [tasks.format-check]
 description = "Check Nix and TypeScript formatting"
 run = [
   "nix run nixpkgs#nixfmt -- --check ../flake.nix ../nix ../nixos ../home ../hosts",
-  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt --check source",
+  "{{ mise_bin | quote }} x http:bun@latest -- bun fmt --check source ../provisioning",
 ]
 
 [tasks.lint-fix]
 description = "Fix TypeScript lint issues"
-run = "{{ mise_bin | quote }} x http:bun@latest -- bun lint --fix source"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun lint --fix source ../provisioning"
 
 [tasks.lint-check]
-description = "Check shell and TypeScript lint"
-run = [
-  "nix shell nixpkgs#shellcheck -c shellcheck ../provisioning/source/scripts/setup-authentication.sh",
-  "{{ mise_bin | quote }} x http:bun@latest -- bun lint source",
-]
+description = "Check TypeScript lint"
+run = "{{ mise_bin | quote }} x http:bun@latest -- bun lint source ../provisioning"
 
 [tasks.type-check]
 description = "Check TypeScript types"

@@ -27,8 +27,8 @@ Sign in to 1Password manually first.
 Then run the setup script:
 
 ```bash
-provisioning/source/scripts/setup-authentication.sh desktop
-provisioning/source/scripts/setup-authentication.sh server
+bun provisioning/source/scripts/setup-authentication.ts desktop
+bun provisioning/source/scripts/setup-authentication.ts server
 ```
 
 The default GitHub reference is `op://Personal/GitHub/token`.

@@ -18,7 +18,7 @@ const SERVER_INSTRUCTIONS = [
 ];
 
 const DESKTOP_CHECKLIST = [
-    "Authentication works: `~/provision/provisioning/source/scripts/setup-authentication.sh desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
+    "Authentication works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
     "Docker works: `docker info` succeeds.",
     "Rebuild rerun is idempotent: `cd ~/provision && sudo nixos-rebuild switch --flake .#desktop` succeeds.",
     "Reboot works: reboot the virtual machine; login and desktop return.",
@@ -31,7 +31,7 @@ const DESKTOP_CHECKLIST = [
 ];
 
 const SERVER_CHECKLIST = [
-    "GitHub auth works: `~/provision/provisioning/source/scripts/setup-authentication.sh server` succeeds; `gh auth status` passes.",
+    "GitHub auth works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts server` succeeds; `gh auth status` passes.",
     "Docker works: `docker info` succeeds.",
     "Rebuild rerun is idempotent: `cd ~/provision && sudo nixos-rebuild switch --flake .#server` succeeds.",
     "Reboot works: reboot the virtual machine; SSH returns.",
@@ -263,6 +263,10 @@ function prechecksFor(profile: string): Array<Precheck> {
         {
             command: "command -v git",
             label: "Git",
+        },
+        {
+            command: "command -v bun",
+            label: "Bun",
         },
         {
             command: "command -v op",

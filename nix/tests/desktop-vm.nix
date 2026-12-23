@@ -63,6 +63,7 @@ pkgs.testers.runNixOSTest {
     for command in [
         "1password",
         "brave",
+        "bun",
         "git",
         "gnome-shell",
         "hydrapaper",

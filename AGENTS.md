@@ -57,6 +57,7 @@ documentation/                   Guides
 - Desktop dotfiles: `provisioning/dotfiles/desktop`.
 - Policies: `provisioning/policies/common` and `provisioning/policies/desktop`.
 - Provisioning scripts: `provisioning/source/scripts`.
+- Use Bun for provisioning scripts.
 - Shared system modules: `nixos/modules`.
 - Desktop system modules: `nixos/desktop`.
 - Shared user modules: `home/modules`.
@@ -68,7 +69,7 @@ documentation/                   Guides
 - Set passwords manually.
 - Do not add apt or `mise bootstrap` provisioning.
 - Sign in to 1Password manually.
-- Auth script: `provisioning/source/scripts/setup-authentication.sh`.
+- Auth script: `provisioning/source/scripts/setup-authentication.ts`.
 - Default GitHub reference: `op://Personal/GitHub/token`.
 - Desktop SSH key: `provision-personal`.
 - Development tasks: `development/mise/config.toml`.

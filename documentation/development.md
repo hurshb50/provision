@@ -88,7 +88,7 @@ The server VM test checks:
 - Docker is active
 - `hursh` is in the `docker` group
 - `git`, `op`, and `gh` are available
-- the auth script is executable
+- the auth script runs with Bun
 - Home Manager dotfiles exist
 - desktop packages are absent
 

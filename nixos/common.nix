@@ -34,6 +34,7 @@
   environment.pathsToLink = [ "/share/bash-completion" ];
 
   environment.systemPackages = with pkgs; [
+    bun
     cacert
     curl
     git

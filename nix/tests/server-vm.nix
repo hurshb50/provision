@@ -61,7 +61,9 @@ pkgs.testers.runNixOSTest {
     t.assertIn("docker", machine.succeed("id -nG hursh").split())
     machine.succeed("git --version")
     machine.succeed("op --version")
-    machine.succeed("test -x ${provisioningScripts}/setup-authentication.sh")
+    machine.succeed("bun --version")
+    machine.succeed("test -x ${provisioningScripts}/setup-authentication.ts")
+    machine.succeed("bun ${provisioningScripts}/setup-authentication.ts --help")
 
     for path in [
         ".bashrc",

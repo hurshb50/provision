@@ -1,4 +1,6 @@
-{ ... }:
+{ pkgs, ... }:
 {
-  # Populated by the desktop-apps work package.
+  environment.systemPackages = with pkgs; [
+    zed-editor
+  ];
 }

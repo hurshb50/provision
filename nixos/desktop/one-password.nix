@@ -1,4 +1,7 @@
 { username, ... }:
 {
-  # Populated by the desktop-apps work package.
+  programs._1password-gui = {
+    enable = true;
+    polkitPolicyOwners = [ username ];
+  };
 }

@@ -303,7 +303,7 @@ async function cleanup(): Promise<void> {
     const machineRunning = machine !== null && machine.exitCode === null && machine.signalCode === null;
 
     if (machineRunning) {
-        machine.kill("SIGKILL");
+        killMachine(machine);
     }
 
     const directory = temporaryDirectory;
@@ -604,6 +604,30 @@ async function isPortOpen(options: PortOptions): Promise<boolean> {
         return false;
     } finally {
         socket.destroy();
+    }
+}
+
+/**
+ * Kills a VM process group.
+ *
+ * @param machine - VM child process.
+ *
+ * @example
+ * killMachine(machine);
+ */
+function killMachine(machine: ChildProcess): void {
+    const pid = machine.pid;
+    const missingPid = pid === undefined;
+
+    if (missingPid) {
+        machine.kill("SIGKILL");
+        return;
+    }
+
+    try {
+        process.kill(-pid, "SIGKILL");
+    } catch {
+        machine.kill("SIGKILL");
     }
 }
 
@@ -1113,6 +1137,7 @@ async function startVirtualMachine(options: StartVmOptions): Promise<RunningVm> 
     };
 
     const child = spawn(options.runnerCommand, options.runnerArguments, {
+        detached: true,
         env: environment,
         stdio: ["ignore", logHandle.fd, logHandle.fd],
     });

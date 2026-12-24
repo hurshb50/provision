@@ -59,7 +59,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("ssh-add -l");
         expect(combined).toContain("nixos-rebuild build --flake ./system#desktop");
         expect(combined).toContain("Comic Code");
-        expect(combined).toContain("Atkinson Hyperlegible Next");
+        expect(combined).toContain("Nunito");
         expect(combined).toContain("Nerd Font Symbols");
         expect(combined).not.toContain("test key");
         expect(authIndex).toBeGreaterThanOrEqual(0);

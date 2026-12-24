@@ -75,7 +75,7 @@
   },
   "markdown_preview": {
     "code_font_family": "Comic Code Ligatures",
-    "font_family": "Atkinson Hyperlegible Next",
+    "font_family": "Nunito",
     "font_size": 17,
     "theme": "Rust & Brown",
   },
@@ -131,7 +131,7 @@
     "breadcrumbs": false,
     "quick_actions": false,
   },
-  "ui_font_family": "Atkinson Hyperlegible Next",
+  "ui_font_family": "Nunito",
   "ui_font_fallbacks": [
     "Symbols Nerd Font",
   ],

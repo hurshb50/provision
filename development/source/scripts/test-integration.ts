@@ -18,8 +18,8 @@ const EXIT_FAILURE = 1;
 const PROFILES: Array<Profile> = ["desktop", "server"];
 
 const PROFILE_LABELS: Record<Profile, string> = {
-    desktop: "Desktop VM",
-    server: "Server VM",
+    desktop: "Desktop virtual machine",
+    server: "Server virtual machine",
 };
 
 const REPOSITORY_URL = new URL("../../../", import.meta.url);
@@ -227,7 +227,7 @@ function readProfiles(commandArguments: Array<string>): Array<Profile> {
  */
 async function runChecks(profiles: Array<Profile>): Promise<Array<Row>> {
     writeProgress("Evaluating flake checks...");
-    const evaluation = await runNixCommand(["flake", "check", "--no-build"]);
+    const evaluation = await runNixCommand(["flake", "check", "--no-build", "./system"]);
 
     const evaluationRow = buildRow({
         label: "Evaluation",
@@ -282,7 +282,7 @@ async function runProfileChecks(profiles: Array<Profile>): Promise<Array<Row>> {
         "build",
         "--no-link",
         "--print-build-logs",
-        `.#checks.x86_64-linux.${profile}-vm`,
+        `./system#checks.x86_64-linux.${profile}-virtual-machine`,
     ]);
 
     const row = buildRow({

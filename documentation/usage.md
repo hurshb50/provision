@@ -27,19 +27,19 @@ Clone the repository and replace the template:
 git clone https://github.com/hurshb50/provision.git
 cd provision
 cp /etc/nixos/hardware-configuration.nix \
-  hosts/desktop/hardware-configuration.nix
+  system/source/assets/hosts/desktop-hardware.nix
 ```
 
-Use `hosts/server/hardware-configuration.nix` for the server profile.
+Use `system/source/assets/hosts/server-hardware.nix` for the server profile.
 
 Build and activate:
 
 ```bash
-sudo nixos-rebuild switch --flake .#desktop
-sudo nixos-rebuild switch --flake .#server
+sudo nixos-rebuild switch --flake ./system#desktop
+sudo nixos-rebuild switch --flake ./system#server
 ```
 
-Use `.#server` on servers.
+Use `./system#server` on servers.
 Set the `hursh` password after the first switch:
 
 ```bash
@@ -78,8 +78,8 @@ Sign in to 1Password manually first.
 Then run the setup script from the repository root:
 
 ```bash
-bun provisioning/source/scripts/setup-authentication.ts desktop
-bun provisioning/source/scripts/setup-authentication.ts server
+bun system/source/assets/scripts/setup-authentication.ts desktop
+bun system/source/assets/scripts/setup-authentication.ts server
 ```
 
 The default GitHub token reference is `op://Personal/GitHub/token`.
@@ -139,24 +139,24 @@ Pull the repository and rebuild:
 
 ```bash
 git pull
-sudo nixos-rebuild switch --flake .#desktop
+sudo nixos-rebuild switch --flake ./system#desktop
 ```
 
 For servers:
 
 ```bash
 git pull
-sudo nixos-rebuild switch --flake .#server
+sudo nixos-rebuild switch --flake ./system#server
 ```
 
 Update pinned flake inputs when needed:
 
 ```bash
-nix flake update
-sudo nixos-rebuild switch --flake .#desktop
+nix flake update --flake ./system
+sudo nixos-rebuild switch --flake ./system#desktop
 ```
 
-Commit `flake.lock` after an intentional update.
+Commit `system/flake.lock` after an intentional update.
 
 ## Rollback
 
@@ -215,7 +215,7 @@ Manual desktop validation:
 - SSH agent socket exists.
 - Dotfiles and skills exist.
 
-See [development](development.md) for VM validation.
+See [development](development.md) for virtual machine validation.
 
 ## Troubleshooting
 

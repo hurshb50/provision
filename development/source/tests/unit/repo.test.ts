@@ -5,31 +5,36 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT_URL = new URL("../../../../", import.meta.url);
 const REPO_ROOT = fileURLToPath(REPO_ROOT_URL);
-const AUTH_SCRIPT_PATH = join(REPO_ROOT, "provisioning/source/scripts/setup-authentication.ts");
+const AUTH_SCRIPT_PATH = join(REPO_ROOT, "system/source/assets/scripts/setup-authentication.ts");
 const DARK_READER_EXTENSION_ID = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
 const EXECUTE_MASK = 0o111;
 const RESTORE_ON_STARTUP = 5;
 const VAULT_EXTENSION_ID = "aeblfdkhhhdcdjpifhhbdiojplfjncoa";
-const COMMON_SYSTEM_IMPORTS = ["./modules/docker.nix", "./modules/nix-gc.nix", "./modules/one-password-cli.nix"];
 
-const DESKTOP_HOME_IMPORTS = [
-    "./common.nix",
-    "./desktop/brave.nix",
-    "./desktop/dconf.nix",
-    "./desktop/ssh.nix",
-    "./desktop/wallpapers.nix",
-    "./desktop/zed.nix",
+const COMMON_SYSTEM_EXPECTATIONS = [
+    "programs._1password.enable = true",
+    "users.users.hursh",
+    "virtualisation.docker.enable = true",
 ];
 
-const DESKTOP_SYSTEM_IMPORTS = [
-    "./desktop/brave.nix",
-    "./desktop/fonts.nix",
-    "./desktop/gnome.nix",
-    "./desktop/one-password.nix",
-    "./desktop/zed.nix",
+const DESKTOP_HOST_IMPORTS = [
+    "../modules/home-desktop.nix",
+    "../modules/system-common.nix",
+    "../modules/system-desktop.nix",
+    "./desktop-hardware.nix",
 ];
 
-const HARDWARE_TEMPLATES = ["hosts/desktop/hardware-configuration.nix", "hosts/server/hardware-configuration.nix"];
+const SERVER_HOST_IMPORTS = [
+    "../modules/home-common.nix",
+    "../modules/system-common.nix",
+    "../modules/system-server.nix",
+    "./server-hardware.nix",
+];
+
+const HARDWARE_TEMPLATES = [
+    "system/source/assets/hosts/desktop-hardware.nix",
+    "system/source/assets/hosts/server-hardware.nix",
+];
 
 const LEGACY_PATHS = [
     ".dockerignore",
@@ -42,42 +47,37 @@ const LEGACY_PATHS = [
     "development/source/tests/unit/profiles.test.ts",
     "development/source/tests/unit/scripts.test.ts",
     "mise",
-    "provisioning/source/scripts/cleanup.ts",
-    "provisioning/source/scripts/doctor.ts",
-    "provisioning/source/scripts/gnome-settings.ts",
-    "provisioning/source/scripts/setup-authentication.sh",
-    "provisioning/source/scripts/zed-desktop-entry.ts",
+    "system/source/assets/scripts/cleanup.ts",
+    "system/source/assets/scripts/doctor.ts",
+    "system/source/assets/scripts/gnome-settings.ts",
+    "system/source/assets/scripts/setup-authentication.sh",
+    "system/source/assets/scripts/zed-desktop-entry.ts",
 ];
 
 const REQUIRED_LAYOUT = [
-    "flake.lock",
-    "flake.nix",
-    "home/common.nix",
-    "home/desktop.nix",
-    "home/desktop/dconf.nix",
-    "home/desktop/ssh.nix",
-    "home/desktop/wallpapers.nix",
-    "home/desktop/zed.nix",
-    "home/modules/bash.nix",
-    "hosts/desktop/hardware-configuration.nix",
-    "hosts/server/hardware-configuration.nix",
-    "nix/checks.nix",
-    "nix/lib/mk-system.nix",
-    "nix/tests/desktop-vm.nix",
-    "nix/tests/e2e-vm.nix",
-    "nix/tests/server-vm.nix",
-    "nixos/common.nix",
-    "nixos/desktop.nix",
-    "nixos/desktop/brave.nix",
-    "nixos/desktop/fonts.nix",
-    "nixos/desktop/gnome.nix",
-    "nixos/desktop/one-password.nix",
-    "nixos/desktop/zed.nix",
-    "nixos/modules/docker.nix",
-    "nixos/server.nix",
-    "provisioning/source/modules/brave-settings.ts",
-    "provisioning/source/scripts/brave-settings.ts",
-    "provisioning/source/scripts/setup-authentication.ts",
+    "system/flake.lock",
+    "system/flake.nix",
+    "system/source/assets/hosts/desktop-hardware.nix",
+    "system/source/assets/hosts/desktop.nix",
+    "system/source/assets/hosts/server-hardware.nix",
+    "system/source/assets/hosts/server.nix",
+    "system/source/assets/packages/brave-settings.nix",
+    "system/source/assets/packages/comic-code.nix",
+    "system/source/assets/packages/nerd-font-symbols.nix",
+    "system/source/assets/policies/common/brave-policies.json",
+    "system/source/assets/policies/desktop/brave-extensions.json",
+    "system/source/assets/modules/brave-settings.ts",
+    "system/source/assets/modules/home-common.nix",
+    "system/source/assets/modules/home-desktop.nix",
+    "system/source/assets/modules/system-common.nix",
+    "system/source/assets/modules/system-desktop.nix",
+    "system/source/assets/modules/system-server.nix",
+    "system/source/assets/scripts/brave-settings.ts",
+    "system/source/assets/scripts/setup-authentication.ts",
+    "system/source/assets/tests/checks.nix",
+    "system/source/assets/tests/desktop-virtual-machine.nix",
+    "system/source/assets/tests/end-to-end-virtual-machine.nix",
+    "system/source/assets/tests/server-virtual-machine.nix",
 ];
 
 /**
@@ -142,9 +142,8 @@ function findMissingStrings(options: MissingStringsOptions): Array<string> {
  */
 function hasForbiddenReference(contents: string): boolean {
     const hasDevelopment = contents.includes("development/");
-    const hasProvisioningSource = contents.includes("provisioning/source/");
 
-    return hasDevelopment || hasProvisioningSource;
+    return hasDevelopment;
 }
 
 /**
@@ -194,16 +193,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * const files = await listConfigurationFiles();
  */
 async function listConfigurationFiles(): Promise<Array<string>> {
-    const flakePath = repositoryPath("flake.nix");
-    const mkSystemPath = repositoryPath("nix/lib/mk-system.nix");
-    const nixosDirectory = repositoryPath("nixos");
-    const homeDirectory = repositoryPath("home");
-    const hostsDirectory = repositoryPath("hosts");
-    const nixosFiles = await listNixFiles(nixosDirectory);
-    const homeFiles = await listNixFiles(homeDirectory);
+    const flakePath = repositoryPath("system/flake.nix");
+    const hostsDirectory = repositoryPath("system/source/assets/hosts");
+    const modulesDirectory = repositoryPath("system/source/assets/modules");
     const hostsFiles = await listNixFiles(hostsDirectory);
+    const moduleFiles = await listNixFiles(modulesDirectory);
 
-    return [flakePath, mkSystemPath, ...nixosFiles, ...homeFiles, ...hostsFiles];
+    return [flakePath, ...hostsFiles, ...moduleFiles];
 }
 
 /**
@@ -353,7 +349,7 @@ describe("repository migration", () => {
     });
 
     it("pins nixpkgs and home-manager in flake.lock", async () => {
-        const path = repositoryPath("flake.lock");
+        const path = repositoryPath("system/flake.lock");
         const text = await readFile(path, "utf8");
         const lock = parseJsonRecord(text);
         const nodes = asRecord(lock.nodes);
@@ -371,58 +367,58 @@ describe("repository migration", () => {
         expect(homeManagerLocked.rev).not.toBe("");
     });
 
-    it("does not reference development or provisioning sources in target configs", async () => {
+    it("does not reference development in target configs", async () => {
         const files = await readConfigurationFiles();
         const violations = findForbiddenReferences(files);
         expect(files).not.toHaveLength(0);
         expect(violations).toEqual([]);
     });
 
-    it("imports all desktop system modules", async () => {
-        const path = repositoryPath("nixos/desktop.nix");
+    it("imports desktop system and home modules", async () => {
+        const path = repositoryPath("system/source/assets/hosts/desktop.nix");
         const contents = await readFile(path, "utf8");
 
         const missing = findMissingStrings({
             contents,
-            expected: DESKTOP_SYSTEM_IMPORTS,
+            expected: DESKTOP_HOST_IMPORTS,
         });
 
         expect(missing).toEqual([]);
     });
 
-    it("imports shared and desktop home modules", async () => {
-        const path = repositoryPath("home/desktop.nix");
+    it("imports server system and home modules", async () => {
+        const path = repositoryPath("system/source/assets/hosts/server.nix");
         const contents = await readFile(path, "utf8");
 
         const missing = findMissingStrings({
             contents,
-            expected: DESKTOP_HOME_IMPORTS,
+            expected: SERVER_HOST_IMPORTS,
         });
 
         expect(missing).toEqual([]);
     });
 
-    it("imports all shared system modules", async () => {
-        const path = repositoryPath("nixos/common.nix");
+    it("configures shared system settings", async () => {
+        const path = repositoryPath("system/source/assets/modules/system-common.nix");
         const contents = await readFile(path, "utf8");
 
         const missing = findMissingStrings({
             contents,
-            expected: COMMON_SYSTEM_IMPORTS,
+            expected: COMMON_SYSTEM_EXPECTATIONS,
         });
 
         expect(missing).toEqual([]);
     });
 
     it("configures GitHub credentials in gitconfig", async () => {
-        const path = repositoryPath("provisioning/dotfiles/common/.gitconfig");
+        const path = repositoryPath("system/source/assets/dotfiles/common/.gitconfig");
         const contents = await readFile(path, "utf8");
         expect(contents).toContain('[credential "https://github.com"]');
         expect(contents).toContain("helper = !gh auth git-credential");
     });
 
     it("defines shared Brave policies", async () => {
-        const path = repositoryPath("provisioning/policies/common/brave/policies.json");
+        const path = repositoryPath("system/source/assets/policies/common/brave-policies.json");
         const text = await readFile(path, "utf8");
         const policies = parseJsonRecord(text);
         expect(policies.RestoreOnStartup).toBe(RESTORE_ON_STARTUP);
@@ -430,7 +426,7 @@ describe("repository migration", () => {
     });
 
     it("forces the desktop browser extensions", async () => {
-        const path = repositoryPath("provisioning/policies/desktop/brave/extensions.json");
+        const path = repositoryPath("system/source/assets/policies/desktop/brave-extensions.json");
         const text = await readFile(path, "utf8");
         const extensions = parseJsonRecord(text);
         const entries = stringsFrom(extensions.ExtensionInstallForcelist);

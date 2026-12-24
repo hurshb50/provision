@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { mergeBravePreferences } from "../../../../provisioning/source/modules/brave-settings.ts";
+import { mergeBravePreferences } from "../../../../system/source/assets/modules/brave-settings.ts";
 
 describe("brave-settings", () => {
     it("adds toolbar preferences when missing", () => {

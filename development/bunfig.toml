@@ -230,7 +230,7 @@ id-length = ["error", { min = 2 }]
 "import/no-empty-named-blocks" = "error"
 "import/no-extraneous-dependencies" = "error"
 "import/no-import-module-exports" = "error"
-"import/no-internal-modules" = ["error", { allow = ["*", "files/**", "fixtures/**", "modules/**", "provisioning/source/modules/**", "scripts/**", "unit/**", "hono/**", "@tanstack/**"] }]
+"import/no-internal-modules" = ["error", { allow = ["*", "files/**", "fixtures/**", "modules/**", "system/source/assets/modules/**", "scripts/**", "unit/**", "hono/**", "@tanstack/**"] }]
 "import/no-mutable-exports" = "error"
 "import/no-named-as-default" = "error"
 "import/no-named-as-default-member" = "error"

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
-    buildE2EVmExpression,
+    buildEndToEndVirtualMachineExpression,
     buildRunnerEnvironment,
     buildSshArguments,
     checklistFor,
@@ -57,7 +57,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("setup-authentication.ts desktop");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("ssh-add -l");
-        expect(combined).toContain("nixos-rebuild build --flake .#desktop");
+        expect(combined).toContain("nixos-rebuild build --flake ./system#desktop");
         expect(combined).toContain("Comic Code");
         expect(combined).toContain("Nerd Font Symbols");
         expect(combined).not.toContain("test key");
@@ -82,7 +82,7 @@ describe("end-to-end helpers", () => {
         const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
         expect(combined).toContain("setup-authentication.ts server");
         expect(combined).toContain("gh auth status");
-        expect(combined).toContain("nixos-rebuild build --flake .#server");
+        expect(combined).toContain("nixos-rebuild build --flake ./system#server");
         expect(combined).toContain("SSH works");
         expect(combined).not.toContain("Comic Code");
         expect(items[0]).toContain("GitHub auth works");
@@ -124,15 +124,15 @@ describe("end-to-end helpers", () => {
         expect(serverText).toContain("~/provision");
     });
 
-    it("builds a Nix VM expression", () => {
-        const expression = buildE2EVmExpression({
+    it("builds a Nix virtual machine expression", () => {
+        const expression = buildEndToEndVirtualMachineExpression({
             profile: "desktop",
             publicKey: TEST_PUBLIC_KEY,
             repositoryRoot: TEST_REPOSITORY,
         });
 
-        expect(expression).toContain(`path:${TEST_REPOSITORY}`);
-        expect(expression).toContain(`${TEST_REPOSITORY}/nix/tests/e2e-vm.nix`);
+        expect(expression).toContain(`path:${TEST_REPOSITORY}/system`);
+        expect(expression).toContain(`${TEST_REPOSITORY}/system/source/assets/tests/end-to-end-virtual-machine.nix`);
         expect(expression).toContain('profile = "desktop"');
         expect(expression).toContain('username = "hursh"');
         expect(expression).toContain(TEST_PUBLIC_KEY);
@@ -141,18 +141,18 @@ describe("end-to-end helpers", () => {
     });
 
     it("normalizes a repository root with a trailing slash", () => {
-        const expression = buildE2EVmExpression({
+        const expression = buildEndToEndVirtualMachineExpression({
             profile: "desktop",
             publicKey: TEST_PUBLIC_KEY,
             repositoryRoot: `${TEST_REPOSITORY}/`,
         });
 
-        expect(expression).toContain(`path:${TEST_REPOSITORY}"`);
+        expect(expression).toContain(`path:${TEST_REPOSITORY}/system"`);
         expect(expression).not.toContain(`${TEST_REPOSITORY}//`);
     });
 
     it("uses an optional username in the Nix expression", () => {
-        const expression = buildE2EVmExpression({
+        const expression = buildEndToEndVirtualMachineExpression({
             profile: "server",
             publicKey: TEST_PUBLIC_KEY,
             repositoryRoot: TEST_REPOSITORY,
@@ -164,7 +164,7 @@ describe("end-to-end helpers", () => {
     });
 
     it("escapes Nix string values", () => {
-        const expression = buildE2EVmExpression({
+        const expression = buildEndToEndVirtualMachineExpression({
             profile: "server",
             publicKey: 'ssh-ed25519 AAAA "quoted" \\ value',
             repositoryRoot: TEST_REPOSITORY,

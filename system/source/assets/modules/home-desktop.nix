@@ -37,8 +37,9 @@ in
   #
   # Yaru-sage-dark is built by nixpkgs yaru-theme (sage is a default accent
   # colour), but requires the desktop system to install pkgs.yaru-theme and
-  # enable dconf. Ubuntu Sans, Comic Code Ligatures, and Nerd Font Symbols are
-  # installed by system/source/modules/system-desktop.nix.
+  # enable dconf. Ubuntu Sans, Comic Code Ligatures, Atkinson Hyperlegible Next,
+  # and Nerd Font Symbols are installed by
+  # system/source/assets/modules/system-desktop.nix.
   #
   # Extension-dependent keys below need the dash-to-dock and ding extension
   # schemas installed and the extensions enabled by the desktop system.
@@ -60,6 +61,11 @@ in
       icon-theme = "Yaru-sage-dark";
       monospace-font-name = "Ubuntu Sans Mono 11";
       show-battery-percentage = false;
+    };
+
+    "org/gnome/Console" = {
+      custom-font = "Comic Code Ligatures 12";
+      use-system-font = false;
     };
 
     "org/gnome/desktop/background" = {

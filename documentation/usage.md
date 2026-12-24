@@ -55,7 +55,7 @@ The desktop profile provides:
 - GNOME and GDM
 - Brave with vertical tabs and managed policies
 - Zed
-- Ubuntu Sans, Comic Code, and Nerd Font Symbols
+- Ubuntu Sans, Comic Code, Atkinson Hyperlegible Next, and Nerd Font Symbols
 - Wallpapers and desktop dconf settings
 - 1Password GUI and CLI
 - 1Password SSH agent

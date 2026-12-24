@@ -16,14 +16,19 @@
       "provider": "deepseek",
     },
   },
-  "agent_buffer_font_family": "Comic Code Ligatures",
-  "agent_ui_font_family": "Comic Code Ligatures",
+  "agent_buffer_font_size": 14,
   "auto_install_extensions": {
     "catppuccin-icons": true,
     "rust-and-brown": true,
   },
   "auto_update": false,
   "buffer_font_family": "Comic Code Ligatures",
+  "buffer_font_fallbacks": [
+    "Symbols Nerd Font Mono",
+    "Symbols Nerd Font",
+  ],
+  "buffer_font_size": 15,
+  "buffer_line_height": "comfortable",
   "colorize_brackets": true,
   "command_aliases": {
     "B": "workspace::ToggleBottomDock",
@@ -69,7 +74,9 @@
     "enabled": true,
   },
   "markdown_preview": {
-    "font_family": "Comic Code Ligatures",
+    "code_font_family": "Comic Code Ligatures",
+    "font_family": "Atkinson Hyperlegible Next",
+    "font_size": 17,
     "theme": "Rust & Brown",
   },
   "pane_split_direction_horizontal": "down",
@@ -105,6 +112,12 @@
     "bell": "system",
     "copy_on_select": true,
     "font_family": "Comic Code Ligatures",
+    "font_fallbacks": [
+      "Symbols Nerd Font Mono",
+      "Symbols Nerd Font",
+    ],
+    "font_size": 14,
+    "line_height": "standard",
   },
   "theme": "Rust & Brown",
   "title_bar": {
@@ -118,6 +131,10 @@
     "breadcrumbs": false,
     "quick_actions": false,
   },
-  "ui_font_family": "Comic Code Ligatures",
+  "ui_font_family": "Atkinson Hyperlegible Next",
+  "ui_font_fallbacks": [
+    "Symbols Nerd Font",
+  ],
+  "ui_font_size": 16,
   "vim_mode": true,
 }

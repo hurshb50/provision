@@ -60,6 +60,7 @@ pkgs.testers.runNixOSTest {
     )
 
     for query in [
+        "Atkinson Hyperlegible Next",
         "Comic Code Ligatures",
         "Symbols Nerd Font",
         "Ubuntu Sans",

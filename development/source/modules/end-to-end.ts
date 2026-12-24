@@ -25,7 +25,7 @@ const DESKTOP_CHECKLIST = [
     "Reboot works: `sudo reboot`; login and desktop return.",
     "GNOME settings persist: dark theme, accent, dock, and caps swap.",
     "Wallpaper appears in light and dark modes.",
-    "Fonts render: Comic Code and Nerd Font Symbols.",
+    "Fonts render: Comic Code, Atkinson Hyperlegible Next, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
     "Zed launches with expected settings and keymap.",
     "Brave launches with expected policies and extensions.",
@@ -322,8 +322,16 @@ function prechecksFor(profile: string): Array<Precheck> {
             label: "Brave extensions",
         },
         {
+            command: "fc-match 'Atkinson Hyperlegible Next' | grep -qi 'Atkinson'",
+            label: "Atkinson Hyperlegible Next",
+        },
+        {
             command: "fc-match 'Comic Code Ligatures' | grep -qi 'Comic Code'",
             label: "Comic Code",
+        },
+        {
+            command: "fc-match 'Symbols Nerd Font' | grep -qi 'Symbols Nerd Font'",
+            label: "Nerd Font Symbols",
         },
         {
             command: "test -s /home/hursh/.config/dconf/user",

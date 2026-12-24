@@ -26,6 +26,7 @@
   };
 
   fonts.packages = [
+    pkgs.atkinson-hyperlegible-next
     pkgs.ubuntu-sans
     (pkgs.callPackage ../packages/comic-code.nix { })
     (pkgs.callPackage ../packages/nerd-font-symbols.nix { })

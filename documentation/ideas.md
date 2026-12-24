@@ -1,6 +1,7 @@
 # Ideas
 
-- Add a font from the Comic Code author. Learn how to use each font variant.
+- Add a font from the Comic Code author.
+- Learn how to use each font variant.
 - Replace Zed with Neovim.
 - Configure Neovim exactly as preferred.
 - Customize NixOS deeply.

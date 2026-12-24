@@ -1,17 +1,17 @@
 # provision
 
-NixOS machine provisioning for desktop and server profiles.
+NixOS machine configuration for desktop and server profiles.
 
 ## Install
 
 1. Install NixOS from the ISO.
 2. Clone this repository.
-3. Replace `hosts/<profile>/hardware-configuration.nix` with `nixos-generate-config` output.
+3. Copy `nixos-generate-config` output to `system/source/assets/hosts/desktop-hardware.nix` or `system/source/assets/hosts/server-hardware.nix`.
 4. Rebuild with the profile:
 
 ```bash
-sudo nixos-rebuild switch --flake .#desktop
-sudo nixos-rebuild switch --flake .#server
+sudo nixos-rebuild switch --flake ./system#desktop
+sudo nixos-rebuild switch --flake ./system#server
 ```
 
 Use one profile per machine.
@@ -27,8 +27,8 @@ Sign in to 1Password manually first.
 Then run the setup script:
 
 ```bash
-bun provisioning/source/scripts/setup-authentication.ts desktop
-bun provisioning/source/scripts/setup-authentication.ts server
+bun system/source/assets/scripts/setup-authentication.ts desktop
+bun system/source/assets/scripts/setup-authentication.ts server
 ```
 
 The default GitHub reference is `op://Personal/GitHub/token`.
@@ -42,10 +42,10 @@ Pull changes and rebuild:
 
 ```bash
 git pull
-sudo nixos-rebuild switch --flake .#desktop
+sudo nixos-rebuild switch --flake ./system#desktop
 ```
 
-Use `.#server` on servers.
+Use `./system#server` on servers.
 
 List generations with `nixos-rebuild list-generations`.
 Roll back with `sudo nixos-rebuild switch --rollback`.

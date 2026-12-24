@@ -19,22 +19,22 @@ const SERVER_INSTRUCTIONS = [
 ];
 
 const DESKTOP_CHECKLIST = [
-    "Authentication works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
+    "Authentication works: `cd ~/provision && bun system/source/assets/scripts/setup-authentication.ts desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
     "Docker works: `docker info` succeeds.",
-    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake .#desktop` succeeds.",
+    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake ./system#desktop` succeeds.",
     "Reboot works: `sudo reboot`; login and desktop return.",
     "GNOME settings persist: dark theme, accent, dock, and caps swap.",
     "Wallpaper appears in light and dark modes.",
-    "Fonts render: Comic Code and Nerd Font Symbols.",
+    "Fonts render: Comic Code, Atkinson Hyperlegible Next, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
     "Zed launches with expected settings and keymap.",
     "Brave launches with expected policies and extensions.",
 ];
 
 const SERVER_CHECKLIST = [
-    "GitHub auth works: `cd ~/provision && bun provisioning/source/scripts/setup-authentication.ts server` succeeds; `gh auth status` passes.",
+    "GitHub auth works: `cd ~/provision && bun system/source/assets/scripts/setup-authentication.ts server` succeeds; `gh auth status` passes.",
     "Docker works: `docker info` succeeds.",
-    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake .#server` succeeds.",
+    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake ./system#server` succeeds.",
     "Reboot works: `sudo reboot`; SSH returns.",
     "Shell opens with expected prompt, completion, and aliases.",
     "SSH works with the generated test key: reconnect from your host using the printed SSH command.",
@@ -48,12 +48,12 @@ const SERVER_CHECKLIST = [
  * @returns Nix expression text.
  *
  * @example
- * const expression = buildE2EVmExpression(options);
+ * const expression = buildEndToEndVirtualMachineExpression(options);
  */
-function buildE2EVmExpression(options: E2EExpressionOptions): string {
+function buildEndToEndVirtualMachineExpression(options: EndToEndVirtualMachineExpressionOptions): string {
     const repositoryRoot = resolve(options.repositoryRoot);
-    const flakeReference = quoteNixString(`path:${repositoryRoot}`);
-    const modulePath = quoteNixString(`${repositoryRoot}/nix/tests/e2e-vm.nix`);
+    const flakeReference = quoteNixString(`path:${repositoryRoot}/system`);
+    const modulePath = quoteNixString(`${repositoryRoot}/system/source/assets/tests/end-to-end-virtual-machine.nix`);
 
     return [
         "let",
@@ -322,8 +322,16 @@ function prechecksFor(profile: string): Array<Precheck> {
             label: "Brave extensions",
         },
         {
+            command: "fc-match 'Atkinson Hyperlegible Next' | grep -qi 'Atkinson'",
+            label: "Atkinson Hyperlegible Next",
+        },
+        {
             command: "fc-match 'Comic Code Ligatures' | grep -qi 'Comic Code'",
             label: "Comic Code",
+        },
+        {
+            command: "fc-match 'Symbols Nerd Font' | grep -qi 'Symbols Nerd Font'",
+            label: "Nerd Font Symbols",
         },
         {
             command: "test -s /home/hursh/.config/dconf/user",
@@ -359,7 +367,7 @@ interface ChecklistResult {
     item: string;
 }
 
-interface E2EExpressionOptions {
+interface EndToEndVirtualMachineExpressionOptions {
     /** Active profile. */
     profile: string;
     /** SSH public key for the test user. */
@@ -413,7 +421,7 @@ interface SshCommandOptions {
 type ChecklistAnswer = "fail" | "pass" | "skip";
 
 export {
-    buildE2EVmExpression,
+    buildEndToEndVirtualMachineExpression,
     buildRunnerEnvironment,
     buildSshArguments,
     checklistFor,

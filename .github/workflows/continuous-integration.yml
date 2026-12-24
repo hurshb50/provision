@@ -32,10 +32,10 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Check TypeScript formatting
         working-directory: development
-        run: bun fmt --check source ../provisioning
+        run: bun fmt --check source ../system
       - name: Lint TypeScript
         working-directory: development
-        run: bun lint source ../provisioning
+        run: bun lint source ../system
       - name: Check types
         working-directory: development
         run: bun check
@@ -44,8 +44,8 @@ jobs:
         run: bun test source/tests/unit
       - name: Check flake
         run: |
-          nix flake check --no-build
-          nix eval .#nixosConfigurations.desktop.config.system.build.toplevel.drvPath
-          nix eval .#nixosConfigurations.server.config.system.build.toplevel.drvPath
-      - name: Run server VM test
-        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.server-vm
+          nix flake check --no-build ./system
+          nix eval ./system#nixosConfigurations.desktop.config.system.build.toplevel.drvPath
+          nix eval ./system#nixosConfigurations.server.config.system.build.toplevel.drvPath
+      - name: Run server virtual machine test
+        run: nix build --no-link --print-build-logs ./system#checks.x86_64-linux.server-virtual-machine

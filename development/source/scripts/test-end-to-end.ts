@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { requireCommands, runCommand } from "../modules/command.ts";
 import {
-    buildE2EVmExpression,
+    buildEndToEndVirtualMachineExpression,
     buildRunnerEnvironment,
     buildSshArguments,
     type ChecklistAnswer,
@@ -248,7 +248,7 @@ function buildSetupReport(options: SetupReportOptions): Report {
 async function buildVirtualMachine(options: BuildVmOptions): Promise<string> {
     writeProgress(`Building \`${options.profile}\` VM...`);
 
-    const expression = buildE2EVmExpression({
+    const expression = buildEndToEndVirtualMachineExpression({
         profile: options.profile,
         publicKey: options.publicKey,
         repositoryRoot: REPOSITORY_ROOT,
@@ -825,7 +825,7 @@ async function runEndToEnd(): Promise<void> {
     await ensureCleanRepository();
     const nixPortable = await usesNixPortable();
     const baseDirectory = tmpdir();
-    const directoryPrefix = join(baseDirectory, "provision-e2e-");
+    const directoryPrefix = join(baseDirectory, "provision-end-to-end-");
     const directory = await mkdtemp(directoryPrefix);
     temporaryDirectory = directory;
     const key = await generateTestKey({ directory });

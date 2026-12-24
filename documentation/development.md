@@ -1,6 +1,6 @@
 # Development
 
-Provisioning lives in `nixos/`, `home/`, and `provisioning/`.
+Machine configuration lives in `system/`.
 Development tooling lives in `development/`.
 System configuration uses flakes and NixOS modules.
 User configuration uses Home Manager.
@@ -12,7 +12,7 @@ On non-NixOS hosts, `install-dependencies` installs nix-portable.
 nix-portable supports `x86_64-linux` only.
 End-to-end tests work with Nix or nix-portable.
 Desktop end-to-end tests need a graphical session.
-VM tests need hardware virtualization support.
+Virtual machine tests need hardware virtualization support.
 Development tasks use Bun through `mise`.
 Install dependencies once:
 
@@ -40,14 +40,14 @@ Task summary:
 - `lint-fix`: fix TypeScript lint issues
 - `type-check`: check TypeScript types
 - `test-unit`: run unit tests
-- `test-integration`: run flake evaluation and VM tests
-- `test-end-to-end`: run a manual end-to-end VM check
+- `test-integration`: run flake evaluation and virtual machine tests
+- `test-end-to-end`: run a manual end-to-end virtual machine check
 
 ## Test levels
 
 Unit tests run in Bun with no Nix evaluation.
-Integration tests evaluate the flake and build NixOS VM tests.
-End-to-end tests boot a disposable VM for manual checks.
+Integration tests evaluate the flake and build NixOS virtual machine tests.
+End-to-end tests boot a disposable virtual machine for manual checks.
 
 ## Unit tests
 
@@ -69,7 +69,7 @@ mise -C development run test-unit
 ## Integration tests
 
 Integration tests live in `development/source/scripts/test-integration.ts`.
-They run `nix flake check --no-build` and selected VM tests.
+They run `nix flake check --no-build ./system` and selected virtual machine tests.
 
 ```bash
 mise -C development run test-integration -- server
@@ -77,11 +77,11 @@ mise -C development run test-integration -- desktop
 mise -C development run test-integration -- all
 ```
 
-The server VM test lives in `nix/tests/server-vm.nix`.
-The desktop VM test lives in `nix/tests/desktop-vm.nix`.
+The server virtual machine test lives in `system/source/assets/tests/server-virtual-machine.nix`.
+The desktop virtual machine test lives in `system/source/assets/tests/desktop-virtual-machine.nix`.
 Both boot NixOS and check system state.
 
-The server VM test checks:
+The server virtual machine test checks:
 
 - the system boots
 - hostname is `server`
@@ -93,7 +93,7 @@ The server VM test checks:
 - Home Manager dotfiles exist
 - desktop packages are absent
 
-The desktop VM test checks:
+The desktop virtual machine test checks:
 
 - the system boots
 - hostname is `desktop`
@@ -104,18 +104,18 @@ The desktop VM test checks:
 - desktop shells export `SSH_AUTH_SOCK`
 - dconf settings and GNOME extensions exist
 
-Keep desktop VM builds selective and manual in CI.
+Keep desktop virtual machine builds selective and manual in CI.
 
 ## End-to-end test
 
 End-to-end tests live in `development/source/scripts/test-end-to-end.ts`.
-They boot a disposable VM from the current working tree.
+They boot a disposable virtual machine from the current working tree.
 Requirements:
 
 - a clean git working tree
 - Nix with flakes
 - virtualization support
-- a graphical session for desktop VMs
+- a graphical session for desktop virtual machines
 
 Run one profile:
 
@@ -124,15 +124,15 @@ mise -C development run test-end-to-end -- server
 mise -C development run test-end-to-end -- desktop
 ```
 
-The script builds a VM with a temporary SSH key.
-It enables passwordless sudo inside that VM.
+The script builds a virtual machine with a temporary SSH key.
+It enables passwordless sudo inside that virtual machine.
 It copies the repository to `~/provision`.
 It runs automated prechecks over SSH.
 It then prompts a manual checklist.
 
-The VM is deleted after the run.
+The virtual machine is deleted after the run.
 1Password sign-in stays manual.
-Sign in inside the VM before the authentication checks.
+Sign in inside the virtual machine before the authentication checks.
 Desktop checks need you to view the QEMU window.
 
 ## Direct Nix commands
@@ -140,15 +140,15 @@ Desktop checks need you to view the QEMU window.
 From the repository root:
 
 ```bash
-nix flake check
-nix build .#checks.x86_64-linux.server-vm
-nix build .#checks.x86_64-linux.desktop-vm
-nixos-rebuild build-vm --flake .#desktop
+nix flake check ./system
+nix build ./system#checks.x86_64-linux.server-virtual-machine
+nix build ./system#checks.x86_64-linux.desktop-virtual-machine
+nixos-rebuild build-vm --flake ./system#desktop
 ```
 
-`nix flake check` evaluates both profiles.
-It runs the server VM test and other flake checks.
-Keep desktop VM builds selective and manual.
+`nix flake check ./system` evaluates both profiles.
+It runs the server virtual machine test and other flake checks.
+Keep desktop virtual machine builds selective and manual.
 
 ## Desktop validation
 
@@ -158,14 +158,14 @@ Use the desktop end-to-end test for manual validation.
 mise -C development run test-end-to-end -- desktop
 ```
 
-Or build the desktop VM directly:
+Or build the desktop virtual machine directly:
 
 ```bash
-nixos-rebuild build-vm --flake .#desktop
+nixos-rebuild build-vm --flake ./system#desktop
 ./result/bin/run-*-vm
 ```
 
-Set a temporary `hursh` password from the VM console for testing.
+Set a temporary `hursh` password from the virtual machine console for testing.
 
 Manual desktop checks:
 
@@ -178,15 +178,15 @@ Manual desktop checks:
 - SSH agent socket exists at `~/.1password/agent.sock`.
 - Dotfiles and skills exist.
 
-The VM has no 1Password session until you sign in manually.
-Desktop VM checks stay selective and manual.
+The virtual machine has no 1Password session until you sign in manually.
+Desktop virtual machine checks stay selective and manual.
 
 ## Continuous integration
 
 Runs on pull requests and pushes to `main`.
 It installs Nix and Bun.
 It checks formatting, lint, types, and unit tests.
-It evaluates both profiles and runs the server VM test.
+It evaluates both profiles and runs the server virtual machine test.
 Desktop and end-to-end checks remain manual.
 
 See `AGENTS.md` for change rules.

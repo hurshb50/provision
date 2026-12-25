@@ -1,12 +1,7 @@
 # Ideas
 
-- Add a font from the Comic Code author.
-- Learn how to use each font variant.
-- Replace Zed with Neovim.
-- Configure Neovim exactly as preferred.
-- Customize NixOS deeply.
-- Tweak capabilities and desktop settings.
-- Explore tiling window management.
-- Use an agent interview to gather preferences.
-- Reorganize this repository.
+Use agent interviews to gather preferences for:
+
+- Replace Zed with Neovim and configure it exactly as preferred.
+- Customize NixOS deeply, including capabilities, desktop settings, and tiling.
 - Explore minimalist browsers with sync.

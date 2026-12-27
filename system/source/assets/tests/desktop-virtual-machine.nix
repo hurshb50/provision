@@ -36,6 +36,7 @@ pkgs.testers.runNixOSTest {
     for command in [
         "1password",
         "bun",
+        "ghostty",
         "git",
         "gnome-shell",
         "hydrapaper",
@@ -44,6 +45,8 @@ pkgs.testers.runNixOSTest {
         "zeditor",
     ]:
         machine.succeed(f"command -v {command}")
+
+    machine.fail("test -e /run/current-system/sw/share/applications/org.gnome.Console.desktop")
 
     for path in [
         "/etc/vivaldi/policies/managed/extensions.json",

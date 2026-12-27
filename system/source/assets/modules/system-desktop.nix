@@ -19,6 +19,7 @@
     gnome-characters
     gnome-clocks
     gnome-connections
+    gnome-console
     gnome-contacts
     gnome-extensions-app
     gnome-font-viewer
@@ -40,7 +41,16 @@
     yelp
   ];
 
+  xdg.terminal-exec = {
+    enable = true;
+    settings = {
+      GNOME = [ "com.mitchellh.ghostty.desktop" ];
+      default = [ "com.mitchellh.ghostty.desktop" ];
+    };
+  };
+
   environment.systemPackages = with pkgs; [
+    ghostty
     gnomeExtensions.dash-to-dock
     # DING is named desktop-icons-ng-ding in nixpkgs.
     gnomeExtensions.desktop-icons-ng-ding

@@ -56,7 +56,7 @@ in
   # - org.gnome.mutter experimental-features (removed in Mutter 51)
   dconf.settings = {
     "org/gnome/desktop/interface" = {
-      accent-color = "green";
+      accent-color = "red";
       clock-format = "24h";
       clock-show-date = false;
       clock-show-seconds = false;

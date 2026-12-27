@@ -1,0 +1,16 @@
+{
+    "AutofillAddressEnabled": false,
+    "AutofillCreditCardEnabled": false,
+    "BackgroundModeEnabled": false,
+    "BrowserColorScheme": "dark",
+    "MetricsReportingEnabled": false,
+    "NewTabPageLocation": "about:blank",
+    "PasswordManagerEnabled": false,
+    "RestoreOnStartup": 5,
+    "VivaldiCalendarClientEnabled": false,
+    "VivaldiDefaultBookmarksEnabled": false,
+    "VivaldiDirectMatchEnabled": false,
+    "VivaldiFeedReaderEnabled": false,
+    "VivaldiMailClientEnabled": false,
+    "VivaldiVPNEnabled": false
+}

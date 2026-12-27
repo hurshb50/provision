@@ -56,7 +56,7 @@ They cover:
 
 - shared Bun helpers
 - the authentication script
-- Brave preferences
+- Vivaldi preferences
 - repository layout and migration rules
 - end-to-end helper functions
 
@@ -97,8 +97,8 @@ The desktop virtual machine test checks:
 
 - the system boots
 - hostname is `desktop`
-- GNOME, Brave, Zed, and 1Password are installed
-- Brave policies and preferences exist
+- GNOME, Vivaldi, Zed, and 1Password are installed
+- Vivaldi policies and preferences exist
 - fonts resolve
 - Home Manager dotfiles exist
 - desktop shells export `SSH_AUTH_SOCK`
@@ -172,7 +172,7 @@ Manual desktop checks:
 - GNOME session works.
 - Wallpaper and theme appear.
 - Fonts render.
-- Brave policies are present under `/etc/brave/policies/managed`.
+- Vivaldi policies are present under `/etc/vivaldi/policies/managed`.
 - Zed launches.
 - 1Password GUI and CLI work after sign-in.
 - SSH agent socket exists at `~/.1password/agent.sock`.

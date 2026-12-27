@@ -47,7 +47,7 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"test -e /home/hursh/{path}")
 
     machine.fail("command -v gnome-shell")
-    machine.fail("command -v brave")
+    machine.fail("command -v vivaldi")
     machine.fail("command -v zeditor")
     machine.fail("command -v 1password")
   '';

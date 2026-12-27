@@ -4,18 +4,17 @@ import { lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { isRecord, mergeBravePreferences } from "../modules/brave-settings.ts";
+import { isRecord, mergeVivaldiPreferences } from "../modules/vivaldi-settings.ts";
 
-const BRAVE_RELATIVE_DIRECTORY = ".config/BraveSoftware/Brave-Browser";
 const DEFAULT_PROFILE = "Default";
 const HOME_DIRECTORY = homedir();
-const BRAVE_DIRECTORY = join(HOME_DIRECTORY, BRAVE_RELATIVE_DIRECTORY);
 const JSON_INDENTATION = 2;
 const PREFERENCES_NAME = "Preferences";
 const PREFERENCES_PERMISSIONS = 0o600;
+const VIVALDI_DIRECTORY = join(HOME_DIRECTORY, ".config/vivaldi");
 
 /**
- * Runs the Brave preferences update.
+ * Runs the Vivaldi preferences update.
  *
  * @example
  * await main();
@@ -47,7 +46,7 @@ function parseJson(text: string): unknown {
 }
 
 /**
- * Parses existing Brave preferences.
+ * Parses existing Vivaldi preferences.
  *
  * @param text - JSON text.
  *
@@ -89,7 +88,7 @@ async function pathExists(path: string): Promise<boolean> {
 }
 
 /**
- * Finds Brave profile preferences files.
+ * Finds Vivaldi profile preferences files.
  *
  * @returns Preferences file paths.
  *
@@ -97,19 +96,19 @@ async function pathExists(path: string): Promise<boolean> {
  * const paths = await preferencePaths();
  */
 async function preferencePaths(): Promise<Array<string>> {
-    const directoryExists = await pathExists(BRAVE_DIRECTORY);
+    const directoryExists = await pathExists(VIVALDI_DIRECTORY);
     const directoryMissing = !directoryExists;
-    const defaultPath = join(BRAVE_DIRECTORY, DEFAULT_PROFILE, PREFERENCES_NAME);
+    const defaultPath = join(VIVALDI_DIRECTORY, DEFAULT_PROFILE, PREFERENCES_NAME);
 
     if (directoryMissing) {
         return [defaultPath];
     }
 
-    const entries = await readdir(BRAVE_DIRECTORY, { withFileTypes: true });
+    const entries = await readdir(VIVALDI_DIRECTORY, { withFileTypes: true });
     const directories = entries.filter((entry) => entry.isDirectory());
 
     const checks = directories.map(async (entry) => {
-        const profilePath = join(BRAVE_DIRECTORY, entry.name);
+        const profilePath = join(VIVALDI_DIRECTORY, entry.name);
 
         return profilePreferencePath(profilePath);
     });
@@ -126,9 +125,9 @@ async function preferencePaths(): Promise<Array<string>> {
 }
 
 /**
- * Finds the preferences path for one Brave profile.
+ * Finds the preferences path for one Vivaldi profile.
  *
- * @param profilePath - Brave profile directory.
+ * @param profilePath - Vivaldi profile directory.
  *
  * @returns Preferences path, or null when missing.
  *
@@ -143,7 +142,7 @@ async function profilePreferencePath(profilePath: string): Promise<null | string
 }
 
 /**
- * Reads existing Brave preferences.
+ * Reads existing Vivaldi preferences.
  *
  * @param path - Preferences file path.
  *
@@ -166,7 +165,7 @@ async function readPreferences(path: string): Promise<null | Record<string, unkn
 }
 
 /**
- * Updates one Brave preferences file.
+ * Updates one Vivaldi preferences file.
  *
  * @param path - Preferences file path.
  *
@@ -175,7 +174,7 @@ async function readPreferences(path: string): Promise<null | Record<string, unkn
  */
 async function updatePreferencesFile(path: string): Promise<void> {
     const current = await readPreferences(path);
-    const result = mergeBravePreferences(current);
+    const result = mergeVivaldiPreferences(current);
     const unchanged = !result.changed;
 
     if (unchanged) {

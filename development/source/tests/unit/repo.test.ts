@@ -12,6 +12,7 @@ const RESTORE_ON_STARTUP = 5;
 const VAULT_EXTENSION_ID = "aeblfdkhhhdcdjpifhhbdiojplfjncoa";
 
 const COMMON_SYSTEM_EXPECTATIONS = [
+    '"vivaldi"',
     "programs._1password.enable = true",
     "users.users.hursh",
     "virtualisation.docker.enable = true",
@@ -41,12 +42,18 @@ const LEGACY_PATHS = [
     "bootstrap.sh",
     "development/Dockerfile",
     "development/source/tests/unit/bootstrap.test.ts",
+    "development/source/tests/unit/brave-settings.test.ts",
     "development/source/tests/unit/cleanup.test.ts",
     "development/source/tests/unit/doctor.test.ts",
     "development/source/tests/unit/mise.test.ts",
     "development/source/tests/unit/profiles.test.ts",
     "development/source/tests/unit/scripts.test.ts",
     "mise",
+    "system/source/assets/modules/brave-settings.ts",
+    "system/source/assets/packages/brave-settings.nix",
+    "system/source/assets/policies/common/brave-policies.json",
+    "system/source/assets/policies/desktop/brave-extensions.json",
+    "system/source/assets/scripts/brave-settings.ts",
     "system/source/assets/scripts/cleanup.ts",
     "system/source/assets/scripts/doctor.ts",
     "system/source/assets/scripts/gnome-settings.ts",
@@ -61,19 +68,19 @@ const REQUIRED_LAYOUT = [
     "system/source/assets/hosts/desktop.nix",
     "system/source/assets/hosts/server-hardware.nix",
     "system/source/assets/hosts/server.nix",
-    "system/source/assets/packages/brave-settings.nix",
     "system/source/assets/packages/comic-code.nix",
     "system/source/assets/packages/nerd-font-symbols.nix",
-    "system/source/assets/policies/common/brave-policies.json",
-    "system/source/assets/policies/desktop/brave-extensions.json",
-    "system/source/assets/modules/brave-settings.ts",
+    "system/source/assets/packages/vivaldi-settings.nix",
+    "system/source/assets/policies/common/vivaldi-policies.json",
+    "system/source/assets/policies/desktop/vivaldi-extensions.json",
     "system/source/assets/modules/home-common.nix",
     "system/source/assets/modules/home-desktop.nix",
     "system/source/assets/modules/system-common.nix",
     "system/source/assets/modules/system-desktop.nix",
     "system/source/assets/modules/system-server.nix",
-    "system/source/assets/scripts/brave-settings.ts",
+    "system/source/assets/modules/vivaldi-settings.ts",
     "system/source/assets/scripts/setup-authentication.ts",
+    "system/source/assets/scripts/vivaldi-settings.ts",
     "system/source/assets/tests/checks.nix",
     "system/source/assets/tests/desktop-virtual-machine.nix",
     "system/source/assets/tests/end-to-end-virtual-machine.nix",
@@ -417,16 +424,18 @@ describe("repository migration", () => {
         expect(contents).toContain("helper = !gh auth git-credential");
     });
 
-    it("defines shared Brave policies", async () => {
-        const path = repositoryPath("system/source/assets/policies/common/brave-policies.json");
+    it("defines shared Vivaldi policies", async () => {
+        const path = repositoryPath("system/source/assets/policies/common/vivaldi-policies.json");
         const text = await readFile(path, "utf8");
         const policies = parseJsonRecord(text);
+        expect(policies.PasswordManagerEnabled).toBe(false);
         expect(policies.RestoreOnStartup).toBe(RESTORE_ON_STARTUP);
-        expect(policies.BraveRewardsDisabled).toBe(true);
+        expect(policies.VivaldiDefaultBookmarksEnabled).toBe(false);
+        expect(policies.VivaldiVPNEnabled).toBe(false);
     });
 
     it("forces the desktop browser extensions", async () => {
-        const path = repositoryPath("system/source/assets/policies/desktop/brave-extensions.json");
+        const path = repositoryPath("system/source/assets/policies/desktop/vivaldi-extensions.json");
         const text = await readFile(path, "utf8");
         const extensions = parseJsonRecord(text);
         const entries = stringsFrom(extensions.ExtensionInstallForcelist);

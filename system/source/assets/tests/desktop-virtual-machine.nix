@@ -34,29 +34,31 @@ pkgs.testers.runNixOSTest {
 
     for command in [
         "1password",
-        "brave",
         "bun",
         "git",
         "gnome-shell",
         "hydrapaper",
         "op",
+        "vivaldi",
         "zeditor",
     ]:
         machine.succeed(f"command -v {command}")
 
     for path in [
-        "/etc/brave/policies/managed/mise.json",
-        "/etc/brave/policies/managed/mise-extensions.json",
+        "/etc/vivaldi/policies/managed/extensions.json",
+        "/etc/vivaldi/policies/managed/policies.json",
     ]:
         machine.succeed(f"test -s {path}")
 
-    machine.succeed("grep -q RestoreOnStartup /etc/brave/policies/managed/mise.json")
-    machine.succeed("grep -q ExtensionInstallForcelist /etc/brave/policies/managed/mise-extensions.json")
+    machine.succeed("grep -q RestoreOnStartup /etc/vivaldi/policies/managed/policies.json")
+    machine.succeed("grep -q VivaldiVPNEnabled /etc/vivaldi/policies/managed/policies.json")
+    machine.succeed("grep -q ExtensionInstallForcelist /etc/vivaldi/policies/managed/extensions.json")
+    machine.succeed("grep -q vivaldi-bin /etc/1password/custom_allowed_browsers")
     machine.succeed(
-        "grep -q '\"vertical_tabs_enabled\": true' /home/hursh/.config/BraveSoftware/Brave-Browser/Default/Preferences"
+        "grep -q '\"show_full_url\": true' /home/hursh/.config/vivaldi/Default/Preferences"
     )
     machine.succeed(
-        "grep -q '\"pinned_to_tabstrip\": false' /home/hursh/.config/BraveSoftware/Brave-Browser/Default/Preferences"
+        "grep -q '\"colorBg\": \"#282828\"' /home/hursh/.config/vivaldi/Default/Preferences"
     )
 
     for query in [

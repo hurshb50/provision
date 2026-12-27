@@ -52,7 +52,7 @@ describe("end-to-end helpers", () => {
         const gnomeIndex = items.findIndex((item) => item.includes("GNOME settings"));
         const wallpaperIndex = items.findIndex((item) => item.includes("Wallpaper"));
         const zedIndex = items.findIndex((item) => item.includes("Zed"));
-        const braveIndex = items.findIndex((item) => item.includes("Brave"));
+        const vivaldiIndex = items.findIndex((item) => item.includes("Vivaldi"));
         const fontsIndex = items.findIndex((item) => item.includes("Fonts"));
         expect(combined).toContain("setup-authentication.ts desktop");
         expect(combined).toContain("gh auth status");
@@ -70,7 +70,7 @@ describe("end-to-end helpers", () => {
         expect(gnomeIndex).toBeLessThan(wallpaperIndex);
         expect(wallpaperIndex).toBeLessThan(fontsIndex);
         expect(fontsIndex).toBeLessThan(zedIndex);
-        expect(zedIndex).toBeLessThan(braveIndex);
+        expect(zedIndex).toBeLessThan(vivaldiIndex);
     });
 
     it("builds server checklist items", () => {
@@ -273,11 +273,13 @@ describe("end-to-end helpers", () => {
         expect(serverLabels).toContain("Git");
         expect(serverLabels).toContain("Bun");
         expect(serverLabels).toContain("1Password CLI");
-        expect(serverLabels).not.toContain("Brave");
-        expect(desktopLabels).toContain("Brave");
+        expect(serverLabels).not.toContain("Vivaldi");
+        expect(desktopLabels).toContain("Vivaldi");
         expect(desktopLabels).toContain("GNOME");
         expect(desktopLabels).toContain("Zed");
-        expect(desktopLabels).toContain("Brave policy");
+        expect(desktopLabels).toContain("Vivaldi policy");
+        expect(desktopLabels).toContain("Vivaldi extensions");
+        expect(desktopLabels).toContain("1Password Vivaldi");
         expect(desktopLabels).toContain("Dconf database");
         expect(hostnameCheck?.expected).toBe("server");
         expect(desktopHostname?.expected).toBe("desktop");

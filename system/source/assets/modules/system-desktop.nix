@@ -11,18 +11,18 @@
   '';
 
   environment.systemPackages = with pkgs; [
-    brave
     gnomeExtensions.dash-to-dock
     # DING is named desktop-icons-ng-ding in nixpkgs.
     gnomeExtensions.desktop-icons-ng-ding
     hydrapaper
+    vivaldi
     yaru-theme
     zed-editor
   ];
 
   environment.etc = {
-    "brave/policies/managed/mise.json".source = ../policies/common/brave-policies.json;
-    "brave/policies/managed/mise-extensions.json".source = ../policies/desktop/brave-extensions.json;
+    "vivaldi/policies/managed/extensions.json".source = ../policies/desktop/vivaldi-extensions.json;
+    "vivaldi/policies/managed/policies.json".source = ../policies/common/vivaldi-policies.json;
   };
 
   fonts.packages = [
@@ -33,6 +33,7 @@
   ];
 
   programs._1password-gui = {
+    customAllowedBrowsers = [ "vivaldi-bin" ];
     enable = true;
     polkitPolicyOwners = [ "hursh" ];
   };

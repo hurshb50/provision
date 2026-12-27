@@ -7,6 +7,7 @@
   nixpkgs.config.allowUnfreePackages = [
     "1password"
     "1password-cli"
+    "vivaldi"
   ];
 
   # Password stays unset in git; use `passwd` on the machine.

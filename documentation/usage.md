@@ -53,7 +53,7 @@ sudo passwd hursh
 The desktop profile provides:
 
 - GNOME and GDM
-- Brave with vertical tabs and managed policies
+- Vivaldi with vertical tabs, auto-hide UI, and managed policies
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
 - Wallpapers and desktop dconf settings
@@ -201,7 +201,7 @@ Desktop checks:
 
 ```bash
 ssh-add -l
-ls /etc/brave/policies/managed
+ls /etc/vivaldi/policies/managed
 ```
 
 Manual desktop validation:
@@ -209,7 +209,8 @@ Manual desktop validation:
 - GNOME session starts.
 - Wallpaper and theme apply.
 - Fonts render.
-- Brave policies exist.
+- Vivaldi policies and preferences exist.
+- Vivaldi opens with vertical tabs and the custom theme.
 - Zed launches.
 - 1Password GUI and CLI work.
 - SSH agent socket exists.

@@ -1,19 +1,19 @@
 { config, lib, pkgs, ... }:
 let
-  braveSettings = pkgs.callPackage ../packages/brave-settings.nix { };
+  vivaldiSettings = pkgs.callPackage ../packages/vivaldi-settings.nix { };
   wallpaper = "file://${config.home.homeDirectory}/.local/share/backgrounds/horizontal-wallpaper.jpeg";
 in
 {
   imports = [ ./home-common.nix ];
 
   home.activation = {
-    bravePreferences = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run ${pkgs.bun}/bin/bun ${braveSettings}/lib/scripts/brave-settings.ts
-    '';
-
     sshDirectory = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       run mkdir -p "$HOME/.ssh"
       run chmod 700 "$HOME/.ssh"
+    '';
+
+    vivaldiPreferences = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run ${pkgs.bun}/bin/bun ${vivaldiSettings}/lib/scripts/vivaldi-settings.ts
     '';
   };
 

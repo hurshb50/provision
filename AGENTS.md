@@ -65,7 +65,7 @@ documentation/                       Guides
 - Target configurations must not reference `development/`.
 - Flake files: `system/flake.nix` and `system/flake.lock`.
 - Run development commands with `mise -C development`.
-- Permit unfree packages for 1Password only.
+- Permit unfree packages for 1Password and Vivaldi only.
 - Keep weekly Nix garbage collection with 30-day retention.
 
 ## Validation

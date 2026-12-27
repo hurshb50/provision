@@ -28,7 +28,7 @@ const DESKTOP_CHECKLIST = [
     "Fonts render: Comic Code, Nunito, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
     "Zed launches with expected settings and keymap.",
-    "Brave launches with expected policies and extensions.",
+    "Vivaldi launches with expected policies, extensions, and settings.",
 ];
 
 const SERVER_CHECKLIST = [
@@ -302,8 +302,8 @@ function prechecksFor(profile: string): Array<Precheck> {
 
     const desktopChecks: Array<Precheck> = [
         {
-            command: "command -v brave",
-            label: "Brave",
+            command: "command -v vivaldi",
+            label: "Vivaldi",
         },
         {
             command: "command -v gnome-shell",
@@ -314,12 +314,16 @@ function prechecksFor(profile: string): Array<Precheck> {
             label: "Zed",
         },
         {
-            command: "test -s /etc/brave/policies/managed/mise.json",
-            label: "Brave policy",
+            command: "test -s /etc/vivaldi/policies/managed/policies.json",
+            label: "Vivaldi policy",
         },
         {
-            command: "test -s /etc/brave/policies/managed/mise-extensions.json",
-            label: "Brave extensions",
+            command: "test -s /etc/vivaldi/policies/managed/extensions.json",
+            label: "Vivaldi extensions",
+        },
+        {
+            command: "grep -q vivaldi-bin /etc/1password/custom_allowed_browsers",
+            label: "1Password Vivaldi",
         },
         {
             command: "fc-match 'Comic Code Ligatures' | grep -qi 'Comic Code'",

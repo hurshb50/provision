@@ -10,6 +10,36 @@
     enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com']
   '';
 
+  environment.gnome.excludePackages = with pkgs; [
+    baobab
+    decibels
+    epiphany
+    gnome-calculator
+    gnome-calendar
+    gnome-characters
+    gnome-clocks
+    gnome-connections
+    gnome-contacts
+    gnome-extensions-app
+    gnome-font-viewer
+    gnome-logs
+    gnome-maps
+    gnome-music
+    gnome-system-monitor
+    gnome-tecla
+    gnome-text-editor
+    gnome-tour
+    gnome-user-docs
+    gnome-weather
+    loupe
+    papers
+    seahorse
+    showtime
+    simple-scan
+    snapshot
+    yelp
+  ];
+
   environment.systemPackages = with pkgs; [
     gnomeExtensions.dash-to-dock
     # DING is named desktop-icons-ng-ding in nixpkgs.

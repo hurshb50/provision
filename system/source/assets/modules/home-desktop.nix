@@ -33,6 +33,14 @@ in
     "zed/AGENTS.md".source = ../dotfiles/desktop/.config/zed/AGENTS.md;
   };
 
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "application/pdf" = "vivaldi-stable.desktop";
+      "image/*" = "vivaldi-stable.desktop";
+    };
+  };
+
   # Ported from the previous Ubuntu GNOME settings script.
   #
   # Yaru-sage-dark is built by nixpkgs yaru-theme (sage is a default accent
@@ -55,6 +63,7 @@ in
       clock-show-weekday = false;
       color-scheme = "prefer-dark";
       cursor-theme = "Yaru";
+      enable-hot-corners = false;
       font-name = "Ubuntu Sans 11";
       gtk-theme = "Yaru-sage-dark";
       icon-theme = "Yaru-sage-dark";
@@ -79,6 +88,7 @@ in
 
     "org/gnome/shell" = {
       favorite-apps = [ ];
+      last-selected-power-profile = "performance";
     };
 
     "org/gnome/shell/extensions/dash-to-dock" = {
@@ -133,6 +143,7 @@ in
       action-right-click-titlebar = "menu";
       button-layout = ":minimize,maximize,close";
       focus-mode = "click";
+      num-workspaces = 1;
     };
 
     "org/gnome/mutter" = {
@@ -140,11 +151,26 @@ in
     };
 
     "org/gnome/desktop/session" = {
-      idle-delay = lib.hm.gvariant.mkUint32 300;
+      idle-delay = lib.hm.gvariant.mkUint32 0;
     };
 
     "org/gnome/desktop/screensaver" = {
       lock-delay = lib.hm.gvariant.mkUint32 0;
+      picture-options = "zoom";
+      picture-uri = wallpaper;
+    };
+
+    "org/gnome/settings-daemon/plugins/color" = {
+      night-light-enabled = true;
+      night-light-schedule-automatic = false;
+    };
+
+    "org/gnome/settings-daemon/plugins/power" = {
+      idle-dim = true;
+      power-saver-profile-on-low-battery = false;
+      sleep-inactive-ac-timeout = 3600;
+      sleep-inactive-ac-type = "nothing";
+      sleep-inactive-battery-type = "nothing";
     };
 
     "org/gnome/desktop/calendar" = {
@@ -161,6 +187,7 @@ in
     };
 
     "org/gnome/shell/extensions/ding" = {
+      icon-size = "small";
       show-home = false;
       show-trash = false;
       start-corner = "bottom-right";

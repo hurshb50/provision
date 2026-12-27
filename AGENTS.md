@@ -39,6 +39,7 @@ documentation/                       Guides
 - Never combine profiles.
 - Use username `hursh`.
 - Use hostnames `desktop` and `server`.
+- Repository path: `~/workspaces/provision`.
 - Use flakes and NixOS modules.
 - Use Home Manager as a NixOS module.
 - Shared dotfiles: `system/source/assets/dotfiles/common`.

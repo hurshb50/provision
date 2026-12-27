@@ -4,9 +4,9 @@ import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { writeStderr, writeStdout } from "../../../system/source/assets/modules/log.ts";
 import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { pathExists } from "../modules/files.ts";
-import { writeStderr, writeStdout } from "../modules/log.ts";
 
 const BINARY_NAME = "nix-portable";
 const EXECUTABLE_MODE = 0o755;

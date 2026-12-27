@@ -24,7 +24,7 @@ const TEST_DISK_IMAGE = join(TEST_ROOT, "desktop.qcow2");
 const TEST_SHARED_DIRECTORY = join(TEST_ROOT, "shared");
 const TEST_RUN_DIRECTORY = join(TEST_ROOT, "run");
 const TEST_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITest test@example";
-const TEST_REPOSITORY = "/home/hursh/provision";
+const TEST_REPOSITORY = "/home/hursh/workspaces/provision";
 
 describe("end-to-end helpers", () => {
     it("recognizes desktop profiles", () => {
@@ -54,10 +54,10 @@ describe("end-to-end helpers", () => {
         const zedIndex = items.findIndex((item) => item.includes("Zed"));
         const vivaldiIndex = items.findIndex((item) => item.includes("Vivaldi"));
         const fontsIndex = items.findIndex((item) => item.includes("Fonts"));
-        expect(combined).toContain("setup-authentication.ts desktop");
+        expect(combined).toContain("setup-authentication desktop");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("ssh-add -l");
-        expect(combined).toContain("nixos-rebuild build --flake ./system#desktop");
+        expect(combined).toContain("cd ~/workspaces/provision && nixos-rebuild build --flake ./system#desktop");
         expect(combined).toContain("Comic Code");
         expect(combined).toContain("Nunito");
         expect(combined).toContain("Nerd Font Symbols");
@@ -81,9 +81,9 @@ describe("end-to-end helpers", () => {
         const rerunIndex = items.findIndex((item) => item.includes("Rebuild works"));
         const rebootIndex = items.findIndex((item) => item.includes("Reboot works"));
         const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
-        expect(combined).toContain("setup-authentication.ts server");
+        expect(combined).toContain("setup-authentication server");
         expect(combined).toContain("gh auth status");
-        expect(combined).toContain("nixos-rebuild build --flake ./system#server");
+        expect(combined).toContain("cd ~/workspaces/provision && nixos-rebuild build --flake ./system#server");
         expect(combined).toContain("SSH works");
         expect(combined).not.toContain("Comic Code");
         expect(items[0]).toContain("GitHub auth works");
@@ -118,11 +118,11 @@ describe("end-to-end helpers", () => {
         expect(desktopText).toContain(sshCommand);
         expect(desktopText).toContain("CLI integration");
         expect(desktopText).toContain("SSH agent");
-        expect(desktopText).toContain("~/provision");
+        expect(desktopText).toContain("~/workspaces/provision");
         expect(server[0]).toContain(sshCommand);
         expect(serverText).toContain("op account add --signin");
         expect(serverText).toContain("op vault list");
-        expect(serverText).toContain("~/provision");
+        expect(serverText).toContain("~/workspaces/provision");
     });
 
     it("builds a Nix virtual machine expression", () => {

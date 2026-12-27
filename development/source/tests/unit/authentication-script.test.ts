@@ -399,7 +399,7 @@ describe("setup-authentication.ts", () => {
             });
 
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain("Usage: bun system/source/assets/scripts/setup-authentication.ts");
+            expect(result.stdout).toContain("Usage: setup-authentication <desktop|server> [op-reference]");
             expect(result.stderr).toBe("");
         } finally {
             await removeEnvironment(environment);
@@ -412,8 +412,10 @@ describe("setup-authentication.ts", () => {
         try {
             const result = await runAuthScript({ environment });
             expect(result.exitCode).toBe(1);
-            expect(result.stderr).toContain("Error: Missing profile.");
-            expect(result.stderr).toContain("Usage: bun system/source/assets/scripts/setup-authentication.ts");
+            expect(result.stderr).toContain("Error ----");
+            expect(result.stderr).toContain("Missing profile.");
+            expect(result.stderr).toContain("Choose `desktop` or `server`.");
+            expect(result.stderr).toContain("`setup-authentication --help`");
         } finally {
             await removeEnvironment(environment);
         }
@@ -429,8 +431,9 @@ describe("setup-authentication.ts", () => {
             });
 
             expect(result.exitCode).toBe(1);
-            expect(result.stderr).toContain("Error: Unknown profile: windows");
-            expect(result.stderr).toContain("Expected one of: desktop, server.");
+            expect(result.stderr).toContain("Error ----");
+            expect(result.stderr).toContain("Unknown profile: `windows`");
+            expect(result.stderr).toContain("Choose `desktop` or `server`.");
         } finally {
             await removeEnvironment(environment);
         }
@@ -446,8 +449,9 @@ describe("setup-authentication.ts", () => {
             });
 
             expect(result.exitCode).toBe(1);
-            expect(result.stderr).toContain("Error: Unexpected arguments:");
-            expect(result.stderr).toContain("extra");
+            expect(result.stderr).toContain("Error ----");
+            expect(result.stderr).toContain("Unexpected arguments: `extra`");
+            expect(result.stderr).toContain("Provide one profile and one optional reference.");
         } finally {
             await removeEnvironment(environment);
         }
@@ -465,7 +469,9 @@ describe("setup-authentication.ts", () => {
 
             const calls = await readStubCalls(environment);
             expect(result.exitCode).toBe(1);
-            expect(result.stderr).toContain("Error: Missing required commands: op gh ssh-add");
+            expect(result.stderr).toContain("Error ----");
+            expect(result.stderr).toContain("Missing required commands: `op`, `gh`, `ssh-add`");
+            expect(result.stderr).toContain("Install the missing tools and ensure they are on your `PATH`.");
             expect(calls).toHaveLength(0);
         } finally {
             await removeEnvironment(environment);
@@ -496,13 +502,14 @@ describe("setup-authentication.ts", () => {
 
             const opLines = formatCalls(opCalls);
             expect(result.exitCode).toBe(1);
-            expect(result.stdout).toContain("1Password: not signed in");
+            expect(result.stderr).toBe("");
+            expect(result.stdout).toContain("Authentication setup");
+            expect(result.stdout).toContain("Session ----");
+            expect(result.stdout).toContain("Not signed in");
             expect(result.stdout).toContain("Add a 1Password account and sign in:");
-
-            expect(result.stdout).toContain(
-                "Then rerun: bun system/source/assets/scripts/setup-authentication.ts server",
-            );
-
+            expect(result.stdout).toContain("eval $(op account add --signin)");
+            expect(result.stdout).toContain("op vault list");
+            expect(result.stdout).toContain("`setup-authentication server`");
             expect(ghCalls).toHaveLength(0);
             expect(opLines).toEqual(["op vault list"]);
         } finally {
@@ -533,7 +540,8 @@ describe("setup-authentication.ts", () => {
 
             const opLines = formatCalls(opCalls);
             expect(result.exitCode).toBe(1);
-            expect(result.stderr).toContain("GitHub token reference must start with op://.");
+            expect(result.stderr).toContain("Error ----");
+            expect(result.stderr).toContain("GitHub token reference must start with `op://`.");
             expect(ghCalls).toHaveLength(0);
             expect(opLines).toEqual(["op vault list"]);
         } finally {
@@ -560,7 +568,8 @@ describe("setup-authentication.ts", () => {
 
             const opLines = formatCalls(opCalls);
             expect(result.exitCode).toBe(1);
-            expect(result.stderr).toContain("GitHub token reference must start with op://.");
+            expect(result.stderr).toContain("Error ----");
+            expect(result.stderr).toContain("GitHub token reference must start with `op://`.");
             expect(opLines).toEqual(["op vault list"]);
         } finally {
             await removeEnvironment(environment);
@@ -586,7 +595,7 @@ describe("setup-authentication.ts", () => {
 
             expect(result.exitCode).toBe(1);
             expect(result.stderr).toContain("Could not read secret from 1Password.");
-            expect(result.stderr).toContain(`Reference: ${DEFAULT_REFERENCE}`);
+            expect(result.stderr).toContain(`Reference: \`${DEFAULT_REFERENCE}\``);
             expect(ghCalls).toHaveLength(0);
         } finally {
             await removeEnvironment(environment);
@@ -612,6 +621,7 @@ describe("setup-authentication.ts", () => {
 
             expect(result.exitCode).toBe(1);
             expect(result.stderr).toContain("1Password returned an empty secret.");
+            expect(result.stderr).toContain(`Reference: \`${DEFAULT_REFERENCE}\``);
             expect(ghCalls).toHaveLength(0);
         } finally {
             await removeEnvironment(environment);
@@ -672,8 +682,13 @@ describe("setup-authentication.ts", () => {
             const submittedToken = stdin.trim();
             expect(result.exitCode).toBe(0);
             expect(result.stderr).toBe("");
-            expect(result.stdout).toContain("1Password: signed in");
-            expect(result.stdout).toContain("GitHub: signed in");
+            expect(result.stdout).toContain("Authentication setup");
+            expect(result.stdout).toContain("Session ----");
+            expect(result.stdout).toContain("Signed in");
+            expect(result.stdout).toContain("GitHub ----");
+            expect(result.stdout).toContain("Account");
+            expect(result.stdout).not.toContain("SSH key");
+            expect(result.stdout).not.toContain("Next steps");
             expect(result.stdout).not.toContain(TEST_TOKEN);
             expect(result.stderr).not.toContain(TEST_TOKEN);
             expect(ghLines).toEqual(["gh auth login --with-token", "gh auth status"]);
@@ -742,10 +757,14 @@ describe("setup-authentication.ts", () => {
             const recordedSocket = environmentValue.trim();
             expect(result.exitCode).toBe(0);
             expect(result.stderr).toBe("");
-            expect(result.stdout).toContain(`SSH key: created ${KEY_TITLE} in Personal`);
+            expect(result.stdout).toContain("SSH key ----");
+            expect(result.stdout).toContain(`Created \`${KEY_TITLE}\` in \`Personal\``);
             expect(result.stdout).toContain("Add the public key to target hosts.");
-            expect(result.stdout).toContain("SSH agent: running");
-            expect(result.stdout).toContain("SSH keys: 1 loaded");
+            expect(result.stdout).toContain("SSH agent ----");
+            expect(result.stdout).toContain("Agent");
+            expect(result.stdout).toContain("Running");
+            expect(result.stdout).toContain("One key loaded");
+            expect(result.stdout).not.toContain("Next steps");
             expect(result.stdout).not.toContain(TEST_TOKEN);
 
             expect(opLines).toEqual([
@@ -803,7 +822,7 @@ describe("setup-authentication.ts", () => {
             });
 
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain(`SSH key: using ${KEY_TITLE} in Personal`);
+            expect(result.stdout).toContain(`Using \`${KEY_TITLE}\` in \`Personal\``);
 
             expect(opLines).toEqual([
                 "op vault list",
@@ -843,8 +862,11 @@ describe("setup-authentication.ts", () => {
             const environmentValue = await readFile(environment.envLog, "utf8");
             const recordedSocket = environmentValue.trim();
             expect(result.exitCode).toBe(0);
-            expect(result.stderr).toContain(`Warning: No keys loaded; ensure ${KEY_TITLE} is in the Personal vault.`);
-            expect(result.stdout).toContain("SSH agent: running");
+            expect(result.stderr).toBe("");
+            expect(result.stdout).toContain("No keys loaded");
+            expect(result.stdout).toContain(`Ensure \`${KEY_TITLE}\` is in the \`Personal\` vault.`);
+            expect(result.stdout).toContain("Next steps ----");
+            expect(result.stdout).toContain("`setup-authentication desktop`");
             expect(sshLines).toEqual(["ssh-add -l"]);
             expect(recordedSocket).toBe(socketPath);
         } finally {
@@ -937,7 +959,7 @@ describe("setup-authentication.ts", () => {
             });
 
             expect(result.exitCode).toBe(0);
-            expect(result.stdout).toContain(`SSH key: created ${KEY_TITLE} in Work`);
+            expect(result.stdout).toContain(`Created \`${KEY_TITLE}\` in \`Work\``);
 
             expect(opLines).toEqual([
                 "op vault list",

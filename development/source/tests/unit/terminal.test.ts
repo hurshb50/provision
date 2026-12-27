@@ -10,7 +10,7 @@ import {
     type LegendEntry,
     type Row,
     type Section,
-} from "../../modules/terminal.ts";
+} from "../../../../system/source/assets/modules/terminal.ts";
 
 const PLAIN = {
     ansi: false,

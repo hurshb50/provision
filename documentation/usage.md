@@ -24,8 +24,8 @@ On an installed system, use `/etc/nixos/hardware-configuration.nix`.
 Clone the repository and replace the template:
 
 ```bash
-git clone https://github.com/hurshb50/provision.git
-cd provision
+git clone https://github.com/hurshb50/provision.git ~/workspaces/provision
+cd ~/workspaces/provision
 cp /etc/nixos/hardware-configuration.nix \
   system/source/assets/hosts/desktop-hardware.nix
 ```
@@ -75,11 +75,12 @@ No desktop packages are installed.
 ## Authentication
 
 Sign in to 1Password manually first.
-Then run the setup script from the repository root:
+Home Manager installs `setup-authentication` on `PATH`.
+Then run the setup command:
 
 ```bash
-bun system/source/assets/scripts/setup-authentication.ts desktop
-bun system/source/assets/scripts/setup-authentication.ts server
+setup-authentication desktop
+setup-authentication server
 ```
 
 The default GitHub token reference is `op://Personal/GitHub/token`.
@@ -117,7 +118,7 @@ Later sign-ins:
 eval $(op signin)
 ```
 
-Run the authentication script in the same shell.
+Run `setup-authentication` in the same shell.
 For non-interactive use, set `OP_SERVICE_ACCOUNT_TOKEN`.
 
 ## SSH
@@ -138,6 +139,7 @@ Add the public key to target hosts manually.
 Pull the repository and rebuild:
 
 ```bash
+cd ~/workspaces/provision
 git pull
 sudo nixos-rebuild switch --flake ./system#desktop
 ```
@@ -145,6 +147,7 @@ sudo nixos-rebuild switch --flake ./system#desktop
 For servers:
 
 ```bash
+cd ~/workspaces/provision
 git pull
 sudo nixos-rebuild switch --flake ./system#server
 ```
@@ -152,6 +155,7 @@ sudo nixos-rebuild switch --flake ./system#server
 Update pinned flake inputs when needed:
 
 ```bash
+cd ~/workspaces/provision
 nix flake update --flake ./system
 sudo nixos-rebuild switch --flake ./system#desktop
 ```

@@ -3,20 +3,36 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 
+import {
+    type ErrorReport,
+    type ListItem,
+    type Report,
+    type Row,
+    type Section,
+    writeErrorReport,
+    writeReport,
+    writeUsage,
+} from "../modules/terminal.ts";
+
 const ARGUMENT_OFFSET = 2;
+const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const DEFAULT_VAULT = "Personal";
 const DESKTOP_PROFILE = "desktop";
 const EXIT_FAILURE = 1;
 const HELP_FLAGS = new Set(["--help", "-h"]);
+
+const HELP_STEP: ListItem = {
+    command: "setup-authentication --help",
+    kind: "command",
+};
+
 const KEY_TITLE = "provision-personal";
 const ONE_KEY_COUNT = 1;
 const SERVER_PROFILE = "server";
-const PROFILE_NAMES = [DESKTOP_PROFILE, SERVER_PROFILE];
-const PROFILE_SET = new Set(PROFILE_NAMES);
-const PROFILE_LIST = PROFILE_NAMES.join(", ");
+const PROFILE_SET = new Set([DESKTOP_PROFILE, SERVER_PROFILE]);
 const REQUIRED_COMMANDS = ["op", "gh", "ssh-add"];
-const SCRIPT_COMMAND = "bun system/source/assets/scripts/setup-authentication.ts";
+const SCRIPT_COMMAND = "setup-authentication";
 const SOCKET_RELATIVE_PATH = ".1password/agent.sock";
 const SSH_ADD_NO_IDENTITIES_STATUS = 1;
 const SSH_ADD_OK_STATUS = 0;
@@ -38,26 +54,202 @@ Options:
   -h, --help  Show this help.`;
 
 /**
- * Checks the 1Password SSH agent.
+ * Builds the authenticated report.
  *
- * @param options - Vault settings.
+ * @param options - Active profile and token reference.
+ *
+ * @returns Authentication report.
  *
  * @example
- * await checkAgent({ vault: DEFAULT_VAULT });
+ * const report = await buildAuthenticatedReport({ profile: "desktop", reference });
  */
-async function checkAgent(options: VaultOptions): Promise<void> {
+async function buildAuthenticatedReport(options: AuthenticatedReportOptions): Promise<Report> {
+    const desktop = options.profile === DESKTOP_PROFILE;
+
+    const profileSections =
+        desktop ? await buildDesktopSections(options.reference) : await buildServerSections(options.reference);
+
+    const sections = [buildSessionSection(), ...profileSections];
+    const warningRows = warningRowsFrom(sections);
+    const hasWarnings = warningRows.length > 0;
+    const hasNoWarnings = !hasWarnings;
+
+    if (hasNoWarnings) {
+        return {
+            sections,
+            title: "Authentication setup",
+        };
+    }
+
+    const nextSteps = buildWarningNextSteps({
+        profile: options.profile,
+        rows: warningRows,
+    });
+
+    return {
+        nextSteps,
+        sections,
+        title: "Authentication setup",
+    };
+}
+
+/**
+ * Builds desktop profile sections.
+ *
+ * @param reference - GitHub token reference.
+ *
+ * @returns Desktop sections.
+ *
+ * @example
+ * const sections = await buildDesktopSections("op://Personal/GitHub/token");
+ */
+async function buildDesktopSections(reference: string): Promise<Array<Section>> {
+    const githubRows = await signIn(reference);
+    const keyRow = await ensureSshKey();
+    const agentRows = await checkAgent();
+
+    return [
+        {
+            rows: [keyRow],
+            title: "SSH key",
+        },
+        {
+            rows: githubRows,
+            title: "GitHub",
+        },
+        {
+            rows: agentRows,
+            title: "SSH agent",
+        },
+    ];
+}
+
+/**
+ * Builds server profile sections.
+ *
+ * @param reference - GitHub token reference.
+ *
+ * @returns Server sections.
+ *
+ * @example
+ * const sections = await buildServerSections("op://Personal/GitHub/token");
+ */
+async function buildServerSections(reference: string): Promise<Array<Section>> {
+    const githubRows = await signIn(reference);
+
+    return [
+        {
+            rows: githubRows,
+            title: "GitHub",
+        },
+    ];
+}
+
+/**
+ * Builds the session section for a signed-in user.
+ *
+ * @returns Session section.
+ *
+ * @example
+ * const section = buildSessionSection();
+ */
+function buildSessionSection(): Section {
+    return {
+        rows: [
+            {
+                label: "1Password",
+                status: "pass",
+                value: "Signed in",
+            },
+        ],
+        title: "Session",
+    };
+}
+
+/**
+ * Builds the signed-out report.
+ *
+ * @param options - Active profile.
+ *
+ * @returns Authentication setup report.
+ *
+ * @example
+ * const report = buildSignedOutReport({ profile: "desktop" });
+ */
+function buildSignedOutReport(options: ProfileOptions): Report {
+    const desktop = options.profile === DESKTOP_PROFILE;
+    const nextSteps = desktop ? desktopSignInSteps(options.profile) : serverSignInSteps(options.profile);
+
+    return {
+        nextSteps,
+        sections: [
+            {
+                rows: [
+                    {
+                        label: "1Password",
+                        status: "fail",
+                        value: "Not signed in",
+                    },
+                ],
+                title: "Session",
+            },
+        ],
+        title: "Authentication setup",
+    };
+}
+
+/**
+ * Builds recovery steps for authentication warnings.
+ *
+ * @param options - Active profile and warning rows.
+ *
+ * @returns Ordered next steps.
+ *
+ * @example
+ * const steps = buildWarningNextSteps({ profile: "desktop", rows });
+ */
+function buildWarningNextSteps(options: WarningNextStepsOptions): Array<ListItem> {
+    const actions = options.rows.flatMap((row) => warningStep(row));
+
+    return [
+        ...actions,
+        {
+            command: `${SCRIPT_COMMAND} ${options.profile}`,
+            kind: "command",
+        },
+    ];
+}
+
+/**
+ * Checks the 1Password SSH agent and its keys.
+ *
+ * @returns Agent rows.
+ *
+ * @example
+ * const rows = await checkAgent();
+ */
+async function checkAgent(): Promise<Array<Row>> {
     const homeDirectory = process.env.HOME ?? "";
     const socketPath = join(homeDirectory, SOCKET_RELATIVE_PATH);
     const socketAvailable = await isSocket(socketPath);
     const socketMissing = !socketAvailable;
 
     if (socketMissing) {
-        writeError(`Warning: 1Password SSH agent socket not available: ${socketPath}`);
-        writeError("Enable the SSH agent in 1Password settings.");
-        return;
+        return [
+            {
+                details: ["Enable the SSH agent in 1Password settings.", `Socket: \`${socketPath}\``],
+                label: "Agent",
+                status: "warn",
+                value: "Not available",
+            },
+        ];
     }
 
-    writeOutput("SSH agent: running");
+    const agentRow: Row = {
+        label: "Agent",
+        status: "pass",
+        value: "Running",
+    };
 
     const environment = {
         ...process.env,
@@ -70,31 +262,55 @@ async function checkAgent(options: VaultOptions): Promise<void> {
     });
 
     const success = result.exitCode === SSH_ADD_OK_STATUS;
+    const noIdentities = result.exitCode === SSH_ADD_NO_IDENTITIES_STATUS;
+    const vault = resolveVault();
+    const keyAction = `Ensure \`${KEY_TITLE}\` is in the \`${vault}\` vault.`;
+
+    const noKeysRow: Row = {
+        details: [keyAction],
+        label: "Keys",
+        status: "warn",
+        value: "No keys loaded",
+    };
 
     if (success) {
         const output = `${result.stdout}${result.stderr}`;
+        const count = countNonEmptyLines(output);
+        const noKeys = count === 0;
 
-        handleAgentSuccess({
-            output,
-            vault: options.vault,
-        });
+        const keysRow: Row =
+            noKeys ? noKeysRow : (
+                {
+                    label: "Keys",
+                    status: "pass",
+                    value: keyCountValue(count),
+                }
+            );
 
-        return;
+        return [agentRow, keysRow];
     }
 
-    const noIdentities = result.exitCode === SSH_ADD_NO_IDENTITIES_STATUS;
-
     if (noIdentities) {
-        warnNoKeys(options.vault);
-        return;
+        return [agentRow, noKeysRow];
     }
 
     const output = `${result.stdout}${result.stderr}`;
-    handleAgentFailure({ output });
+    const detail = removeBlankLines(output);
+    const hasDetail = detail !== "";
+    const failureDetail = hasDetail ? detail : "Run `ssh-add -l` to inspect the SSH agent.";
+
+    return [
+        agentRow,
+        {
+            details: [failureDetail],
+            label: "Keys",
+            status: "warn",
+            value: "Check failed",
+        },
+    ];
 }
 
 /**
- * Verifies GitHub authentication.
  * Counts non-empty lines in output.
  *
  * @param text - Output text.
@@ -112,6 +328,41 @@ function countNonEmptyLines(text: string): number {
 }
 
 /**
+ * Builds desktop sign-in steps.
+ *
+ * @param profile - Active profile.
+ *
+ * @returns Ordered next steps.
+ *
+ * @example
+ * const steps = desktopSignInSteps("desktop");
+ */
+function desktopSignInSteps(profile: string): Array<ListItem> {
+    return [
+        {
+            kind: "text",
+            text: "Open 1Password and sign in.",
+        },
+        {
+            kind: "text",
+            text: "Enable system authentication in Settings -> Security.",
+        },
+        {
+            kind: "text",
+            text: "In Settings -> Developer, enable CLI integration and SSH agent.",
+        },
+        {
+            kind: "text",
+            text: "Confirm `op vault list` shows your vaults.",
+        },
+        {
+            command: `${SCRIPT_COMMAND} ${profile}`,
+            kind: "command",
+        },
+    ];
+}
+
+/**
  * Verifies 1Password is signed in.
  *
  * @param options - Active profile.
@@ -125,31 +376,35 @@ async function ensureSignedIn(options: ProfileOptions): Promise<void> {
     const signedOut = !signedIn;
 
     if (signedOut) {
-        printSignedOut({ profile: options.profile });
+        const report = buildSignedOutReport({ profile: options.profile });
+        writeReport(report);
         process.exit(EXIT_FAILURE);
     }
-
-    writeOutput("1Password: signed in");
 }
 
 /**
  * Ensures a 1Password SSH key exists.
  *
- * @param options - Vault settings.
+ * @returns SSH key status row.
  *
  * @example
- * await ensureSshKey({ vault: DEFAULT_VAULT });
+ * const row = await ensureSshKey();
  */
-async function ensureSshKey(options: VaultOptions): Promise<void> {
+async function ensureSshKey(): Promise<Row> {
+    const vault = resolveVault();
+
     const getResult = await runCommand({
-        commandArguments: ["op", "item", "get", KEY_TITLE, "--vault", options.vault],
+        commandArguments: ["op", "item", "get", KEY_TITLE, "--vault", vault],
     });
 
     const exists = getResult.exitCode === 0;
 
     if (exists) {
-        writeOutput(`SSH key: using ${KEY_TITLE} in ${options.vault}`);
-        return;
+        return {
+            label: "Key",
+            status: "pass",
+            value: `Using \`${KEY_TITLE}\` in \`${vault}\``,
+        };
     }
 
     const createResult = await runCommand({
@@ -162,7 +417,7 @@ async function ensureSshKey(options: VaultOptions): Promise<void> {
             "--title",
             KEY_TITLE,
             "--vault",
-            options.vault,
+            vault,
             "--ssh-generate-key",
             "ed25519",
         ],
@@ -171,80 +426,31 @@ async function ensureSshKey(options: VaultOptions): Promise<void> {
     const createFailed = createResult.exitCode !== 0;
 
     if (createFailed) {
-        fail("Could not create SSH key item in 1Password.");
+        fail({
+            detail: "Inspect 1Password and rerun.",
+            message: "Could not create SSH key item in 1Password.",
+        });
     }
 
-    writeOutput(`SSH key: created ${KEY_TITLE} in ${options.vault}`);
-    writeOutput("Add the public key to target hosts.");
+    return {
+        details: ["Add the public key to target hosts."],
+        label: "Key",
+        status: "pass",
+        value: `Created \`${KEY_TITLE}\` in \`${vault}\``,
+    };
 }
 
 /**
- * Exits with an error message.
+ * Writes an error report and exits.
  *
- * @param message - Error message.
+ * @param options - Error report content.
  *
  * @example
- * fail("Unknown profile.");
+ * fail({ message: "Unknown profile." });
  */
-function fail(message: string): never {
-    writeError(`Error: ${message}`);
+function fail(options: ErrorReport): never {
+    writeErrorReport(options);
     process.exit(EXIT_FAILURE);
-}
-
-/**
- * Exits with an error message and usage text.
- *
- * @param message - Error message.
- *
- * @example
- * failWithUsage("Missing profile.");
- */
-function failWithUsage(message: string): never {
-    writeError(`Error: ${message}`);
-    writeError(USAGE);
-    process.exit(EXIT_FAILURE);
-}
-
-/**
- * Reports a failed SSH agent check.
- *
- * @param options - Agent output.
- *
- * @example
- * handleAgentFailure({ output: "error" });
- */
-function handleAgentFailure(options: AgentFailureOptions): void {
-    const detail = removeBlankLines(options.output);
-    const hasDetail = detail !== "";
-
-    if (hasDetail) {
-        writeError(`Warning: SSH key check failed: ${detail}`);
-        return;
-    }
-
-    writeError("Warning: SSH key check failed; run ssh-add -l to inspect.");
-}
-
-/**
- * Reports a successful SSH agent key count.
- *
- * @param options - Agent output and vault.
- *
- * @example
- * handleAgentSuccess({ output: ONE_KEY_OUTPUT, vault: DEFAULT_VAULT });
- */
-function handleAgentSuccess(options: AgentSuccessOptions): void {
-    const count = countNonEmptyLines(options.output);
-    const noKeys = count === 0;
-
-    if (noKeys) {
-        warnNoKeys(options.vault);
-        return;
-    }
-
-    const singleKey = count === ONE_KEY_COUNT;
-    const label = singleKey ? "1 loaded" : `${count} loaded`;
-    writeOutput(`SSH keys: ${label}`);
 }
 
 /**
@@ -310,6 +516,30 @@ async function isSocket(path: string): Promise<boolean> {
 }
 
 /**
+ * Formats an SSH key count.
+ *
+ * @param count - Number of loaded keys.
+ *
+ * @returns Readable key count.
+ *
+ * @example
+ * const value = keyCountValue(1);
+ */
+function keyCountValue(count: number): string {
+    const none = count === 0;
+
+    if (none) {
+        return "No keys loaded";
+    }
+
+    const word = COUNT_WORDS[count] ?? String(count);
+    const single = count === ONE_KEY_COUNT;
+    const suffix = single ? " key loaded" : " keys loaded";
+
+    return `${word}${suffix}`;
+}
+
+/**
  * Runs the authentication setup.
  *
  * @example
@@ -320,13 +550,11 @@ async function main(): Promise<void> {
     const helpRequested = commandArguments.some((argument) => isHelpFlag(argument));
 
     if (helpRequested) {
-        writeOutput(USAGE);
+        writeUsage(USAGE);
         return;
     }
 
     const parsed = parseProfileArguments({ arguments: commandArguments });
-    const desktop = parsed.profile === DESKTOP_PROFILE;
-    const vault = process.env.SSH_KEY_VAULT ?? DEFAULT_VAULT;
     requireCommands();
     await ensureSignedIn({ profile: parsed.profile });
 
@@ -335,12 +563,12 @@ async function main(): Promise<void> {
         environment: process.env,
     });
 
-    await signInGithub({ reference });
+    const report = await buildAuthenticatedReport({
+        profile: parsed.profile,
+        reference,
+    });
 
-    if (desktop) {
-        await ensureSshKey({ vault });
-        await checkAgent({ vault });
-    }
+    writeReport(report);
 }
 
 /**
@@ -358,53 +586,39 @@ function parseProfileArguments(options: ArgumentsOptions): ParsedArguments {
     const missingProfile = profile === undefined;
 
     if (missingProfile) {
-        failWithUsage(`Missing profile.\nExpected one of: ${PROFILE_LIST}.`);
+        fail({
+            detail: `Choose \`${DESKTOP_PROFILE}\` or \`${SERVER_PROFILE}\`.`,
+            message: "Missing profile.",
+            nextSteps: [HELP_STEP],
+        });
     }
 
     const invalidProfile = !PROFILE_SET.has(profile);
 
     if (invalidProfile) {
-        failWithUsage(`Unknown profile: ${profile}\nExpected one of: ${PROFILE_LIST}.`);
+        fail({
+            detail: `Choose \`${DESKTOP_PROFILE}\` or \`${SERVER_PROFILE}\`.`,
+            message: `Unknown profile: \`${profile}\``,
+            nextSteps: [HELP_STEP],
+        });
     }
 
     const extraArguments = remaining.length > 0;
 
     if (extraArguments) {
         const extra = remaining.join(" ");
-        failWithUsage(`Unexpected arguments: ${extra}`);
+
+        fail({
+            detail: "Provide one profile and one optional reference.",
+            message: `Unexpected arguments: \`${extra}\``,
+            nextSteps: [HELP_STEP],
+        });
     }
 
     return {
         profile,
         reference: referenceArgument ?? "",
     };
-}
-
-/**
- * Prints sign-in instructions.
- *
- * @param options - Active profile.
- *
- * @example
- * printSignedOut({ profile: DESKTOP_PROFILE });
- */
-function printSignedOut(options: ProfileOptions): void {
-    const desktop = options.profile === DESKTOP_PROFILE;
-    writeOutput("1Password: not signed in");
-
-    if (desktop) {
-        writeOutput("Open 1Password and sign in.");
-        writeOutput("Enable system authentication in Settings -> Security.");
-        writeOutput("In Settings -> Developer, enable CLI integration and SSH agent.");
-        writeOutput("Confirm `op vault list` shows your vaults.");
-        writeOutput(`Then rerun: ${SCRIPT_COMMAND} desktop`);
-        return;
-    }
-
-    writeOutput("Add a 1Password account and sign in:");
-    writeOutput("  eval $(op account add --signin)");
-    writeOutput("  op vault list");
-    writeOutput(`Then rerun: ${SCRIPT_COMMAND} server`);
 }
 
 /**
@@ -435,10 +649,12 @@ function requireCommands(): void {
     const hasMissing = missing.length > 0;
 
     if (hasMissing) {
-        const names = missing.join(" ");
-        writeError(`Error: Missing required commands: ${names}`);
-        writeError("Install the missing tools and ensure they are on your PATH.");
-        process.exit(EXIT_FAILURE);
+        const names = missing.map((command) => `\`${command}\``).join(", ");
+
+        fail({
+            detail: "Install the missing tools and ensure they are on your `PATH`.",
+            message: `Missing required commands: ${names}`,
+        });
     }
 }
 
@@ -472,10 +688,32 @@ function resolveReference(options: ReferenceOptions): string {
     const invalidReference = !reference.startsWith("op://");
 
     if (invalidReference) {
-        fail("GitHub token reference must start with op://.");
+        fail({
+            detail: "Check the reference and rerun.",
+            message: "GitHub token reference must start with `op://`.",
+        });
     }
 
     return reference;
+}
+
+/**
+ * Resolves the 1Password vault.
+ *
+ * @returns Vault name.
+ *
+ * @example
+ * const vault = resolveVault();
+ */
+function resolveVault(): string {
+    const configured = process.env.SSH_KEY_VAULT ?? "";
+    const hasOverride = configured !== "";
+
+    if (hasOverride) {
+        return configured;
+    }
+
+    return DEFAULT_VAULT;
 }
 
 /**
@@ -514,29 +752,64 @@ async function runCommand(options: CommandOptions): Promise<CommandResult> {
 }
 
 /**
- * Signs in to GitHub using a 1Password token.
+ * Builds server sign-in steps.
  *
- * @param options - Token reference.
+ * @param profile - Active profile.
+ *
+ * @returns Ordered next steps.
  *
  * @example
- * await signInGithub({ reference: DEFAULT_REFERENCE });
+ * const steps = serverSignInSteps("server");
  */
-async function signInGithub(options: SignInOptions): Promise<void> {
+function serverSignInSteps(profile: string): Array<ListItem> {
+    return [
+        {
+            kind: "text",
+            text: "Add a 1Password account and sign in:",
+        },
+        {
+            kind: "code",
+            lines: ["eval $(op account add --signin)", "op vault list"],
+        },
+        {
+            command: `${SCRIPT_COMMAND} ${profile}`,
+            kind: "command",
+        },
+    ];
+}
+
+/**
+ * Signs in to GitHub using a 1Password token.
+ *
+ * @param reference - Token reference.
+ *
+ * @returns GitHub status rows.
+ *
+ * @example
+ * const rows = await signIn("op://Personal/GitHub/token");
+ */
+async function signIn(reference: string): Promise<Array<Row>> {
     const readResult = await runCommand({
-        commandArguments: ["op", "read", options.reference],
+        commandArguments: ["op", "read", reference],
     });
 
     const readFailed = readResult.exitCode !== 0;
 
     if (readFailed) {
-        fail(`Could not read secret from 1Password.\nReference: ${options.reference}`);
+        fail({
+            detail: `Reference: \`${reference}\``,
+            message: "Could not read secret from 1Password.",
+        });
     }
 
     const token = readResult.stdout.trim();
     const tokenEmpty = token === "";
 
     if (tokenEmpty) {
-        fail(`1Password returned an empty secret.\nReference: ${options.reference}`);
+        fail({
+            detail: `Reference: \`${reference}\``,
+            message: "1Password returned an empty secret.",
+        });
     }
 
     const loginResult = await runCommand({
@@ -545,90 +818,95 @@ async function signInGithub(options: SignInOptions): Promise<void> {
     });
 
     const loginFailed = loginResult.exitCode !== 0;
-    const loginOutput = `${loginResult.stdout}${loginResult.stderr}`;
-    const redactedOutput = loginOutput.replaceAll(token, "[redacted]");
-    const loginDetail = redactedOutput.trim();
-    const hasLoginDetail = loginDetail !== "";
 
     if (loginFailed) {
-        const message = hasLoginDetail ? `GitHub sign-in failed.\n${loginDetail}` : "GitHub sign-in failed.";
-        fail(message);
+        const output = `${loginResult.stdout}${loginResult.stderr}`;
+        const redactedOutput = output.replaceAll(token, "[redacted]");
+        const loginDetail = redactedOutput.trim();
+        const hasLoginDetail = loginDetail !== "";
+
+        fail({
+            detail: hasLoginDetail ? loginDetail : "Run `gh auth login --with-token` to inspect.",
+            message: "GitHub sign-in failed.",
+        });
     }
 
-    await verifyGithubStatus();
-    writeOutput("GitHub: signed in");
-}
+    const statusResult = await runCommand({ commandArguments: ["gh", "auth", "status"] });
+    const statusFailed = statusResult.exitCode !== 0;
 
-/**
- * Verifies GitHub authentication.
- *
- * @example
- * await verifyGithubStatus();
- */
-async function verifyGithubStatus(): Promise<void> {
-    const result = await runCommand({ commandArguments: ["gh", "auth", "status"] });
-    const failed = result.exitCode !== 0;
-    const combined = `${result.stdout}${result.stderr}`;
-    const output = combined.trim();
-    const hasOutput = output !== "";
+    if (statusFailed) {
+        const combined = `${statusResult.stdout}${statusResult.stderr}`;
+        const output = combined.trim();
+        const hasOutput = output !== "";
 
-    if (failed) {
-        const detail = hasOutput ? output : "Run gh auth status to inspect.";
-        fail(`GitHub authentication verification failed.\n${detail}`);
+        fail({
+            detail: hasOutput ? output : "Run `gh auth status` to inspect.",
+            message: "GitHub authentication verification failed.",
+        });
     }
+
+    return [
+        {
+            label: "Account",
+            status: "pass",
+            value: "Signed in",
+        },
+    ];
 }
 
 /**
- * Warns when no SSH keys are loaded.
+ * Lists warning rows across sections.
  *
- * @param vault - Vault name.
+ * @param sections - Report sections.
+ *
+ * @returns Warning rows.
  *
  * @example
- * warnNoKeys(DEFAULT_VAULT);
+ * const rows = warningRowsFrom(sections);
  */
-function warnNoKeys(vault: string): void {
-    writeError(`Warning: No keys loaded; ensure ${KEY_TITLE} is in the ${vault} vault.`);
+function warningRowsFrom(sections: Array<Section>): Array<Row> {
+    const rows = sections.flatMap((section) => section.rows ?? []);
+
+    return rows.filter((row) => row.status === "warn");
 }
 
 /**
- * Writes a line to standard error.
+ * Creates a warning step from row details.
  *
- * @param message - Text to write.
+ * @param row - Warning row.
  *
- * @example
- * writeError("failed");
- */
-function writeError(message: string): void {
-    process.stderr.write(`${message}\n`);
-}
-
-/**
- * Writes a line to standard output.
- *
- * @param message - Text to write.
+ * @returns List items.
  *
  * @example
- * writeOutput("done");
+ * const steps = warningStep(row);
  */
-function writeOutput(message: string): void {
-    process.stdout.write(`${message}\n`);
-}
+function warningStep(row: Row): Array<ListItem> {
+    const details = row.details ?? [];
+    const first = details[0];
+    const missing = first === undefined;
 
-interface AgentFailureOptions {
-    /** Agent output text. */
-    output: string;
-}
+    if (missing) {
+        return [];
+    }
 
-interface AgentSuccessOptions {
-    /** Agent output text. */
-    output: string;
-    /** SSH key vault. */
-    vault: string;
+    return [
+        {
+            kind: "text",
+            text: first,
+        },
+    ];
 }
 
 interface ArgumentsOptions {
     /** Command-line arguments. */
     arguments: Array<string>;
+}
+
+interface AuthenticatedReportOptions {
+    /** Active profile. */
+    profile: string;
+    /** GitHub token reference. */
+    reference: string;
 }
 
 interface CommandOptions {
@@ -668,14 +946,11 @@ interface ReferenceOptions {
     environment: Record<string, string | undefined>;
 }
 
-interface SignInOptions {
-    /** Resolved reference. */
-    reference: string;
-}
-
-interface VaultOptions {
-    /** SSH key vault. */
-    vault: string;
+interface WarningNextStepsOptions {
+    /** Active profile. */
+    profile: string;
+    /** Warning rows. */
+    rows: Array<Row>;
 }
 
 const isMain = Bun.main === import.meta.path;

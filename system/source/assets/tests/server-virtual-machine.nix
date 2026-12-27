@@ -2,7 +2,7 @@
 let
   pkgs = nixpkgs.legacyPackages.x86_64-linux;
 
-  scriptDirectory = ../scripts;
+  assetsDirectory = ../.;
 in
 pkgs.testers.runNixOSTest {
   name = "server-virtual-machine";
@@ -34,8 +34,10 @@ pkgs.testers.runNixOSTest {
     machine.succeed("git --version")
     machine.succeed("op --version")
     machine.succeed("bun --version")
-    machine.succeed("test -x ${scriptDirectory}/setup-authentication.ts")
-    machine.succeed("bun ${scriptDirectory}/setup-authentication.ts --help")
+    machine.succeed("test -x ${assetsDirectory}/scripts/setup-authentication.ts")
+    machine.succeed("bun ${assetsDirectory}/scripts/setup-authentication.ts --help")
+    machine.succeed("su - hursh -c 'command -v setup-authentication'")
+    machine.succeed("su - hursh -c 'setup-authentication --help'")
 
     for path in [
         ".bashrc",

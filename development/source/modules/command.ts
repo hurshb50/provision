@@ -1,4 +1,4 @@
-import { writeErrorReport } from "./terminal.ts";
+import { writeErrorReport } from "../../../system/source/assets/modules/terminal.ts";
 
 const EXIT_FAILURE = 1;
 const TEXT_ENCODER = new TextEncoder();

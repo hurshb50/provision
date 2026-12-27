@@ -3,6 +3,7 @@
   home.stateVersion = "26.11";
 
   home.packages = with pkgs; [
+    (callPackage ../packages/setup-authentication.nix { })
     gh
     fzf
     zoxide

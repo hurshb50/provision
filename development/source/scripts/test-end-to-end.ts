@@ -7,26 +7,6 @@ import { join } from "node:path";
 import { createInterface, type Interface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
-import { requireCommands, runCommand } from "../modules/command.ts";
-import {
-    buildEndToEndVirtualMachineExpression,
-    buildRunnerEnvironment,
-    buildSshArguments,
-    type ChecklistAnswer,
-    checklistFor,
-    type ChecklistResult,
-    DEFAULT_USERNAME,
-    formatSshCommand,
-    instructionsFor,
-    isDesktopProfile,
-    parseChecklistAnswer,
-    type Precheck,
-    prechecksFor,
-    PROFILES,
-    SSH_PORT,
-} from "../modules/end-to-end.ts";
-import { pathExists } from "../modules/files.ts";
 import {
     type Capabilities,
     detectCapabilities,
@@ -46,7 +26,28 @@ import {
     writeSuccess,
     writeUsage,
     writeWarning,
-} from "../modules/terminal.ts";
+} from "../../../system/source/assets/modules/terminal.ts";
+import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
+import { requireCommands, runCommand } from "../modules/command.ts";
+import {
+    buildEndToEndVirtualMachineExpression,
+    buildRunnerEnvironment,
+    buildSshArguments,
+    type ChecklistAnswer,
+    checklistFor,
+    type ChecklistResult,
+    DEFAULT_USERNAME,
+    formatSshCommand,
+    instructionsFor,
+    isDesktopProfile,
+    parseChecklistAnswer,
+    type Precheck,
+    prechecksFor,
+    PROFILES,
+    SSH_PORT,
+    VIRTUAL_MACHINE_REPOSITORY,
+} from "../modules/end-to-end.ts";
+import { pathExists } from "../modules/files.ts";
 
 const EXIT_FAILURE = 1;
 const EXIT_INTERRUPT = 130;
@@ -376,7 +377,7 @@ async function copyRepository(options: SshOptions): Promise<void> {
     }
 
     const extractResult = await runSshCommand({
-        command: `mkdir -p ~/provision && tar -xzf ${remoteArchive} -C ~/provision && rm ${remoteArchive}`,
+        command: `mkdir -p ${VIRTUAL_MACHINE_REPOSITORY} && tar -xzf ${remoteArchive} -C ${VIRTUAL_MACHINE_REPOSITORY} && rm ${remoteArchive}`,
         identityPath: options.identityPath,
         port: options.port,
         username: options.username,
@@ -930,7 +931,7 @@ async function runEndToEnd(): Promise<void> {
         {
             label: "Repository",
             status: "pass",
-            value: "Copied to `~/provision`",
+            value: `Copied to \`${VIRTUAL_MACHINE_REPOSITORY}\``,
         },
         ...precheckRows,
     ];

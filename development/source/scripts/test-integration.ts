@@ -1,7 +1,5 @@
 import { fileURLToPath } from "node:url";
 
-import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
-import { runCommand } from "../modules/command.ts";
 import {
     type ErrorReport,
     type ListItem,
@@ -11,7 +9,9 @@ import {
     writeProgress,
     writeReport,
     writeUsage,
-} from "../modules/terminal.ts";
+} from "../../../system/source/assets/modules/terminal.ts";
+import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
+import { runCommand } from "../modules/command.ts";
 
 const DETAIL_LINE_LIMIT = 20;
 const EXIT_FAILURE = 1;

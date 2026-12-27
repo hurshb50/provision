@@ -31,6 +31,7 @@ pkgs.testers.runNixOSTest {
     t.assertEqual(machine.succeed("hostname").strip(), "desktop")
     machine.succeed("id hursh")
     t.assertIn("docker", machine.succeed("id -nG hursh").split())
+    machine.succeed("su - hursh -c 'command -v setup-authentication'")
 
     for command in [
         "1password",

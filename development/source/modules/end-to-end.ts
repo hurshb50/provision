@@ -3,25 +3,26 @@ import { resolve } from "node:path";
 const DEFAULT_USERNAME = "hursh";
 const PROFILES: Array<string> = ["desktop", "server"];
 const SSH_PORT = 22;
+const VIRTUAL_MACHINE_REPOSITORY = "~/workspaces/provision";
 const DESKTOP_PROFILES = new Set(["desktop"]);
 
 const DESKTOP_INSTRUCTIONS = [
     "Sign in to 1Password in the virtual machine.",
     "Enable CLI integration and the SSH agent in 1Password.",
     "Open Console in the virtual machine.",
-    "The repository is in `~/provision`.",
+    `The repository is in \`${VIRTUAL_MACHINE_REPOSITORY}\`.`,
 ];
 
 const SERVER_INSTRUCTIONS = [
     "Sign in to 1Password CLI in the virtual machine: `eval $(op account add --signin)`.",
     "Confirm CLI access with `op vault list`.",
-    "The repository is in `~/provision`.",
+    `The repository is in \`${VIRTUAL_MACHINE_REPOSITORY}\`.`,
 ];
 
 const DESKTOP_CHECKLIST = [
-    "Authentication works: `cd ~/provision && bun system/source/assets/scripts/setup-authentication.ts desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
+    "Authentication works: `setup-authentication desktop` succeeds; `gh auth status` and `ssh-add -l` pass.",
     "Docker works: `docker info` succeeds.",
-    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake ./system#desktop` succeeds.",
+    `Rebuild works: \`cd ${VIRTUAL_MACHINE_REPOSITORY} && nixos-rebuild build --flake ./system#desktop\` succeeds.`,
     "Reboot works: `sudo reboot`; login and desktop return.",
     "GNOME settings persist: dark theme, accent, dock, and caps swap.",
     "Wallpaper appears in light and dark modes.",
@@ -32,9 +33,9 @@ const DESKTOP_CHECKLIST = [
 ];
 
 const SERVER_CHECKLIST = [
-    "GitHub auth works: `cd ~/provision && bun system/source/assets/scripts/setup-authentication.ts server` succeeds; `gh auth status` passes.",
+    "GitHub auth works: `setup-authentication server` succeeds; `gh auth status` passes.",
     "Docker works: `docker info` succeeds.",
-    "Rebuild works: `cd ~/provision && nixos-rebuild build --flake ./system#server` succeeds.",
+    `Rebuild works: \`cd ${VIRTUAL_MACHINE_REPOSITORY} && nixos-rebuild build --flake ./system#server\` succeeds.`,
     "Reboot works: `sudo reboot`; SSH returns.",
     "Shell opens with expected prompt, completion, and aliases.",
     "SSH works with the generated test key: reconnect from your host using the printed SSH command.",
@@ -437,5 +438,6 @@ export {
     prechecksFor,
     PROFILES,
     SSH_PORT,
+    VIRTUAL_MACHINE_REPOSITORY,
 };
 export type { ChecklistAnswer, ChecklistResult, Precheck };

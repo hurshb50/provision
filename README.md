@@ -5,7 +5,13 @@ NixOS machine configuration for desktop and server profiles.
 ## Install
 
 1. Install NixOS from the ISO.
-2. Clone this repository.
+2. Clone to `~/workspaces/provision`:
+
+```bash
+git clone https://github.com/hurshb50/provision.git ~/workspaces/provision
+cd ~/workspaces/provision
+```
+
 3. Copy `nixos-generate-config` output to `system/source/assets/hosts/desktop-hardware.nix` or `system/source/assets/hosts/server-hardware.nix`.
 4. Rebuild with the profile:
 
@@ -24,11 +30,11 @@ sudo passwd hursh
 ## Authentication
 
 Sign in to 1Password manually first.
-Then run the setup script:
+Then run the setup command:
 
 ```bash
-bun system/source/assets/scripts/setup-authentication.ts desktop
-bun system/source/assets/scripts/setup-authentication.ts server
+setup-authentication desktop
+setup-authentication server
 ```
 
 The default GitHub reference is `op://Personal/GitHub/token`.
@@ -41,6 +47,7 @@ Desktop SSH uses the 1Password SSH agent socket at `~/.1password/agent.sock`.
 Pull changes and rebuild:
 
 ```bash
+cd ~/workspaces/provision
 git pull
 sudo nixos-rebuild switch --flake ./system#desktop
 ```

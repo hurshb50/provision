@@ -70,11 +70,14 @@ const REQUIRED_LAYOUT = [
     "system/source/assets/hosts/server.nix",
     "system/source/assets/packages/comic-code.nix",
     "system/source/assets/packages/nerd-font-symbols.nix",
+    "system/source/assets/packages/setup-authentication.nix",
     "system/source/assets/packages/vivaldi-settings.nix",
     "system/source/assets/policies/common/vivaldi-policies.json",
     "system/source/assets/policies/desktop/vivaldi-extensions.json",
     "system/source/assets/modules/home-common.nix",
     "system/source/assets/modules/home-desktop.nix",
+    "system/source/assets/modules/log.ts",
+    "system/source/assets/modules/terminal.ts",
     "system/source/assets/modules/system-common.nix",
     "system/source/assets/modules/system-desktop.nix",
     "system/source/assets/modules/system-server.nix",
@@ -403,6 +406,15 @@ describe("repository migration", () => {
         });
 
         expect(missing).toEqual([]);
+    });
+
+    it("installs the global setup-authentication command", async () => {
+        const homePath = repositoryPath("system/source/assets/modules/home-common.nix");
+        const packagePath = repositoryPath("system/source/assets/packages/setup-authentication.nix");
+        const homeContents = await readFile(homePath, "utf8");
+        const packageContents = await readFile(packagePath, "utf8");
+        expect(homeContents).toContain("setup-authentication.nix");
+        expect(packageContents).toContain("$out/bin/setup-authentication");
     });
 
     it("configures shared system settings", async () => {

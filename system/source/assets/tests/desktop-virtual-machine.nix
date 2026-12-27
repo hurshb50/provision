@@ -58,6 +58,12 @@ pkgs.testers.runNixOSTest {
         "grep -q '\"show_full_url\": true' /home/hursh/.config/vivaldi/Default/Preferences"
     )
     machine.succeed(
+        "grep -q '\"in_tab\": true' /home/hursh/.config/vivaldi/Default/Preferences"
+    )
+    machine.succeed(
+        "grep -q '\"homepage\": \"about:blank\"' /home/hursh/.config/vivaldi/Default/Preferences"
+    )
+    machine.succeed(
         "grep -q '\"colorBg\": \"#282828\"' /home/hursh/.config/vivaldi/Default/Preferences"
     )
 

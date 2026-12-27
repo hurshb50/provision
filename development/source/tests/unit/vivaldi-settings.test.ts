@@ -10,6 +10,12 @@ describe("vivaldi-settings", () => {
         expect(result.changed).toBe(true);
 
         expect(result.settings).toMatchObject({
+            homepage: "about:blank",
+            homepage_is_newtabpage: false,
+            session: {
+                restore_on_startup: 4,
+                startup_urls: ["about:blank"],
+            },
             vivaldi: {
                 address_bar: {
                     show_full_url: true,
@@ -17,6 +23,9 @@ describe("vivaldi-settings", () => {
                 auto_hide: {
                     enabled: true,
                     tab_bar: true,
+                },
+                settings: {
+                    in_tab: true,
                 },
                 status_bar: {
                     display: 1,

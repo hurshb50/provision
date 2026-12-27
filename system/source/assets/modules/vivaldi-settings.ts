@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
+const ABOUT_BLANK = "about:blank";
 const ADDRESS_BAR_OMNIBOX_DROPDOWN_SIZE = 6;
 const AUTO_HIDE_CLOSE_DELAY = 100;
 const BLANK_PAGE_LINK = 2;
@@ -8,6 +9,7 @@ const CUSTOM_THEME_NAME = "Gruvbox Material (Yellow)";
 const CUSTOM_THEME_URL = "https://themes.vivaldi.net/themes/q2Vv9j4nJKL/status.json";
 const PAGE_NAVIGATION_OFF = 2;
 const PANEL_WIDTH = 400;
+const RESTORE_ON_STARTUP_OPEN_URLS = 4;
 const START_PAGE_TITLES_NEVER = 2;
 const TAB_BAR_WIDTH = 250;
 const THEME_ALPHA = 0.95;
@@ -44,6 +46,12 @@ const CUSTOM_THEME: Record<string, unknown> = {
 };
 
 const REQUIRED_PREFERENCES: Record<string, unknown> = {
+    homepage: ABOUT_BLANK,
+    homepage_is_newtabpage: false,
+    session: {
+        restore_on_startup: RESTORE_ON_STARTUP_OPEN_URLS,
+        startup_urls: [ABOUT_BLANK],
+    },
     vivaldi: {
         address_bar: {
             autocomplete: {
@@ -123,6 +131,9 @@ const REQUIRED_PREFERENCES: Record<string, unknown> = {
             show_page_actions: false,
             show_reading_list: false,
             show_synced_tabs: false,
+        },
+        settings: {
+            in_tab: true,
         },
         startpage: {
             navigation: PAGE_NAVIGATION_OFF,

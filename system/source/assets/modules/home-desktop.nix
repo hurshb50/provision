@@ -56,7 +56,7 @@ in
   # - org.gnome.mutter experimental-features (removed in Mutter 51)
   dconf.settings = {
     "org/gnome/desktop/interface" = {
-      accent-color = "slate";
+      accent-color = "green";
       clock-format = "24h";
       clock-show-date = false;
       clock-show-seconds = false;
@@ -86,7 +86,12 @@ in
       xkb-options = [ "caps:swapescape" ];
     };
 
+    "org/gnome/desktop/app-folders" = {
+      folder-children = [ ];
+    };
+
     "org/gnome/shell" = {
+      app-picker-layout = lib.hm.gvariant.mkEmptyArray "a{sv}";
       favorite-apps = [ ];
       last-selected-power-profile = "performance";
     };

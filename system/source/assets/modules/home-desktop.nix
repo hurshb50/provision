@@ -28,6 +28,7 @@ in
   };
 
   xdg.configFile = {
+    "ghostty/config".source = ../dotfiles/desktop/.config/ghostty/config;
     "zed/settings.json".source = ../dotfiles/desktop/.config/zed/settings.json;
     "zed/keymap.json".source = ../dotfiles/desktop/.config/zed/keymap.json;
     "zed/AGENTS.md".source = ../dotfiles/desktop/.config/zed/AGENTS.md;

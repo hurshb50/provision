@@ -97,7 +97,7 @@ The desktop virtual machine test checks:
 
 - the system boots
 - hostname is `desktop`
-- GNOME, Vivaldi, Zed, and 1Password are installed
+- GNOME, Vivaldi, Zed, Ghostty, and 1Password are installed
 - Vivaldi policies and preferences exist
 - fonts resolve
 - Home Manager dotfiles exist
@@ -173,6 +173,7 @@ Manual desktop checks:
 - Wallpaper and theme appear.
 - Fonts render.
 - Vivaldi policies are present under `/etc/vivaldi/policies/managed`.
+- Ghostty launches.
 - Zed launches.
 - 1Password GUI and CLI work after sign-in.
 - SSH agent socket exists at `~/.1password/agent.sock`.

@@ -84,6 +84,7 @@ pkgs.testers.runNixOSTest {
         ".agents/skills",
         ".bashrc",
         ".blerc",
+        ".config/ghostty/config",
         ".config/oh-my-posh/oh-my-posh.toml",
         ".config/zed/AGENTS.md",
         ".config/zed/keymap.json",

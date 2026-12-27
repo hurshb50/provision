@@ -54,6 +54,7 @@ The desktop profile provides:
 
 - GNOME and GDM
 - Vivaldi with vertical tabs, auto-hide UI, about:blank pages, and managed policies
+- Ghostty terminal
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
 - Wallpapers and desktop dconf settings
@@ -216,6 +217,7 @@ Manual desktop validation:
 - Vivaldi policies and preferences exist.
 - Vivaldi opens with vertical tabs and the custom theme.
 - New tabs and startup use about:blank; settings open in a tab.
+- Ghostty launches.
 - Zed launches.
 - 1Password GUI and CLI work.
 - SSH agent socket exists.

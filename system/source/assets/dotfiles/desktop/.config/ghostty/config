@@ -1,0 +1,32 @@
+# Appearance
+
+theme = Gruvbox Material Dark
+font-family = Comic Code Ligatures
+font-family = Symbols Nerd Font Mono
+font-family = Symbols Nerd Font
+font-size = 14
+window-padding-x = 8
+window-padding-y = 8
+window-padding-balance = true
+background-opacity = 1.0
+background-blur = false
+cursor-style = block
+cursor-style-blink = false
+
+# Window
+
+window-show-tab-bar = auto
+gtk-titlebar-style = native
+gtk-tabs-location = top
+
+# Interaction
+
+copy-on-select = both
+mouse-hide-while-typing = true
+
+# Shell integration
+
+# ble.sh configures vi-mode cursor shapes with DECSCUSR.
+# Disable Ghostty's prompt cursor to avoid overriding ble.sh.
+shell-integration = detect
+shell-integration-features = no-cursor,title,path,ssh-env,ssh-terminfo

@@ -53,7 +53,7 @@ sudo passwd hursh
 The desktop profile provides:
 
 - GNOME and GDM
-- Vivaldi with vertical tabs, auto-hide UI, and managed policies
+- Vivaldi with vertical tabs, auto-hide UI, about:blank pages, and managed policies
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
 - Wallpapers and desktop dconf settings
@@ -211,6 +211,7 @@ Manual desktop validation:
 - Fonts render.
 - Vivaldi policies and preferences exist.
 - Vivaldi opens with vertical tabs and the custom theme.
+- New tabs and startup use about:blank; settings open in a tab.
 - Zed launches.
 - 1Password GUI and CLI work.
 - SSH agent socket exists.

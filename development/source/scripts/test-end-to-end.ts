@@ -397,6 +397,12 @@ async function copyRepository(options: SshOptions): Promise<void> {
  * await ensureCleanRepository();
  */
 async function ensureCleanRepository(): Promise<void> {
+    const allowDirty = process.env.PROVISION_ALLOW_DIRTY === "1";
+
+    if (allowDirty) {
+        return;
+    }
+
     const environment = {
         ...process.env,
         GIT_OPTIONAL_LOCKS: "0",

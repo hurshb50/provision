@@ -27,26 +27,49 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("multi-user.target")
     machine.wait_for_unit("docker.service")
     machine.wait_for_unit("home-manager-hursh.service")
+    machine.wait_for_unit("NetworkManager.service")
+    machine.succeed("systemctl is-enabled bluetooth.service")
 
     t.assertEqual(machine.succeed("hostname").strip(), "desktop")
     machine.succeed("id hursh")
     t.assertIn("docker", machine.succeed("id -nG hursh").split())
+    t.assertIn("video", machine.succeed("id -nG hursh").split())
+    t.assertIn("render", machine.succeed("id -nG hursh").split())
     machine.succeed("su - hursh -c 'command -v setup-authentication'")
 
     for command in [
         "1password",
+        "blueman-manager",
+        "brightnessctl",
         "bun",
+        "cliphist",
+        "fuzzel",
         "ghostty",
         "git",
-        "gnome-shell",
-        "hydrapaper",
+        "grim",
+        "Hyprland",
+        "hyprlock",
+        "hyprpaper",
+        "hyprsunset",
+        "nmtui",
         "op",
+        "pavucontrol",
+        "playerctl",
+        "slurp",
+        "swaync",
+        "swayosd-client",
+        "thunar",
         "vivaldi",
+        "waybar",
+        "wl-copy",
         "zeditor",
     ]:
         machine.succeed(f"command -v {command}")
 
-    machine.fail("test -e /run/current-system/sw/share/applications/org.gnome.Console.desktop")
+    machine.succeed("test -e /home/hursh/.config/systemd/user/hyprpolkitagent.service")
+    machine.succeed("test -e /etc/systemd/system/display-manager.service")
+    machine.fail("command -v gnome-shell")
+    machine.fail("command -v hydrapaper")
 
     for path in [
         "/etc/vivaldi/policies/managed/extensions.json",
@@ -84,16 +107,32 @@ pkgs.testers.runNixOSTest {
         ".agents/skills",
         ".bashrc",
         ".blerc",
+        ".config/fuzzel/fuzzel.ini",
         ".config/ghostty/config",
+        ".config/gtk-3.0/settings.ini",
+        ".config/hypr/hyprland.lua",
+        ".config/hypr/hyprlock.conf",
+        ".config/hypr/hyprpaper.conf",
+        ".config/hypr/hyprsunset.conf",
         ".config/oh-my-posh/oh-my-posh.toml",
+        ".config/swaync/config.json",
+        ".config/swaync/style.css",
+        ".config/waybar/config.jsonc",
+        ".config/waybar/style.css",
         ".config/zed/AGENTS.md",
         ".config/zed/keymap.json",
         ".config/zed/settings.json",
         ".gitconfig",
         ".local/share/backgrounds/horizontal-wallpaper.jpeg",
+        ".local/share/backgrounds/vertical-wallpaper.jpeg",
         ".ssh/config",
     ]:
         machine.succeed(f"test -e /home/hursh/{path}")
+
+    machine.succeed(
+        "grep -q Yaru-sage-dark /home/hursh/.config/gtk-3.0/settings.ini"
+    )
+    machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")
     t.assertIn(
@@ -101,11 +140,5 @@ pkgs.testers.runNixOSTest {
         machine.succeed("su - hursh -c 'echo $SSH_AUTH_SOCK'"),
     )
     machine.succeed("test -s /home/hursh/.config/dconf/user")
-
-    for extension in [
-        "dash-to-dock@micxgx.gmail.com",
-        "ding@rastersoft.com",
-    ]:
-        machine.succeed(f"test -d /run/current-system/sw/share/gnome-shell/extensions/{extension}")
   '';
 }

@@ -97,12 +97,13 @@ The desktop virtual machine test checks:
 
 - the system boots
 - hostname is `desktop`
-- GNOME, Vivaldi, Zed, Ghostty, and 1Password are installed
+- Hyprland, Waybar, SwayNC, Thunar, Vivaldi, Zed, Ghostty, and 1Password are installed
 - Vivaldi policies and preferences exist
+- Bluetooth and NetworkManager are enabled
 - fonts resolve
 - Home Manager dotfiles exist
 - desktop shells export `SSH_AUTH_SOCK`
-- dconf settings and GNOME extensions exist
+- GTK settings and dconf database exist
 
 Keep desktop virtual machine builds selective and manual in CI.
 
@@ -112,7 +113,7 @@ End-to-end tests live in `development/source/scripts/test-end-to-end.ts`.
 They boot a disposable virtual machine from the current working tree.
 Requirements:
 
-- a clean git working tree
+- a clean git working tree, unless `PROVISION_ALLOW_DIRTY=1` is set
 - Nix with flakes
 - virtualization support
 - a graphical session for desktop virtual machines
@@ -169,8 +170,10 @@ Set a temporary `hursh` password from the virtual machine console for testing.
 
 Manual desktop checks:
 
-- GNOME session works.
-- Wallpaper and theme appear.
+- Hyprland session works.
+- Wallpaper and Waybar appear.
+- Fuzzel, Thunar, notifications, and Bluetooth open.
+- Lock screen works.
 - Fonts render.
 - Vivaldi policies are present under `/etc/vivaldi/policies/managed`.
 - Ghostty launches.

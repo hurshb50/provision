@@ -52,15 +52,20 @@ sudo passwd hursh
 
 The desktop profile provides:
 
-- GNOME and GDM
+- Hyprland with SDDM
+- Waybar status bar and SwayNC notifications
+- Fuzzel launcher and Thunar file manager
 - Vivaldi with vertical tabs, auto-hide UI, about:blank pages, and managed policies
 - Ghostty terminal
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
-- Wallpapers and desktop dconf settings
+- Wallpapers, Hyprpaper, Hyprlock, and Hyprsunset
+- Bluetooth and NetworkManager
 - 1Password GUI and CLI
 - 1Password SSH agent
 - Docker
+
+See [Hyprland](hyprland.md) for keybindings and tools.
 
 ### Server
 
@@ -206,13 +211,17 @@ Desktop checks:
 
 ```bash
 ssh-add -l
+hyprctl monitors
 ls /etc/vivaldi/policies/managed
 ```
 
 Manual desktop validation:
 
-- GNOME session starts.
-- Wallpaper and theme apply.
+- Hyprland session starts.
+- Wallpaper and Waybar appear.
+- `Super+R` opens Fuzzel; `Super+E` opens Thunar.
+- `Super+L` locks and unlocks the session.
+- Notifications and Bluetooth manager work.
 - Fonts render.
 - Vivaldi policies and preferences exist.
 - Vivaldi opens with vertical tabs and the custom theme.

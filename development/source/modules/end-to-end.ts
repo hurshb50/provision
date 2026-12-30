@@ -9,7 +9,7 @@ const DESKTOP_PROFILES = new Set(["desktop"]);
 const DESKTOP_INSTRUCTIONS = [
     "Sign in to 1Password in the virtual machine.",
     "Enable CLI integration and the SSH agent in 1Password.",
-    "Open Console in the virtual machine.",
+    "Open Ghostty with Super+Return in the virtual machine.",
     `The repository is in \`${VIRTUAL_MACHINE_REPOSITORY}\`.`,
 ];
 
@@ -24,8 +24,10 @@ const DESKTOP_CHECKLIST = [
     "Docker works: `docker info` succeeds.",
     `Rebuild works: \`cd ${VIRTUAL_MACHINE_REPOSITORY} && nixos-rebuild build --flake ./system#desktop\` succeeds.`,
     "Reboot works: `sudo reboot`; login and desktop return.",
-    "GNOME settings persist: dark theme, accent, dock, and caps swap.",
-    "Wallpaper appears in light and dark modes.",
+    "Hyprland starts: wallpaper, Waybar, and notifications appear.",
+    "Shortcuts work: Super+Return, Super+R, workspaces, and Super+L.",
+    "Waybar shows workspaces, network, Bluetooth, sound, battery, and clock.",
+    "Thunar opens with Super+E and shows files.",
     "Fonts render: Comic Code, Nunito, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
     "Zed launches with expected settings and keymap.",
@@ -307,8 +309,24 @@ function prechecksFor(profile: string): Array<Precheck> {
             label: "Vivaldi",
         },
         {
-            command: "command -v gnome-shell",
-            label: "GNOME",
+            command: "command -v Hyprland",
+            label: "Hyprland",
+        },
+        {
+            command: "command -v waybar",
+            label: "Waybar",
+        },
+        {
+            command: "command -v swaync",
+            label: "SwayNC",
+        },
+        {
+            command: "command -v thunar",
+            label: "Thunar",
+        },
+        {
+            command: "command -v blueman-manager",
+            label: "Blueman",
         },
         {
             command: "command -v zeditor",

@@ -1,0 +1,75 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "Comic Code Ligatures", "Symbols Nerd Font", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: rgba(40, 40, 40, 0.94);
+    color: #d4be98;
+    border: 1px solid rgba(80, 73, 69, 0.9);
+    border-radius: 10px;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+    padding: 0 8px;
+}
+
+#workspaces button {
+    padding: 0 8px;
+    background: transparent;
+    color: #928374;
+    border-bottom: 2px solid transparent;
+}
+
+#workspaces button:hover {
+    background: rgba(60, 56, 54, 0.7);
+    color: #d4be98;
+}
+
+#workspaces button.active {
+    color: #a9b665;
+    border-bottom-color: #a9b665;
+}
+
+#workspaces button.urgent {
+    color: #ea6962;
+}
+
+#window {
+    color: #bdae93;
+}
+
+#network,
+#bluetooth,
+#pulseaudio,
+#battery,
+#clock,
+#tray {
+    padding: 0 8px;
+    color: #d4be98;
+}
+
+#network.disconnected,
+#bluetooth.disabled,
+#bluetooth.off,
+#pulseaudio.muted {
+    color: #928374;
+}
+
+#battery.warning {
+    color: #d8a657;
+}
+
+#battery.critical {
+    color: #ea6962;
+}
+
+#clock {
+    color: #a9b665;
+    font-weight: bold;
+}

@@ -1,61 +1,77 @@
 { pkgs, ... }:
 {
-  services.desktopManager.gnome.enable = true;
-  services.displayManager.gdm.enable = true;
-  programs.dconf.enable = true;
-
-  # System-level GSettings defaults; user dconf values live in Home Manager.
-  services.desktopManager.gnome.extraGSettingsOverrides = ''
-    [org.gnome.shell]
-    enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com']
-  '';
-
-  environment.gnome.excludePackages = with pkgs; [
-    baobab
-    decibels
-    epiphany
-    gnome-calculator
-    gnome-calendar
-    gnome-characters
-    gnome-clocks
-    gnome-connections
-    gnome-console
-    gnome-contacts
-    gnome-extensions-app
-    gnome-font-viewer
-    gnome-logs
-    gnome-maps
-    gnome-music
-    gnome-system-monitor
-    gnome-tecla
-    gnome-text-editor
-    gnome-tour
-    gnome-user-docs
-    gnome-weather
-    loupe
-    papers
-    seahorse
-    showtime
-    simple-scan
-    snapshot
-    yelp
-  ];
-
-  xdg.terminal-exec = {
+  hardware.graphics.enable = true;
+  hardware.bluetooth = {
     enable = true;
-    settings = {
-      GNOME = [ "com.mitchellh.ghostty.desktop" ];
-      default = [ "com.mitchellh.ghostty.desktop" ];
-    };
+    powerOnBoot = true;
   };
 
+  networking.networkmanager.enable = true;
+  services.blueman.enable = true;
+
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+  security.rtkit.enable = true;
+
+  services.upower.enable = true;
+  services.power-profiles-daemon.enable = true;
+
+  services.udisks2.enable = true;
+  services.gvfs.enable = true;
+  services.tumbler.enable = true;
+  programs.thunar.enable = true;
+
+  programs.hyprland = {
+    enable = true;
+    xwayland.enable = true;
+  };
+
+  security.pam.services.hyprlock = { };
+
+  services.displayManager.sddm = {
+    enable = true;
+    wayland.enable = true;
+  };
+  services.displayManager.defaultSession = "hyprland";
+
+  xdg.portal.config.hyprland.default = [ "hyprland" "gtk" ];
+  xdg.terminal-exec = {
+    enable = true;
+    settings.default = [ "com.mitchellh.ghostty.desktop" ];
+  };
+
+  environment.sessionVariables = {
+    NIXOS_OZONE_WL = "1";
+    XCURSOR_THEME = "Yaru";
+    XCURSOR_SIZE = "24";
+  };
+
+  users.users.hursh.extraGroups = [
+    "render"
+    "video"
+  ];
+
   environment.systemPackages = with pkgs; [
+    brightnessctl
+    cliphist
+    fuzzel
     ghostty
-    gnomeExtensions.dash-to-dock
-    # DING is named desktop-icons-ng-ding in nixpkgs.
-    gnomeExtensions.desktop-icons-ng-ding
-    hydrapaper
+    grim
+    hyprlock
+    hyprpaper
+    hyprsunset
+    pavucontrol
+    playerctl
+    slurp
+    swaynotificationcenter
+    swayosd
     vivaldi
+    waybar
+    wl-clipboard
     yaru-theme
     zed-editor
   ];

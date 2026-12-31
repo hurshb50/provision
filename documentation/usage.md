@@ -6,45 +6,51 @@ Target platform is `x86_64-linux` only.
 
 ## Install
 
-1. Boot the NixOS ISO and install NixOS.
-2. Clone the repository.
-3. Generate the hardware configuration.
-4. Replace the profile template.
-5. Build and activate the profile.
+The installer runs from the NixOS live environment and requires UEFI firmware and network access.
 
-From the NixOS installer, generate hardware configuration with:
+1. Boot the NixOS ISO and connect to the network.
+2. Install the profile:
 
 ```bash
-sudo nixos-generate-config --root /mnt
+sudo nix run github:hurshb50/provision#install -- desktop
+sudo nix run github:hurshb50/provision#install -- server
 ```
 
-From the installer, use `/mnt/etc/nixos/hardware-configuration.nix`.
-On an installed system, use `/etc/nixos/hardware-configuration.nix`.
+   The installer:
+   - lists disks and confirms the selected disk path
+   - creates a 1 GiB FAT32 ESP at `/boot` and an ext4 root filesystem
+   - clones the repository to `/home/hursh/provision`
+   - generates the profile hardware file under `system/source/hosts/`
+   - installs the profile with `nixos-install --flake`
+   - sets the `hursh` password
 
-Clone the repository and replace the template:
+3. Reboot:
 
 ```bash
-git clone https://github.com/hurshb50/provision.git ~/provision
-cd ~/provision
-cp /etc/nixos/hardware-configuration.nix \
-  system/source/hosts/desktop-hardware.nix
+sudo reboot
 ```
 
-Use `system/source/hosts/server-hardware.nix` for the server profile.
+4. Sign in to 1Password manually, then run `setup-authentication desktop` or `setup-authentication server`.
 
-Build and activate:
+The boot loader is configured in `system/source/modules/system-boot.nix`.
+The tracked hardware templates are placeholders and are replaced during installation.
+
+### Manual install
+
+After partitioning a disk and mounting the root at `/mnt` and the ESP at `/mnt/boot`, run from the live environment:
 
 ```bash
-sudo nixos-rebuild switch --flake ./system#desktop
-sudo nixos-rebuild switch --flake ./system#server
+sudo mkdir -p /mnt/home/hursh
+sudo nix-shell -p git --run \
+  "git clone https://github.com/hurshb50/provision.git /mnt/home/hursh/provision"
+sudo nixos-generate-config --root /mnt --show-hardware-config \
+  | sudo tee /mnt/home/hursh/provision/system/source/hosts/desktop-hardware.nix >/dev/null
+sudo nixos-install --flake /mnt/home/hursh/provision/system#desktop --no-root-password
+sudo nixos-enter --root /mnt -c 'chown -R hursh:hursh /home/hursh/provision'
+sudo nixos-enter --root /mnt -c 'passwd hursh'
 ```
 
-Use `./system#server` on servers.
-Set the `hursh` password after the first switch:
-
-```bash
-sudo passwd hursh
-```
+Use `server` in the profile paths on servers.
 
 ## Profiles
 
@@ -253,7 +259,7 @@ See [development](development.md) for virtual machine validation.
 - Docker permission denied: log out and back in.
 - 1Password CLI signed out: sign in again.
 - Desktop SSH failures: unlock 1Password and check the agent socket.
-- Wrong disk layout: regenerate `hardware-configuration.nix`.
+- Wrong disk layout: regenerate `system/source/hosts/desktop-hardware.nix` with `nixos-generate-config --show-hardware-config`.
 - Reused home directories keep old app data.
 - Profile mismatch: check the profile in the rebuild command.
 

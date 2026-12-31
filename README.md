@@ -6,45 +6,30 @@ The desktop profile uses Hyprland on Wayland.
 
 ## Install
 
-1. Install NixOS from the ISO.
-2. Clone to `~/provision`:
+Boot the NixOS ISO with network access.
+
+Install the desktop profile:
 
 ```bash
-git clone https://github.com/hurshb50/provision.git ~/provision
-cd ~/provision
+sudo nix run github:hurshb50/provision#install -- desktop
 ```
 
-3. Copy `nixos-generate-config` output to `system/source/hosts/desktop-hardware.nix` or `system/source/hosts/server-hardware.nix`.
-4. Rebuild with the profile:
+Use `server` instead of `desktop` on servers.
+The installer asks for a disk to erase and sets the `hursh` password.
+
+Reboot:
 
 ```bash
-sudo nixos-rebuild switch --flake ./system#desktop
-sudo nixos-rebuild switch --flake ./system#server
+sudo reboot
 ```
 
-Use one profile per machine.
-Set the `hursh` password after the first switch:
-
-```bash
-sudo passwd hursh
-```
-
-## Authentication
-
-Sign in to 1Password manually first.
-Then run the setup command:
+Sign in to 1Password manually, then run:
 
 ```bash
 setup-authentication desktop
-setup-authentication server
 ```
 
-The default GitHub reference is `op://Personal/GitHub/token`.
-The default DeepSeek API key reference is `op://Personal/Deepseek/credential`.
-Desktop creates or checks the `provision-personal` SSH key.
-Desktop configures OpenCode with the DeepSeek key.
-Server configures GitHub only.
-Desktop SSH uses the 1Password SSH agent socket at `~/.1password/agent.sock`.
+Use `setup-authentication server` on servers.
 
 ## Daily use
 
@@ -58,10 +43,8 @@ sudo nixos-rebuild switch --flake ./system#desktop
 
 Use `./system#server` on servers.
 
-List generations with `nixos-rebuild list-generations`.
 Roll back with `sudo nixos-rebuild switch --rollback`.
 Garbage collection runs weekly and keeps 30 days.
-Log out and back in after Docker group changes.
 
 ## Documentation
 

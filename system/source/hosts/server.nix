@@ -2,6 +2,7 @@
 {
   imports = [
     ./server-hardware.nix
+    ../modules/system-boot.nix
     ../modules/system-common.nix
     ../modules/system-server.nix
   ];

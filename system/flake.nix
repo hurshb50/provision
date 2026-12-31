@@ -24,6 +24,8 @@
           home-manager.nixosModules.home-manager
         ];
       };
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      installNixos = pkgs.callPackage ./source/packages/install-nixos.nix { };
     in
     {
       nixosConfigurations = {
@@ -31,5 +33,10 @@
         server = mkSystem ./source/hosts/server.nix;
       };
       checks = import ./source/tests/checks.nix { inherit nixpkgs self home-manager; };
+      packages.x86_64-linux.install-nixos = installNixos;
+      apps.x86_64-linux.install = {
+        type = "app";
+        program = "${installNixos}/bin/install-nixos";
+      };
     };
 }

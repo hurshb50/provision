@@ -2,6 +2,7 @@
 {
   imports = [
     ./desktop-hardware.nix
+    ../modules/system-boot.nix
     ../modules/system-common.nix
     ../modules/system-desktop.nix
   ];

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT_URL = new URL("../../../../", import.meta.url);
 const REPO_ROOT = fileURLToPath(REPO_ROOT_URL);
 const AUTH_SCRIPT_PATH = join(REPO_ROOT, "system/source/scripts/setup-authentication.ts");
+const INSTALL_SCRIPT_PATH = join(REPO_ROOT, "system/source/scripts/install-nixos.ts");
 const DARK_READER_EXTENSION_ID = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
 const EXECUTE_MASK = 0o111;
 const RESTORE_ON_STARTUP = 5;
@@ -20,6 +21,7 @@ const COMMON_SYSTEM_EXPECTATIONS = [
 
 const DESKTOP_HOST_IMPORTS = [
     "../modules/home-desktop.nix",
+    "../modules/system-boot.nix",
     "../modules/system-common.nix",
     "../modules/system-desktop.nix",
     "./desktop-hardware.nix",
@@ -27,9 +29,15 @@ const DESKTOP_HOST_IMPORTS = [
 
 const SERVER_HOST_IMPORTS = [
     "../modules/home-common.nix",
+    "../modules/system-boot.nix",
     "../modules/system-common.nix",
     "../modules/system-server.nix",
     "./server-hardware.nix",
+];
+
+const BOOT_MODULE_EXPECTATIONS = [
+    "boot.loader.systemd-boot.enable = true",
+    "boot.loader.efi.canTouchEfiVariables = true",
 ];
 
 const HARDWARE_TEMPLATES = ["system/source/hosts/desktop-hardware.nix", "system/source/hosts/server-hardware.nix"];
@@ -69,6 +77,7 @@ const REQUIRED_LAYOUT = [
     "system/source/hosts/server-hardware.nix",
     "system/source/hosts/server.nix",
     "system/source/packages/comic-code.nix",
+    "system/source/packages/install-nixos.nix",
     "system/source/packages/nerd-font-symbols.nix",
     "system/source/packages/setup-authentication.nix",
     "system/source/packages/vivaldi-settings.nix",
@@ -76,12 +85,15 @@ const REQUIRED_LAYOUT = [
     "system/source/policies/desktop/vivaldi-extensions.json",
     "system/source/modules/home-common.nix",
     "system/source/modules/home-desktop.nix",
+    "system/source/modules/install-nixos.ts",
     "system/source/modules/log.ts",
-    "system/source/modules/terminal.ts",
+    "system/source/modules/system-boot.nix",
     "system/source/modules/system-common.nix",
     "system/source/modules/system-desktop.nix",
     "system/source/modules/system-server.nix",
+    "system/source/modules/terminal.ts",
     "system/source/modules/vivaldi-settings.ts",
+    "system/source/scripts/install-nixos.ts",
     "system/source/scripts/setup-authentication.ts",
     "system/source/scripts/vivaldi-settings.ts",
     "system/source/tests/checks.nix",
@@ -464,11 +476,42 @@ describe("repository migration", () => {
         expect(executeBits).toBeGreaterThan(0);
     });
 
+    it("makes the installer script executable", async () => {
+        const scriptStats = await stat(INSTALL_SCRIPT_PATH);
+        const executeBits = scriptStats.mode & EXECUTE_MASK;
+        const scriptFile = scriptStats.isFile();
+        expect(scriptFile).toBe(true);
+        expect(executeBits).toBeGreaterThan(0);
+    });
+
+    it("configures systemd-boot in the shared boot module", async () => {
+        const path = repositoryPath("system/source/modules/system-boot.nix");
+        const contents = await readFile(path, "utf8");
+
+        const missing = findMissingStrings({
+            contents,
+            expected: BOOT_MODULE_EXPECTATIONS,
+        });
+
+        expect(missing).toEqual([]);
+    });
+
+    it("exposes the installer app", async () => {
+        const flakePath = repositoryPath("system/flake.nix");
+        const packagePath = repositoryPath("system/source/packages/install-nixos.nix");
+        const flakeContents = await readFile(flakePath, "utf8");
+        const packageContents = await readFile(packagePath, "utf8");
+        expect(flakeContents).toContain("install-nixos.nix");
+        expect(flakeContents).toContain("apps.x86_64-linux.install");
+        expect(packageContents).toContain("$out/bin/install-nixos");
+    });
+
     it.each(HARDWARE_TEMPLATES)("keeps hardware template %s", async (relativePath) => {
         const path = repositoryPath(relativePath);
         const contents = await readFile(path, "utf8");
         const trimmed = contents.trim();
         expect(trimmed).not.toBe("");
         expect(contents).toContain('fileSystems."/"');
+        expect(contents).not.toContain("boot.loader");
     });
 });

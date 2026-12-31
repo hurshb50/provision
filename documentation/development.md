@@ -41,6 +41,7 @@ Task summary:
 - `type-check`: check TypeScript types
 - `test-unit`: run unit tests
 - `test-integration`: run flake evaluation and virtual machine tests
+- `test-installer`: run the manual installer check in a UEFI VM
 - `test-end-to-end`: run a manual end-to-end virtual machine check
 
 ## Test levels
@@ -56,6 +57,8 @@ They cover:
 
 - shared Bun helpers
 - the authentication script
+- the installer script and helpers
+- installer VM helpers
 - Vivaldi preferences
 - repository layout and migration rules
 - end-to-end helper functions
@@ -88,7 +91,7 @@ The server virtual machine test checks:
 - user `hursh` exists
 - Docker is active
 - `hursh` is in the `docker` group
-- `git`, `op`, and `gh` are available
+- `git`, `op`, and `bun` are available
 - the auth script runs with Bun
 - Home Manager dotfiles exist
 - desktop packages are absent
@@ -107,6 +110,32 @@ The desktop virtual machine test checks:
 - GTK settings and dconf database exist
 
 Keep desktop virtual machine builds selective and manual in CI.
+
+## Installer test
+
+Installer tests live in `development/source/scripts/test-installer.ts`.
+The command boots the NixOS 26.11 graphical ISO for desktop or the minimal ISO for server in a UEFI VM.
+It creates a disposable 30 GiB disk, caches the ISO under `~/.cache/provision`, and uses user-mode networking.
+Requirements:
+
+- `qemu-system-x86_64` and `qemu-img`
+- OVMF firmware (`sudo apt install ovmf` on Ubuntu)
+- `curl`
+- KVM access
+- a graphical session
+
+Run one profile:
+
+```bash
+mise -C development run test-installer -- desktop
+mise -C development run test-installer -- server
+```
+
+In the VM, run `sudo nix run github:hurshb50/provision#install -- desktop` or the server equivalent.
+After the installer completes, run `sudo reboot` in the VM.
+QEMU exits; press Enter on the host to boot the installed disk.
+Shut down the installed VM to finish, and the disposable disk is removed.
+The VM fetches the installer from GitHub, so commit and push installer changes first.
 
 ## End-to-end test
 
@@ -151,6 +180,9 @@ nixos-rebuild build-vm --flake ./system#desktop
 `nix flake check ./system` evaluates both profiles.
 It runs the server virtual machine test and other flake checks.
 Keep desktop virtual machine builds selective and manual.
+
+The installer app is exposed as `./system#install`.
+It is intended for a NixOS live environment and prompts for a disk and password.
 
 ## Desktop validation
 

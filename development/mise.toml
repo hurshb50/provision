@@ -36,6 +36,10 @@ run = "bun test source/tests/unit"
 description = "Run NixOS integration checks"
 run = "bun source/scripts/test-integration.ts"
 
+[tasks.test-installer]
+description = "Run a manual installer check in a UEFI VM"
+run = "bun source/scripts/test-installer.ts"
+
 [tasks.test-end-to-end]
 description = "Run a manual end-to-end check in a disposable VM"
 run = "bun source/scripts/test-end-to-end.ts"

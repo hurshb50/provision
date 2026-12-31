@@ -235,13 +235,16 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
                 text: "In the VM, connect to the network and run:",
             },
             {
-                kind: "code",
-                lines: [
-                    "sudo -i",
-                    "export NIX_CONFIG='experimental-features = nix-command flakes'",
-                    "",
-                    `nix run 'github:hurshb50/provision?dir=system#install' -- ${options.profile}`,
-                ],
+                command: "sudo -i",
+                kind: "command",
+            },
+            {
+                command: "export NIX_CONFIG='experimental-features = nix-command flakes'",
+                kind: "command",
+            },
+            {
+                command: `nix run 'github:hurshb50/provision?dir=system#install' -- ${options.profile}`,
+                kind: "command",
             },
             {
                 kind: "text",

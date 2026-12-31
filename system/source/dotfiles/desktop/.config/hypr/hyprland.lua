@@ -19,6 +19,10 @@ hl.monitor({
 hl.env("XCURSOR_THEME", "Yaru")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("NIXOS_OZONE_WL", "1")
+hl.env("XDG_DOWNLOAD_DIR", "/home/hursh/downloads")
+hl.env("XDG_PICTURES_DIR", "/home/hursh/pictures")
+hl.env("XDG_SCREENSHOTS_DIR", "/home/hursh/pictures/screenshots")
+hl.env("XDG_VIDEOS_DIR", "/home/hursh/videos")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("/home/hursh/.local/bin/waybar-primary")

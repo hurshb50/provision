@@ -154,8 +154,30 @@ pkgs.testers.runNixOSTest {
         ".local/share/backgrounds/horizontal-wallpaper.jpeg",
         ".local/share/backgrounds/vertical-wallpaper.jpeg",
         ".ssh/config",
+        "downloads",
+        "pictures",
+        "pictures/screenshots",
+        "videos",
     ]:
         machine.succeed(f"test -e /home/hursh/{path}")
+
+    machine.succeed("grep -q 'XDG_DOWNLOAD_DIR=\"/home/hursh/downloads\"' /home/hursh/.config/user-dirs.dirs")
+    machine.succeed("grep -q 'XDG_PICTURES_DIR=\"/home/hursh/pictures\"' /home/hursh/.config/user-dirs.dirs")
+    machine.succeed("grep -q 'XDG_VIDEOS_DIR=\"/home/hursh/videos\"' /home/hursh/.config/user-dirs.dirs")
+    machine.succeed("grep -q 'XDG_SCREENSHOTS_DIR=\"/home/hursh/pictures/screenshots\"' /home/hursh/.config/user-dirs.dirs")
+
+    for path in [
+        "Desktop",
+        "Documents",
+        "Downloads",
+        "Music",
+        "Pictures",
+        "Projects",
+        "Public",
+        "Templates",
+        "Videos",
+    ]:
+        machine.fail(f"test -e /home/hursh/{path}")
 
     machine.succeed(
         "grep -q Yaru-sage-dark /home/hursh/.config/gtk-3.0/settings.ini"

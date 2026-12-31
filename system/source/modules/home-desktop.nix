@@ -17,6 +17,22 @@ in
 {
   imports = [ ./home-common.nix ];
 
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+    setSessionVariables = true;
+    desktop = null;
+    documents = null;
+    download = "${config.home.homeDirectory}/downloads";
+    music = null;
+    pictures = "${config.home.homeDirectory}/pictures";
+    projects = null;
+    publicShare = null;
+    templates = null;
+    videos = "${config.home.homeDirectory}/videos";
+    extraConfig.SCREENSHOTS = "${config.home.homeDirectory}/pictures/screenshots";
+  };
+
   home.activation = {
     sshDirectory = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       run mkdir -p "$HOME/.ssh"

@@ -44,31 +44,10 @@ window#waybar {
     color: #bdae93;
 }
 
-#mpris {
-    padding: 0 8px;
-    color: #bdae93;
-}
-
-#network,
-#bluetooth,
-#pulseaudio,
 #battery,
 #clock {
     padding: 0 8px;
     color: #d4be98;
-}
-
-#network,
-#bluetooth,
-#pulseaudio {
-    font-size: 15px;
-}
-
-#network.disconnected,
-#bluetooth.disabled,
-#bluetooth.off,
-#pulseaudio.muted {
-    color: #bdae93;
 }
 
 #battery.warning {

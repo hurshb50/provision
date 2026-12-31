@@ -48,7 +48,7 @@ The `Super` key is the Windows or Command key.
 
 ## Everyday tools
 
-- Waybar: status bar on the primary monitor with workspaces, media, battery, and clock.
+- Waybar: status bar on the primary monitor with workspaces, window title, battery, and clock.
 - Mako: notification popups and small history.
 - Fuzzel: app launcher, with Restart and Shut down entries.
 - Thunar: file manager.

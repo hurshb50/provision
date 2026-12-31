@@ -26,7 +26,7 @@ import {
     writeSuccess,
     writeUsage,
     writeWarning,
-} from "../../../system/source/assets/modules/terminal.ts";
+} from "../../../system/source/modules/terminal.ts";
 import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { requireCommands, runCommand } from "../modules/command.ts";
 import {

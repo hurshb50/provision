@@ -4,7 +4,7 @@ import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { writeStderr, writeStdout } from "../../../system/source/assets/modules/log.ts";
+import { writeStderr, writeStdout } from "../../../system/source/modules/log.ts";
 import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { pathExists } from "../modules/files.ts";
 

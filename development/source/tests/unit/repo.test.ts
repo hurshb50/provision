@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT_URL = new URL("../../../../", import.meta.url);
 const REPO_ROOT = fileURLToPath(REPO_ROOT_URL);
-const AUTH_SCRIPT_PATH = join(REPO_ROOT, "system/source/assets/scripts/setup-authentication.ts");
+const AUTH_SCRIPT_PATH = join(REPO_ROOT, "system/source/scripts/setup-authentication.ts");
 const DARK_READER_EXTENSION_ID = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
 const EXECUTE_MASK = 0o111;
 const RESTORE_ON_STARTUP = 5;
@@ -32,10 +32,7 @@ const SERVER_HOST_IMPORTS = [
     "./server-hardware.nix",
 ];
 
-const HARDWARE_TEMPLATES = [
-    "system/source/assets/hosts/desktop-hardware.nix",
-    "system/source/assets/hosts/server-hardware.nix",
-];
+const HARDWARE_TEMPLATES = ["system/source/hosts/desktop-hardware.nix", "system/source/hosts/server-hardware.nix"];
 
 const LEGACY_PATHS = [
     ".dockerignore",
@@ -49,45 +46,45 @@ const LEGACY_PATHS = [
     "development/source/tests/unit/profiles.test.ts",
     "development/source/tests/unit/scripts.test.ts",
     "mise",
-    "system/source/assets/modules/brave-settings.ts",
-    "system/source/assets/packages/brave-settings.nix",
-    "system/source/assets/policies/common/brave-policies.json",
-    "system/source/assets/policies/desktop/brave-extensions.json",
-    "system/source/assets/scripts/brave-settings.ts",
-    "system/source/assets/scripts/cleanup.ts",
-    "system/source/assets/scripts/doctor.ts",
-    "system/source/assets/scripts/gnome-settings.ts",
-    "system/source/assets/scripts/setup-authentication.sh",
-    "system/source/assets/scripts/zed-desktop-entry.ts",
+    "system/source/modules/brave-settings.ts",
+    "system/source/packages/brave-settings.nix",
+    "system/source/policies/common/brave-policies.json",
+    "system/source/policies/desktop/brave-extensions.json",
+    "system/source/scripts/brave-settings.ts",
+    "system/source/scripts/cleanup.ts",
+    "system/source/scripts/doctor.ts",
+    "system/source/scripts/gnome-settings.ts",
+    "system/source/scripts/setup-authentication.sh",
+    "system/source/scripts/zed-desktop-entry.ts",
 ];
 
 const REQUIRED_LAYOUT = [
     "system/flake.lock",
     "system/flake.nix",
-    "system/source/assets/hosts/desktop-hardware.nix",
-    "system/source/assets/hosts/desktop.nix",
-    "system/source/assets/hosts/server-hardware.nix",
-    "system/source/assets/hosts/server.nix",
-    "system/source/assets/packages/comic-code.nix",
-    "system/source/assets/packages/nerd-font-symbols.nix",
-    "system/source/assets/packages/setup-authentication.nix",
-    "system/source/assets/packages/vivaldi-settings.nix",
-    "system/source/assets/policies/common/vivaldi-policies.json",
-    "system/source/assets/policies/desktop/vivaldi-extensions.json",
-    "system/source/assets/modules/home-common.nix",
-    "system/source/assets/modules/home-desktop.nix",
-    "system/source/assets/modules/log.ts",
-    "system/source/assets/modules/terminal.ts",
-    "system/source/assets/modules/system-common.nix",
-    "system/source/assets/modules/system-desktop.nix",
-    "system/source/assets/modules/system-server.nix",
-    "system/source/assets/modules/vivaldi-settings.ts",
-    "system/source/assets/scripts/setup-authentication.ts",
-    "system/source/assets/scripts/vivaldi-settings.ts",
-    "system/source/assets/tests/checks.nix",
-    "system/source/assets/tests/desktop-virtual-machine.nix",
-    "system/source/assets/tests/end-to-end-virtual-machine.nix",
-    "system/source/assets/tests/server-virtual-machine.nix",
+    "system/source/hosts/desktop-hardware.nix",
+    "system/source/hosts/desktop.nix",
+    "system/source/hosts/server-hardware.nix",
+    "system/source/hosts/server.nix",
+    "system/source/packages/comic-code.nix",
+    "system/source/packages/nerd-font-symbols.nix",
+    "system/source/packages/setup-authentication.nix",
+    "system/source/packages/vivaldi-settings.nix",
+    "system/source/policies/common/vivaldi-policies.json",
+    "system/source/policies/desktop/vivaldi-extensions.json",
+    "system/source/modules/home-common.nix",
+    "system/source/modules/home-desktop.nix",
+    "system/source/modules/log.ts",
+    "system/source/modules/terminal.ts",
+    "system/source/modules/system-common.nix",
+    "system/source/modules/system-desktop.nix",
+    "system/source/modules/system-server.nix",
+    "system/source/modules/vivaldi-settings.ts",
+    "system/source/scripts/setup-authentication.ts",
+    "system/source/scripts/vivaldi-settings.ts",
+    "system/source/tests/checks.nix",
+    "system/source/tests/desktop-virtual-machine.nix",
+    "system/source/tests/end-to-end-virtual-machine.nix",
+    "system/source/tests/server-virtual-machine.nix",
 ];
 
 /**
@@ -204,8 +201,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 async function listConfigurationFiles(): Promise<Array<string>> {
     const flakePath = repositoryPath("system/flake.nix");
-    const hostsDirectory = repositoryPath("system/source/assets/hosts");
-    const modulesDirectory = repositoryPath("system/source/assets/modules");
+    const hostsDirectory = repositoryPath("system/source/hosts");
+    const modulesDirectory = repositoryPath("system/source/modules");
     const hostsFiles = await listNixFiles(hostsDirectory);
     const moduleFiles = await listNixFiles(modulesDirectory);
 
@@ -385,7 +382,7 @@ describe("repository migration", () => {
     });
 
     it("imports desktop system and home modules", async () => {
-        const path = repositoryPath("system/source/assets/hosts/desktop.nix");
+        const path = repositoryPath("system/source/hosts/desktop.nix");
         const contents = await readFile(path, "utf8");
 
         const missing = findMissingStrings({
@@ -397,7 +394,7 @@ describe("repository migration", () => {
     });
 
     it("imports server system and home modules", async () => {
-        const path = repositoryPath("system/source/assets/hosts/server.nix");
+        const path = repositoryPath("system/source/hosts/server.nix");
         const contents = await readFile(path, "utf8");
 
         const missing = findMissingStrings({
@@ -409,8 +406,8 @@ describe("repository migration", () => {
     });
 
     it("installs the global setup-authentication command", async () => {
-        const homePath = repositoryPath("system/source/assets/modules/home-common.nix");
-        const packagePath = repositoryPath("system/source/assets/packages/setup-authentication.nix");
+        const homePath = repositoryPath("system/source/modules/home-common.nix");
+        const packagePath = repositoryPath("system/source/packages/setup-authentication.nix");
         const homeContents = await readFile(homePath, "utf8");
         const packageContents = await readFile(packagePath, "utf8");
         expect(homeContents).toContain("setup-authentication.nix");
@@ -418,7 +415,7 @@ describe("repository migration", () => {
     });
 
     it("configures shared system settings", async () => {
-        const path = repositoryPath("system/source/assets/modules/system-common.nix");
+        const path = repositoryPath("system/source/modules/system-common.nix");
         const contents = await readFile(path, "utf8");
 
         const missing = findMissingStrings({
@@ -430,14 +427,14 @@ describe("repository migration", () => {
     });
 
     it("configures GitHub credentials in gitconfig", async () => {
-        const path = repositoryPath("system/source/assets/dotfiles/common/.gitconfig");
+        const path = repositoryPath("system/source/dotfiles/common/.gitconfig");
         const contents = await readFile(path, "utf8");
         expect(contents).toContain('[credential "https://github.com"]');
         expect(contents).toContain("helper = !gh auth git-credential");
     });
 
     it("defines shared Vivaldi policies", async () => {
-        const path = repositoryPath("system/source/assets/policies/common/vivaldi-policies.json");
+        const path = repositoryPath("system/source/policies/common/vivaldi-policies.json");
         const text = await readFile(path, "utf8");
         const policies = parseJsonRecord(text);
         expect(policies.PasswordManagerEnabled).toBe(false);
@@ -447,7 +444,7 @@ describe("repository migration", () => {
     });
 
     it("forces the desktop browser extensions", async () => {
-        const path = repositoryPath("system/source/assets/policies/desktop/vivaldi-extensions.json");
+        const path = repositoryPath("system/source/policies/desktop/vivaldi-extensions.json");
         const text = await readFile(path, "utf8");
         const extensions = parseJsonRecord(text);
         const entries = stringsFrom(extensions.ExtensionInstallForcelist);

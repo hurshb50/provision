@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { mergeVivaldiPreferences } from "../../../../system/source/assets/modules/vivaldi-settings.ts";
+import { mergeVivaldiPreferences } from "../../../../system/source/modules/vivaldi-settings.ts";
 
 const EXISTING_TAB_WIDTH = 300;
 

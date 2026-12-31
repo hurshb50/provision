@@ -4,9 +4,9 @@
 
 NixOS machine configuration repository; no application code.
 
-Flake checks live in `system/source/assets/tests/checks.nix`.
+Flake checks live in `system/source/tests/checks.nix`.
 
-NixOS virtual machine tests live in `system/source/assets/tests`.
+NixOS virtual machine tests live in `system/source/tests`.
 
 ## Layout
 
@@ -14,17 +14,17 @@ NixOS virtual machine tests live in `system/source/assets/tests`.
 system/                              Machine configuration
   flake.nix                          Flake outputs and configurations
   flake.lock                         Pinned flake inputs
-  source/assets/dotfiles/common/     Shared dotfiles
-  source/assets/dotfiles/desktop/    Desktop dotfiles
-  source/assets/dotfiles/server/     Server dotfiles
-  source/assets/hosts/               Host configurations and hardware
-  source/assets/packages/            Local Nix packages
-  source/assets/policies/common/     Shared policies
-  source/assets/policies/desktop/    Desktop policies
-  source/assets/policies/server/     Server policies
-  source/assets/modules/             Shared Nix and Bun modules
-  source/assets/scripts/             Setup scripts
-  source/assets/tests/               Checks and virtual machine tests
+  source/dotfiles/common/            Shared dotfiles
+  source/dotfiles/desktop/           Desktop dotfiles
+  source/dotfiles/server/            Server dotfiles
+  source/hosts/                      Host configurations and hardware
+  source/packages/                   Local Nix packages
+  source/policies/common/            Shared policies
+  source/policies/desktop/           Desktop policies
+  source/policies/server/            Server policies
+  source/modules/                    Shared Nix and Bun modules
+  source/scripts/                    Setup scripts
+  source/tests/                      Checks and virtual machine tests
 development/                         Development tooling
   mise.toml                          Development tasks
   source/                            Bun scripts and tests
@@ -45,22 +45,22 @@ documentation/                       Guides
 - Desktop profile uses Hyprland on Wayland.
 - Keep desktop tools light and GUI-based.
 - Use generic launcher names.
-- Shared dotfiles: `system/source/assets/dotfiles/common`.
-- Desktop dotfiles: `system/source/assets/dotfiles/desktop`.
-- Server dotfiles: `system/source/assets/dotfiles/server`.
-- Policies: `system/source/assets/policies/common`, `system/source/assets/policies/desktop`, and `system/source/assets/policies/server`.
-- Setup scripts: `system/source/assets/scripts`.
+- Shared dotfiles: `system/source/dotfiles/common`.
+- Desktop dotfiles: `system/source/dotfiles/desktop`.
+- Server dotfiles: `system/source/dotfiles/server`.
+- Policies: `system/source/policies/common`, `system/source/policies/desktop`, and `system/source/policies/server`.
+- Setup scripts: `system/source/scripts`.
 - Use Bun for setup scripts.
-- Shared modules: `system/source/assets/modules`.
-- Host configurations: `system/source/assets/hosts`.
-- Hardware files: `system/source/assets/hosts/<profile>-hardware.nix`.
+- Shared modules: `system/source/modules`.
+- Host configurations: `system/source/hosts`.
+- Hardware files: `system/source/hosts/<profile>-hardware.nix`.
 - Replace hardware templates with `nixos-generate-config` output.
 - Never commit secrets.
 - Never commit passwords.
 - Set passwords manually.
 - Do not add apt or `mise bootstrap` setup.
 - Sign in to 1Password manually.
-- Auth script: `system/source/assets/scripts/setup-authentication.ts`.
+- Auth script: `system/source/scripts/setup-authentication.ts`.
 - Default GitHub reference: `op://Personal/GitHub/token`.
 - Desktop SSH key: `provision-personal`.
 - Development tasks: `development/mise.toml`.
@@ -68,7 +68,7 @@ documentation/                       Guides
 - Keep machine code independent from development code.
 - Target configurations must not reference `development/`.
 - Flake files: `system/flake.nix` and `system/flake.lock`.
-- Local packages: `system/source/assets/packages`.
+- Local packages: `system/source/packages`.
 - Track deferred design work in `documentation/ideas.md`.
 - Run development commands with `mise -C development`.
 - Permit unfree packages for 1Password and Vivaldi only.

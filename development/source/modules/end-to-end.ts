@@ -56,7 +56,7 @@ const SERVER_CHECKLIST = [
 function buildEndToEndVirtualMachineExpression(options: EndToEndVirtualMachineExpressionOptions): string {
     const repositoryRoot = resolve(options.repositoryRoot);
     const flakeReference = quoteNixString(`path:${repositoryRoot}/system`);
-    const modulePath = quoteNixString(`${repositoryRoot}/system/source/assets/tests/end-to-end-virtual-machine.nix`);
+    const modulePath = quoteNixString(`${repositoryRoot}/system/source/tests/end-to-end-virtual-machine.nix`);
 
     return [
         "let",

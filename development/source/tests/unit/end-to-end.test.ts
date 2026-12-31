@@ -137,7 +137,7 @@ describe("end-to-end helpers", () => {
         });
 
         expect(expression).toContain(`path:${TEST_REPOSITORY}/system`);
-        expect(expression).toContain(`${TEST_REPOSITORY}/system/source/assets/tests/end-to-end-virtual-machine.nix`);
+        expect(expression).toContain(`${TEST_REPOSITORY}/system/source/tests/end-to-end-virtual-machine.nix`);
         expect(expression).toContain('profile = "desktop"');
         expect(expression).toContain('username = "hursh"');
         expect(expression).toContain(TEST_PUBLIC_KEY);

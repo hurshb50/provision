@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const AUTH_SCRIPT_URL = new URL("../../../../system/source/assets/scripts/setup-authentication.ts", import.meta.url);
+const AUTH_SCRIPT_URL = new URL("../../../../system/source/scripts/setup-authentication.ts", import.meta.url);
 const AUTH_SCRIPT_PATH = fileURLToPath(AUTH_SCRIPT_URL);
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const EXECUTABLE_MODE = 0o755;

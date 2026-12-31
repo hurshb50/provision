@@ -67,7 +67,7 @@ The `Super` key is the Windows or Command key.
 
 ## Configuration files
 
-Dotfiles live in `system/source/assets/dotfiles/desktop/`.
+Dotfiles live in `system/source/dotfiles/desktop/`.
 
 - `.config/hypr/hyprland.lua`: main Hyprland config.
 - `.config/hypr/hyprpaper.conf`: wallpaper.

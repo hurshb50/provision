@@ -77,8 +77,8 @@ mise -C development run test-integration -- desktop
 mise -C development run test-integration -- all
 ```
 
-The server virtual machine test lives in `system/source/assets/tests/server-virtual-machine.nix`.
-The desktop virtual machine test lives in `system/source/assets/tests/desktop-virtual-machine.nix`.
+The server virtual machine test lives in `system/source/tests/server-virtual-machine.nix`.
+The desktop virtual machine test lives in `system/source/tests/desktop-virtual-machine.nix`.
 Both boot NixOS and check system state.
 
 The server virtual machine test checks:

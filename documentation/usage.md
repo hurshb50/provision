@@ -27,10 +27,10 @@ Clone the repository and replace the template:
 git clone https://github.com/hurshb50/provision.git ~/workspaces/provision
 cd ~/workspaces/provision
 cp /etc/nixos/hardware-configuration.nix \
-  system/source/assets/hosts/desktop-hardware.nix
+  system/source/hosts/desktop-hardware.nix
 ```
 
-Use `system/source/assets/hosts/server-hardware.nix` for the server profile.
+Use `system/source/hosts/server-hardware.nix` for the server profile.
 
 Build and activate:
 

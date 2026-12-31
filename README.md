@@ -14,7 +14,7 @@ git clone https://github.com/hurshb50/provision.git ~/workspaces/provision
 cd ~/workspaces/provision
 ```
 
-3. Copy `nixos-generate-config` output to `system/source/assets/hosts/desktop-hardware.nix` or `system/source/assets/hosts/server-hardware.nix`.
+3. Copy `nixos-generate-config` output to `system/source/hosts/desktop-hardware.nix` or `system/source/hosts/server-hardware.nix`.
 4. Rebuild with the profile:
 
 ```bash

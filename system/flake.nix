@@ -27,9 +27,9 @@
     in
     {
       nixosConfigurations = {
-        desktop = mkSystem ./source/assets/hosts/desktop.nix;
-        server = mkSystem ./source/assets/hosts/server.nix;
+        desktop = mkSystem ./source/hosts/desktop.nix;
+        server = mkSystem ./source/hosts/server.nix;
       };
-      checks = import ./source/assets/tests/checks.nix { inherit nixpkgs self home-manager; };
+      checks = import ./source/tests/checks.nix { inherit nixpkgs self home-manager; };
     };
 }

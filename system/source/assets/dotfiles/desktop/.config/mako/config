@@ -1,0 +1,14 @@
+font=Nunito 12
+background-color=#282828f2
+text-color=#d4be98
+border-color=#504945
+border-size=2
+border-radius=8
+padding=12
+margin=10
+width=380
+max-visible=5
+max-history=5
+default-timeout=10000
+anchor=top-right
+layer=overlay

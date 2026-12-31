@@ -7,7 +7,6 @@
   };
 
   networking.networkmanager.enable = true;
-  services.blueman.enable = true;
 
   services.pipewire = {
     enable = true;
@@ -47,11 +46,14 @@
 
   security.pam.services.hyprlock = { };
 
-  services.displayManager.sddm = {
+  services.displayManager.regreet = {
     enable = true;
-    wayland.enable = true;
+    font = {
+      name = "Nunito";
+      package = pkgs.nunito;
+      size = 16;
+    };
   };
-  services.displayManager.defaultSession = "hyprland";
 
   xdg.portal.config.hyprland.default = [ "hyprland" "gtk" ];
   xdg.terminal-exec = {
@@ -80,10 +82,12 @@
     jq
     hyprpaper
     hyprsunset
-    pavucontrol
+    mako
+    networkmanagerapplet
+    overskride
     playerctl
+    pwvucontrol
     slurp
-    swaynotificationcenter
     swayosd
     vivaldi
     waybar

@@ -66,8 +66,7 @@ in
     "hypr/hyprlock.conf".source = ../dotfiles/desktop/.config/hypr/hyprlock.conf;
     "hypr/hyprpaper.conf".source = ../dotfiles/desktop/.config/hypr/hyprpaper.conf;
     "hypr/hyprsunset.conf".source = ../dotfiles/desktop/.config/hypr/hyprsunset.conf;
-    "swaync/config.json".source = ../dotfiles/desktop/.config/swaync/config.json;
-    "swaync/style.css".source = ../dotfiles/desktop/.config/swaync/style.css;
+    "mako/config".source = ../dotfiles/desktop/.config/mako/config;
     "waybar/config.json".source = ../dotfiles/desktop/.config/waybar/config.json;
     "waybar/style.css".source = ../dotfiles/desktop/.config/waybar/style.css;
     "zed/settings.json".source = ../dotfiles/desktop/.config/zed/settings.json;

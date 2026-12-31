@@ -39,7 +39,6 @@ pkgs.testers.runNixOSTest {
 
     for command in [
         "1password",
-        "blueman-manager",
         "brightnessctl",
         "bun",
         "cliphist",
@@ -48,16 +47,18 @@ pkgs.testers.runNixOSTest {
         "git",
         "grim",
         "Hyprland",
-        "jq",
         "hyprlock",
         "hyprpaper",
         "hyprsunset",
-        "nmtui",
+        "jq",
+        "mako",
+        "makoctl",
+        "nm-connection-editor",
         "op",
-        "pavucontrol",
+        "overskride",
         "playerctl",
+        "pwvucontrol",
         "slurp",
-        "swaync",
         "swayosd-client",
         "thunar",
         "vivaldi",
@@ -69,8 +70,14 @@ pkgs.testers.runNixOSTest {
 
     machine.succeed("test -e /home/hursh/.config/systemd/user/hyprpolkitagent.service")
     machine.succeed("test -e /etc/systemd/system/display-manager.service")
+    machine.succeed("test -s /etc/greetd/regreet.toml")
+    machine.succeed("systemctl is-enabled greetd.service")
     machine.fail("command -v gnome-shell")
     machine.fail("command -v hydrapaper")
+    machine.fail("command -v blueman-manager")
+    machine.fail("command -v swaync")
+    machine.fail("command -v pavucontrol")
+    machine.fail("command -v sddm")
 
     for path in [
         "/etc/vivaldi/policies/managed/extensions.json",
@@ -115,9 +122,8 @@ pkgs.testers.runNixOSTest {
         ".config/hypr/hyprlock.conf",
         ".config/hypr/hyprpaper.conf",
         ".config/hypr/hyprsunset.conf",
+        ".config/mako/config",
         ".config/oh-my-posh/oh-my-posh.toml",
-        ".config/swaync/config.json",
-        ".config/swaync/style.css",
         ".config/waybar/config.json",
         ".config/waybar/style.css",
         ".config/zed/AGENTS.md",
@@ -136,6 +142,7 @@ pkgs.testers.runNixOSTest {
     )
     machine.succeed("grep -q Nunito /home/hursh/.config/gtk-3.0/settings.ini")
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q mako /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q mpris /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q 'CPU' /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q 'RAM' /home/hursh/.config/waybar/config.json")

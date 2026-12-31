@@ -52,8 +52,8 @@ sudo passwd hursh
 
 The desktop profile provides:
 
-- Hyprland with SDDM
-- Waybar status bar and SwayNC notifications
+- Hyprland with Greetd and ReGreet
+- Waybar status bar and Mako notifications
 - Fuzzel launcher and Thunar file manager
 - Vivaldi with vertical tabs, auto-hide UI, about:blank pages, and managed policies
 - Ghostty terminal
@@ -221,7 +221,7 @@ Manual desktop validation:
 - Wallpaper and Waybar appear.
 - `Super+R` opens Fuzzel; `Super+E` opens Thunar.
 - `Super+L` locks and unlocks the session.
-- Notifications and Bluetooth manager work.
+- Mako notifications and Overskride work.
 - Fonts render.
 - Vivaldi policies and preferences exist.
 - Vivaldi opens with vertical tabs and the custom theme.

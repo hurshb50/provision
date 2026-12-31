@@ -281,9 +281,12 @@ describe("end-to-end helpers", () => {
         expect(desktopLabels).toContain("Vivaldi");
         expect(desktopLabels).toContain("Hyprland");
         expect(desktopLabels).toContain("Waybar");
-        expect(desktopLabels).toContain("SwayNC");
+        expect(desktopLabels).toContain("Mako");
         expect(desktopLabels).toContain("Thunar");
-        expect(desktopLabels).toContain("Blueman");
+        expect(desktopLabels).toContain("Overskride");
+        expect(desktopLabels).toContain("Pwvucontrol");
+        expect(desktopLabels).toContain("Network editor");
+        expect(desktopLabels).toContain("ReGreet");
         expect(desktopLabels).toContain("Zed");
         expect(desktopLabels).toContain("Vivaldi policy");
         expect(desktopLabels).toContain("Vivaldi extensions");

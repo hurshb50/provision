@@ -317,16 +317,28 @@ function prechecksFor(profile: string): Array<Precheck> {
             label: "Waybar",
         },
         {
-            command: "command -v swaync",
-            label: "SwayNC",
+            command: "command -v mako",
+            label: "Mako",
         },
         {
             command: "command -v thunar",
             label: "Thunar",
         },
         {
-            command: "command -v blueman-manager",
-            label: "Blueman",
+            command: "command -v overskride",
+            label: "Overskride",
+        },
+        {
+            command: "command -v pwvucontrol",
+            label: "Pwvucontrol",
+        },
+        {
+            command: "command -v nm-connection-editor",
+            label: "Network editor",
+        },
+        {
+            command: "test -s /etc/greetd/regreet.toml",
+            label: "ReGreet",
         },
         {
             command: "command -v zeditor",

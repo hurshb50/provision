@@ -10,8 +10,8 @@ let
   autoLogin =
     if profile == "desktop" then
       {
-        services.displayManager.autoLogin = {
-          enable = true;
+        services.greetd.settings.initial_session = {
+          command = "${base.config.programs.hyprland.package}/bin/start-hyprland";
           user = username;
         };
       }

@@ -30,15 +30,13 @@
       "paused": "󰏤"
     }
   },
-
-
   "network": {
     "format-wifi": "󰤨",
     "format-ethernet": "󰈀",
     "format-disconnected": "󰤭",
     "tooltip-format": "{ifname} via {gwaddr}",
     "tooltip-format-wifi": "{essid} ({signalStrength}%)",
-    "on-click": "ghostty -e nmtui"
+    "on-click": "nm-connection-editor"
   },
   "bluetooth": {
     "format": "󰂯",
@@ -47,13 +45,13 @@
     "format-no-controller": "󰂯",
     "tooltip-format": "Bluetooth",
     "tooltip-format-connected": "Bluetooth",
-    "on-click": "blueman-manager"
+    "on-click": "overskride"
   },
   "pulseaudio": {
     "format": "󰕾",
     "format-muted": "󰝟",
     "tooltip-format": "{desc}",
-    "on-click": "pavucontrol"
+    "on-click": "pwvucontrol"
   },
   "battery": {
     "states": {

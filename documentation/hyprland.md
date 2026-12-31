@@ -29,7 +29,7 @@ The `Super` key is the Windows or Command key.
 | `Super + Space` | Toggle floating |
 | `Super + F` | Toggle fullscreen |
 | `Super + L` | Lock screen |
-| `Super + N` | Toggle notifications |
+| `Super + N` | Dismiss notifications |
 | `Super + V` | Clipboard history |
 | `Super + S` | Screenshot area |
 | `Super + Shift + S` | Screenshot screen |
@@ -47,7 +47,7 @@ The `Super` key is the Windows or Command key.
 ## Everyday tools
 
 - Waybar: status bar on the primary monitor with workspaces, media, network, Bluetooth, volume, and clock.
-- SwayNC: notifications and notification center.
+- Mako: notification popups and small history.
 - Fuzzel: app launcher and clipboard picker.
 - Thunar: file manager.
 - Hyprpaper: wallpaper.
@@ -57,8 +57,9 @@ The `Super` key is the Windows or Command key.
 - Cliphist: clipboard history.
 - Grim and Slurp: screenshots.
 - SwayOSD: volume and brightness popups.
-- Blueman: Bluetooth manager and tray icon.
-- Pavucontrol: sound settings.
+- Overskride: Bluetooth manager.
+- Pwvucontrol: sound settings.
+- NetworkManager connection editor: network settings.
 
 ## Configuration files
 
@@ -70,7 +71,7 @@ Configs live in `system/source/assets/dotfiles/desktop/.config/`.
 - `hypr/hyprsunset.conf`: night light.
 - `waybar/config.json` and `style.css`: status bar.
 - `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
-- `swaync/config.json` and `style.css`: notifications.
+- `mako/config`: notifications.
 - `fuzzel/fuzzel.ini`: app launcher.
 
 ## Reload changes
@@ -85,5 +86,5 @@ Restart individual tools after config changes:
 
 ```bash
 pkill waybar && waybar-primary
-pkill swaync && swaync
+pkill mako && mako
 ```

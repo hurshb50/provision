@@ -131,8 +131,15 @@ pkgs.testers.runNixOSTest {
         ".config/zed/settings.json",
         ".gitconfig",
         ".local/bin/waybar-primary",
+        ".local/share/applications/com.mitchellh.ghostty.desktop",
+        ".local/share/applications/com.onepassword.OnePassword.desktop",
+        ".local/share/applications/com.saivert.pwvucontrol.desktop",
+        ".local/share/applications/dev.zed.Zed.desktop",
+        ".local/share/applications/io.github.kaii_lb.Overskride.desktop",
         ".local/share/applications/thunar-bulk-rename.desktop",
         ".local/share/applications/thunar-settings.desktop",
+        ".local/share/applications/thunar.desktop",
+        ".local/share/applications/vivaldi-stable.desktop",
         ".local/share/backgrounds/horizontal-wallpaper.jpeg",
         ".local/share/backgrounds/vertical-wallpaper.jpeg",
         ".ssh/config",
@@ -157,6 +164,20 @@ pkgs.testers.runNixOSTest {
     machine.succeed(
         "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-settings.desktop"
     )
+
+    for entry in [
+        ("com.mitchellh.ghostty.desktop", "Terminal"),
+        ("com.onepassword.OnePassword.desktop", "Passwords"),
+        ("com.saivert.pwvucontrol.desktop", "Sound"),
+        ("dev.zed.Zed.desktop", "Editor"),
+        ("io.github.kaii_lb.Overskride.desktop", "Bluetooth"),
+        ("thunar.desktop", "Files"),
+        ("vivaldi-stable.desktop", "Browser"),
+    ]:
+        path, name = entry
+        machine.succeed(
+            f"grep -q '^Name={name}' /home/hursh/.local/share/applications/{path}"
+        )
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")
     t.assertIn(

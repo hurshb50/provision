@@ -1,6 +1,18 @@
 { config, lib, pkgs, ... }:
 let
   vivaldiSettings = pkgs.callPackage ../packages/vivaldi-settings.nix { };
+
+  desktopEntry =
+    {
+      id,
+      label,
+      source,
+    }:
+    pkgs.runCommand "generic-desktop-${id}" { } ''
+      sed -e '/^Name\[/d' -e '/^GenericName\[/d' ${source} > $out
+      sed -i '1,/^Name=/{s/^Name=.*/Name=${label}/}' $out
+      sed -i '1,/^GenericName=/{s/^GenericName=.*/GenericName=${label}/}' $out
+    '';
 in
 {
   imports = [ ./home-common.nix ];
@@ -53,6 +65,31 @@ in
   };
 
   xdg.dataFile = {
+    "applications/com.mitchellh.ghostty.desktop".source = desktopEntry {
+      id = "com.mitchellh.ghostty.desktop";
+      label = "Terminal";
+      source = "${pkgs.ghostty}/share/applications/com.mitchellh.ghostty.desktop";
+    };
+    "applications/com.onepassword.OnePassword.desktop".source = desktopEntry {
+      id = "com.onepassword.OnePassword.desktop";
+      label = "Passwords";
+      source = "${pkgs._1password-gui}/share/applications/com.onepassword.OnePassword.desktop";
+    };
+    "applications/com.saivert.pwvucontrol.desktop".source = desktopEntry {
+      id = "com.saivert.pwvucontrol.desktop";
+      label = "Sound";
+      source = "${pkgs.pwvucontrol}/share/applications/com.saivert.pwvucontrol.desktop";
+    };
+    "applications/dev.zed.Zed.desktop".source = desktopEntry {
+      id = "dev.zed.Zed.desktop";
+      label = "Editor";
+      source = "${pkgs.zed-editor}/share/applications/dev.zed.Zed.desktop";
+    };
+    "applications/io.github.kaii_lb.Overskride.desktop".source = desktopEntry {
+      id = "io.github.kaii_lb.Overskride.desktop";
+      label = "Bluetooth";
+      source = "${pkgs.overskride}/share/applications/io.github.kaii_lb.Overskride.desktop";
+    };
     "applications/thunar-bulk-rename.desktop".text = ''
       [Desktop Entry]
       Hidden=true
@@ -61,6 +98,16 @@ in
       [Desktop Entry]
       Hidden=true
     '';
+    "applications/thunar.desktop".source = desktopEntry {
+      id = "thunar.desktop";
+      label = "Files";
+      source = "${pkgs.thunar}/share/applications/thunar.desktop";
+    };
+    "applications/vivaldi-stable.desktop".source = desktopEntry {
+      id = "vivaldi-stable.desktop";
+      label = "Browser";
+      source = "${pkgs.vivaldi}/share/applications/vivaldi-stable.desktop";
+    };
     "backgrounds/horizontal-wallpaper.jpeg".source =
       ../dotfiles/desktop/.local/share/backgrounds/horizontal-wallpaper.jpeg;
     "backgrounds/vertical-wallpaper.jpeg".source =

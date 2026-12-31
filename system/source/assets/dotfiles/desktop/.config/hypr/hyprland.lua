@@ -26,6 +26,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     hl.exec_cmd("swayosd-server")
+    hl.exec_cmd("hypridle")
     hl.exec_cmd("hyprsunset")
     hl.exec_cmd("1password --silent")
 end)
@@ -96,11 +97,11 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + SPACE", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
-hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit())
 
 -- Session tools.
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("makoctl dismiss --all"))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("hyprshutdown"))
 
 -- Move focus with SUPER + arrows.
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))
@@ -144,14 +145,12 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Screenshots: copy to clipboard.
-hl.bind(
-    mainMod .. " + S",
-    hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'")
-)
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("sh -c 'grim - | wl-copy'"))
-hl.bind("Print", hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("sh -c 'grim - | wl-copy'"))
+-- Screenshots and screen recording.
+hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprscreenshot --notify"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprscreenshot --all --notify"))
+hl.bind("Print", hl.dsp.exec_cmd("hyprscreenshot --notify"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprscreenshot --all --notify"))
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("/home/hursh/.local/bin/screenrecord"))
 
 -- Sound and brightness.
 hl.bind(

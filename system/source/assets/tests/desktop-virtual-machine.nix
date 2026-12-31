@@ -44,25 +44,28 @@ pkgs.testers.runNixOSTest {
         "fuzzel",
         "ghostty",
         "git",
-        "grim",
         "Hyprland",
+        "hypridle",
         "hyprlock",
         "hyprpaper",
+        "hyprscreenshot",
+        "hyprshutdown",
         "hyprsunset",
         "jq",
         "mako",
         "makoctl",
         "nm-connection-editor",
+        "notify-send",
         "op",
         "overskride",
         "playerctl",
         "pwvucontrol",
-        "slurp",
         "swayosd-client",
         "thunar",
         "vivaldi",
         "waybar",
         "wl-copy",
+        "wl-screenrec",
         "zeditor",
     ]:
         machine.succeed(f"command -v {command}")
@@ -72,6 +75,8 @@ pkgs.testers.runNixOSTest {
     machine.succeed("test -s /etc/greetd/regreet.toml")
     machine.succeed("systemctl is-enabled greetd.service")
     machine.fail("command -v gnome-shell")
+    machine.fail("command -v grim")
+    machine.fail("command -v slurp")
     machine.fail("command -v hydrapaper")
     machine.fail("command -v blueman-manager")
     machine.fail("command -v swaync")
@@ -119,6 +124,7 @@ pkgs.testers.runNixOSTest {
         ".config/fuzzel/fuzzel.ini",
         ".config/ghostty/config",
         ".config/gtk-3.0/settings.ini",
+        ".config/hypr/hypridle.conf",
         ".config/hypr/hyprland.lua",
         ".config/hypr/hyprlock.conf",
         ".config/hypr/hyprpaper.conf",
@@ -131,6 +137,7 @@ pkgs.testers.runNixOSTest {
         ".config/zed/keymap.json",
         ".config/zed/settings.json",
         ".gitconfig",
+        ".local/bin/screenrecord",
         ".local/bin/waybar-primary",
         ".local/share/applications/com.mitchellh.ghostty.desktop",
         ".local/share/applications/com.onepassword.OnePassword.desktop",
@@ -154,6 +161,10 @@ pkgs.testers.runNixOSTest {
     machine.succeed("grep -q Nunito /home/hursh/.config/gtk-3.0/settings.ini")
     machine.succeed("grep -q '^icons-enabled=no' /home/hursh/.config/fuzzel/fuzzel.ini")
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q hypridle /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q hyprscreenshot /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q hyprshutdown /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q hyprlock /home/hursh/.config/hypr/hypridle.conf")
     machine.succeed("grep -q mako /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q mpris /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q 'CPU' /home/hursh/.config/waybar/config.json")
@@ -161,6 +172,7 @@ pkgs.testers.runNixOSTest {
     machine.fail("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
+    machine.succeed("test -x /home/hursh/.local/bin/screenrecord")
     machine.succeed(
         "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-bulk-rename.desktop"
     )

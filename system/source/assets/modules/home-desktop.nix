@@ -29,6 +29,10 @@ in
   };
 
   home.file = {
+    ".local/bin/screenrecord" = {
+      executable = true;
+      source = ../dotfiles/desktop/.local/bin/screenrecord;
+    };
     ".local/bin/waybar-primary" = {
       executable = true;
       source = ../dotfiles/desktop/.local/bin/waybar-primary;
@@ -122,6 +126,7 @@ in
   xdg.configFile = {
     "fuzzel/fuzzel.ini".source = ../dotfiles/desktop/.config/fuzzel/fuzzel.ini;
     "ghostty/config".source = ../dotfiles/desktop/.config/ghostty/config;
+    "hypr/hypridle.conf".source = ../dotfiles/desktop/.config/hypr/hypridle.conf;
     "hypr/hyprland.lua".source = ../dotfiles/desktop/.config/hypr/hyprland.lua;
     "hypr/hyprlock.conf".source = ../dotfiles/desktop/.config/hypr/hyprlock.conf;
     "hypr/hyprpaper.conf".source = ../dotfiles/desktop/.config/hypr/hyprpaper.conf;

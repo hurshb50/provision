@@ -1,4 +1,9 @@
 { pkgs, ... }:
+let
+  hyprgraphics = pkgs.callPackage ../packages/hyprgraphics.nix { };
+  hyprtoolkit = pkgs.callPackage ../packages/hyprtoolkit.nix { inherit hyprgraphics; };
+  hyprscreenshot = pkgs.callPackage ../packages/hyprscreenshot.nix { inherit hyprtoolkit; };
+in
 {
   hardware.graphics.enable = true;
   hardware.bluetooth = {
@@ -76,21 +81,24 @@
     brightnessctl
     fuzzel
     ghostty
-    grim
+    hypridle
     hyprlock
-    jq
     hyprpaper
+    hyprscreenshot
+    hyprshutdown
     hyprsunset
+    jq
+    libnotify
     mako
     networkmanagerapplet
     overskride
     playerctl
     pwvucontrol
-    slurp
     swayosd
     vivaldi
     waybar
     wl-clipboard
+    wl-screenrec
     yaru-theme
     zed-editor
   ];

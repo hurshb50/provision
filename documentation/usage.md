@@ -59,7 +59,8 @@ The desktop profile provides:
 - Ghostty terminal
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
-- Wallpapers, Hyprpaper, Hyprlock, and Hyprsunset
+- Wallpapers, Hyprpaper, Hyprlock, Hypridle, and Hyprsunset
+- Hyprscreenshot and Wl-screenrec
 - Bluetooth and NetworkManager
 - 1Password GUI and CLI
 - 1Password SSH agent

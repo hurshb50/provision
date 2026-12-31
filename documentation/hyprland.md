@@ -30,10 +30,13 @@ The `Super` key is the Windows or Command key.
 | `Super + F` | Toggle fullscreen |
 | `Super + L` | Lock screen |
 | `Super + N` | Dismiss notifications |
+| `Super + Shift + M` | Log out |
 
-| `Super + S` | Screenshot area |
-| `Super + Shift + S` | Screenshot screen |
-| `Super + Shift + M` | Exit Hyprland |
+| Keys | Action |
+| --- | --- |
+| `Super + S` | Screenshot |
+| `Super + Shift + S` | Screenshot all screens |
+| `Super + Shift + R` | Toggle screen recording |
 
 | Keys | Action |
 | --- | --- |
@@ -52,10 +55,13 @@ The `Super` key is the Windows or Command key.
 - Thunar: file manager.
 - Hyprpaper: wallpaper.
 - Hyprlock: lock screen.
+- Hypridle: auto-lock and screen off.
 - Hyprsunset: night light schedule.
 - Hyprpolkitagent: system password prompts.
+- Hyprshutdown: graceful logout.
 
-- Grim and Slurp: screenshots.
+- Hyprscreenshot: screenshots with annotation.
+- Wl-screenrec: screen recording.
 - SwayOSD: volume and brightness popups.
 - Overskride: Bluetooth manager.
 - Pwvucontrol: sound settings.
@@ -68,9 +74,11 @@ Configs live in `system/source/assets/dotfiles/desktop/.config/`.
 - `hypr/hyprland.lua`: main Hyprland config.
 - `hypr/hyprpaper.conf`: wallpaper.
 - `hypr/hyprlock.conf`: lock screen.
+- `hypr/hypridle.conf`: idle timing.
 - `hypr/hyprsunset.conf`: night light.
 - `waybar/config.json` and `style.css`: status bar.
 - `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
+- `.local/bin/screenrecord`: starts and stops recording.
 - `mako/config`: notifications.
 - `fuzzel/fuzzel.ini`: app launcher.
 
@@ -87,4 +95,5 @@ Restart individual tools after config changes:
 ```bash
 pkill waybar && waybar-primary
 pkill mako && mako
+pkill hypridle && hypridle
 ```

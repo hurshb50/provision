@@ -11,7 +11,7 @@ For each direct dependency used by the selected code:
 - Name the dependency and briefly explain it for a beginner.
 - Explain what role it plays in this code.
 
-Use plain language. Assume the reader is unfamiliar with the terms.
+Assume the reader is unfamiliar with the terms.
 Keep explanations brief and focused on the selected code.
 Include file locations when available.
 Do not show dependency definitions or trace callers.

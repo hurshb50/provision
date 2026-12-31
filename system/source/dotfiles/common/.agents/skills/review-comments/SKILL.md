@@ -54,10 +54,10 @@ Explain each open review comment, judge it, and draft its reply.
 
 ## Other skills
 
-- `code-dependency-graph`: Unfamiliar libraries
+- `trace-code-dependencies`: Unfamiliar libraries
 - `explain-code`: Going deeper
 - `teach-concept`: New concepts
-- `rephrase-last-message`: When I'm confused
+- `rephrase-last-message`: When explanation fails
 - `plan-tests`: Test comments
 - `draft-pull-request`: Stack updates
 
@@ -66,7 +66,6 @@ Explain each open review comment, judge it, and draft its reply.
 - Same section order every time
 - Assume I know nothing about the pull request
 - Assume I know nothing about the libraries
-- Define every name before use
 - Include classes, parameters, flags and methods
 - Call out misleading names
 - Verify each definition in code

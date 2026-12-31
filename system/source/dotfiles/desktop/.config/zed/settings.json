@@ -16,7 +16,9 @@
       "provider": "deepseek",
     },
   },
-  "agent_buffer_font_size": 14,
+  "agent_buffer_font_size": 16,
+  "agent_ui_font_family": "Nunito",
+  "agent_ui_font_size": 16,
   "auto_install_extensions": {
     "catppuccin-icons": true,
     "rust-and-brown": true,

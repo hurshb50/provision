@@ -1,16 +1,18 @@
 ---
 name: rephrase-last-message
-description: Rephrase the last agent message without changing its meaning.
+description: Retry the last explanation with a different approach when it failed.
+disable-model-invocation: true
 ---
 
 # Rephrase Last Message
 
-I don't understand your last message. You assumed too much about what I know. Now I'm confused. Rephrase it.
+My last explanation failed. Explain it again with a different approach.
 
-## The rephrasing
+## Retry
 
-- Define technical terms before using them
-- Keep the original meaning and facts
-- Keep necessary caveats and code references
+- Do not reuse the previous structure or wording
+- Do not just rephrase the previous response
+- Change the starting point, order, or presentation method
+- Keep the same facts, caveats, and code references
 - Add no new claims or suggestions
-- Output only the rephrased message
+- Output only the new explanation

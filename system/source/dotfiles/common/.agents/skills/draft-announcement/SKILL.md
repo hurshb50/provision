@@ -1,11 +1,11 @@
 ---
 name: draft-announcement
-description: Draft a Slack post about a change, in Hursh's style, for him to send.
+description: Draft a post about a change, in Hursh's style, for Slack, Microsoft Teams, Discord, etc.
 ---
 
 # Draft Announcement
 
-Draft a Slack post. I send it.
+Draft a post for Slack, Microsoft Teams, Discord, etc. I send it.
 
 ## Main Post
 

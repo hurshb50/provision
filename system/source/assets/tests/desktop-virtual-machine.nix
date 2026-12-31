@@ -160,6 +160,7 @@ pkgs.testers.runNixOSTest {
     )
     machine.succeed("grep -q Nunito /home/hursh/.config/gtk-3.0/settings.ini")
     machine.succeed("grep -q '^icons-enabled=no' /home/hursh/.config/fuzzel/fuzzel.ini")
+    machine.succeed("grep -q '^sort-result=no' /home/hursh/.config/fuzzel/fuzzel.ini")
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hypridle /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hyprscreenshot /home/hursh/.config/hypr/hyprland.lua")

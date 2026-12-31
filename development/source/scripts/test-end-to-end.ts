@@ -918,7 +918,8 @@ function mapNixPortablePath(storePath: string): string {
  * const paths = await prepareVm(firmware);
  */
 async function prepareVm(firmware: FirmwarePaths): Promise<VmPaths> {
-    const cacheDirectory = join(homedir(), INSTALLER_CACHE_DIRECTORY_RELATIVE);
+    const homeDirectory = homedir();
+    const cacheDirectory = join(homeDirectory, INSTALLER_CACHE_DIRECTORY_RELATIVE);
     await mkdir(cacheDirectory, { recursive: true });
     const directoryPrefix = join(cacheDirectory, "installer-vm-");
     const directory = await mkdtemp(directoryPrefix);

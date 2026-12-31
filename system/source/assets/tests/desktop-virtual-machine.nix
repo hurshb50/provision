@@ -174,6 +174,9 @@ pkgs.testers.runNixOSTest {
     machine.fail("grep -q 'RAM' /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
+    machine.fail("grep -q network /home/hursh/.config/waybar/config.json")
+    machine.fail("grep -q bluetooth /home/hursh/.config/waybar/config.json")
+    machine.fail("grep -q pulseaudio /home/hursh/.config/waybar/config.json")
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
     machine.succeed(
         "grep -q '^Exec=systemctl reboot' /home/hursh/.local/share/applications/restart.desktop"

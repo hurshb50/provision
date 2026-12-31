@@ -6,7 +6,7 @@
   "spacing": 8,
   "modules-left": ["hyprland/workspaces", "mpris"],
   "modules-center": ["hyprland/window"],
-  "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "clock"],
+  "modules-right": ["battery", "clock"],
   "hyprland/workspaces": {
     "format": "{id}",
     "all-outputs": true,
@@ -30,29 +30,7 @@
       "paused": "󰏤"
     }
   },
-  "network": {
-    "format-wifi": "󰤨",
-    "format-ethernet": "󰈀",
-    "format-disconnected": "󰤭",
-    "tooltip-format": "{ifname} via {gwaddr}",
-    "tooltip-format-wifi": "{essid} ({signalStrength}%)",
-    "on-click": "nm-connection-editor"
-  },
-  "bluetooth": {
-    "format": "󰂯",
-    "format-disabled": "󰂲",
-    "format-connected": "󰂯",
-    "format-no-controller": "󰂯",
-    "tooltip-format": "Bluetooth",
-    "tooltip-format-connected": "Bluetooth",
-    "on-click": "overskride"
-  },
-  "pulseaudio": {
-    "format": "󰕾",
-    "format-muted": "󰝟",
-    "tooltip-format": "{desc}",
-    "on-click": "pwvucontrol"
-  },
+
   "battery": {
     "states": {
       "warning": 30,

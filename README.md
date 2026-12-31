@@ -6,7 +6,7 @@ The desktop profile uses Hyprland on Wayland.
 
 ## Install
 
-Boot the NixOS ISO with network access.
+Boot the NixOS minimal ISO with network access.
 
 Install the desktop profile:
 

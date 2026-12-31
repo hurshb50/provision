@@ -8,11 +8,11 @@ import {
     buildNixBuildArguments,
     buildNixShellArguments,
     buildQemuArguments,
-    isoForProfile,
     isProfile,
     PROFILES,
     VM_OVMF_ATTRIBUTE,
     VM_QEMU_ATTRIBUTE,
+    vmIso,
 } from "../../modules/installer.ts";
 
 const TEST_SCRIPT_URL = new URL("../../scripts/test-end-to-end.ts", import.meta.url);
@@ -89,14 +89,8 @@ describe("installer VM helpers", () => {
         expect(other).toBe(false);
     });
 
-    it("selects the desktop graphical ISO", () => {
-        const iso = isoForProfile("desktop");
-        expect(iso.filename).toBe("nixos-graphical-26.11-x86_64-linux.iso");
-        expect(iso.url).toContain("latest-nixos-graphical-x86_64-linux.iso");
-    });
-
-    it("selects the server minimal ISO", () => {
-        const iso = isoForProfile("server");
+    it("selects the minimal installer ISO", () => {
+        const iso = vmIso();
         expect(iso.filename).toBe("nixos-minimal-26.11-x86_64-linux.iso");
         expect(iso.url).toContain("latest-nixos-minimal-x86_64-linux.iso");
     });

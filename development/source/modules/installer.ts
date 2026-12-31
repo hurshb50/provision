@@ -1,7 +1,7 @@
 const CPU_COUNT = 4;
-const DESKTOP_ISO_FILENAME = "nixos-graphical-26.11-x86_64-linux.iso";
-const DESKTOP_ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-graphical-x86_64-linux.iso";
 const DISK_SIZE = "30G";
+const ISO_FILENAME = "nixos-minimal-26.11-x86_64-linux.iso";
+const ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-minimal-x86_64-linux.iso";
 const MEMORY_MIB = 8192;
 const NIX_FEATURES = ["--extra-experimental-features", "nix-command flakes"];
 const OVMF_CODE_RELATIVE_PATH = "FV/OVMF_CODE.fd";
@@ -10,8 +10,6 @@ const PROFILES: Array<Profile> = ["desktop", "server"];
 const PROFILE_SET = new Set<string>(PROFILES);
 const QEMU_BINARY = "qemu-system-x86_64";
 const QEMU_IMAGE_BINARY = "qemu-img";
-const SERVER_ISO_FILENAME = "nixos-minimal-26.11-x86_64-linux.iso";
-const SERVER_ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-minimal-x86_64-linux.iso";
 const VM_OVMF_ATTRIBUTE = "packages.x86_64-linux.vm-ovmf";
 const VM_QEMU_ATTRIBUTE = "packages.x86_64-linux.vm-qemu";
 
@@ -120,32 +118,6 @@ function buildQemuArguments(options: QemuOptions): Array<string> {
 }
 
 /**
- * Returns the ISO for a profile.
- *
- * @param profile - Active profile.
- *
- * @returns ISO file name and download URL.
- *
- * @example
- * const iso = isoForProfile("desktop");
- */
-function isoForProfile(profile: Profile): Iso {
-    const desktop = profile === "desktop";
-
-    if (desktop) {
-        return {
-            filename: DESKTOP_ISO_FILENAME,
-            url: DESKTOP_ISO_URL,
-        };
-    }
-
-    return {
-        filename: SERVER_ISO_FILENAME,
-        url: SERVER_ISO_URL,
-    };
-}
-
-/**
  * Checks whether a value is a supported profile.
  *
  * @param value - Candidate profile name.
@@ -157,6 +129,21 @@ function isoForProfile(profile: Profile): Iso {
  */
 function isProfile(value: string): value is Profile {
     return PROFILE_SET.has(value);
+}
+
+/**
+ * Returns the installer VM ISO.
+ *
+ * @returns ISO file name and download URL.
+ *
+ * @example
+ * const iso = vmIso();
+ */
+function vmIso(): Iso {
+    return {
+        filename: ISO_FILENAME,
+        url: ISO_URL,
+    };
 }
 
 interface Iso {
@@ -204,12 +191,12 @@ export {
     buildNixBuildArguments,
     buildNixShellArguments,
     buildQemuArguments,
-    isoForProfile,
     isProfile,
     OVMF_CODE_RELATIVE_PATH,
     OVMF_VARS_RELATIVE_PATH,
     PROFILES,
     VM_OVMF_ATTRIBUTE,
     VM_QEMU_ATTRIBUTE,
+    vmIso,
 };
 export type { Iso, NixBuildOptions, NixShellOptions, Profile, QemuOptions };

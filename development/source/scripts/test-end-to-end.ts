@@ -57,7 +57,6 @@ import {
     buildNixShellArguments,
     buildQemuArguments,
     type Iso,
-    isoForProfile,
     isProfile,
     OVMF_CODE_RELATIVE_PATH,
     OVMF_VARS_RELATIVE_PATH,
@@ -65,6 +64,7 @@ import {
     type QemuOptions,
     VM_OVMF_ATTRIBUTE,
     VM_QEMU_ATTRIBUTE,
+    vmIso,
 } from "../modules/installer.ts";
 
 const EXIT_FAILURE = 1;
@@ -1264,7 +1264,7 @@ async function runInstallerVm(profile: Profile): Promise<void> {
     await warnIfDirty();
     writeProgress("Preparing VM dependencies...");
     const firmware = await findFirmware();
-    const iso = isoForProfile(profile);
+    const iso = vmIso();
     const isoPath = await ensureIso(iso);
     const vm = await prepareVm(firmware);
 

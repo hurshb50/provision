@@ -114,7 +114,7 @@ Keep desktop virtual machine builds selective and manual in CI.
 ## Installer test
 
 The installer flow is the `installer` subcommand of `test-end-to-end`.
-The command boots the NixOS 26.11 graphical ISO for desktop or the minimal ISO for server in a UEFI VM.
+The command boots the NixOS 26.11 minimal ISO in a UEFI VM.
 It creates a disposable 30 GiB disk, caches the ISO under `~/.cache/provision`, and uses user-mode networking.
 QEMU and OVMF come from the pinned system flake rather than host packages.
 Requirements:

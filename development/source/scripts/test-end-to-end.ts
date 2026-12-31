@@ -1,11 +1,14 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, open, readFile, rm } from "node:fs/promises";
+import { constants } from "node:fs";
+import { access, chmod, copyFile, mkdir, mkdtemp, open, readFile, rename, rm } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface, type Interface } from "node:readline";
 import { fileURLToPath } from "node:url";
+
+import { Argument, Command } from "commander";
 
 import {
     type Capabilities,
@@ -24,10 +27,8 @@ import {
     writeReport,
     writeSectionHeading,
     writeSuccess,
-    writeUsage,
     writeWarning,
 } from "../../../system/source/modules/terminal.ts";
-import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { requireCommands, runCommand } from "../modules/command.ts";
 import {
     buildEndToEndVirtualMachineExpression,
@@ -38,6 +39,8 @@ import {
     type ChecklistResult,
     DEFAULT_USERNAME,
     formatSshCommand,
+    installerChecklistFor,
+    installerInstructionsFor,
     instructionsFor,
     isDesktopProfile,
     parseChecklistAnswer,
@@ -48,6 +51,15 @@ import {
     VIRTUAL_MACHINE_REPOSITORY,
 } from "../modules/end-to-end.ts";
 import { pathExists } from "../modules/files.ts";
+import {
+    buildDiskCreateArguments,
+    buildQemuArguments,
+    type Iso,
+    isoForProfile,
+    isProfile,
+    type Profile,
+    type QemuOptions,
+} from "../modules/installer.ts";
 
 const EXIT_FAILURE = 1;
 const EXIT_INTERRUPT = 130;
@@ -72,16 +84,31 @@ const REMOVE_OPTIONS = {
 const QEMU_DESKTOP_OPTIONS = "";
 const QEMU_SERVER_OPTIONS = "-display none";
 const ARCHIVE_EXCLUDES = ["--exclude=.git", "--exclude=node_modules", "--exclude=.worktrees"];
+const INSTALLER_CACHE_DIRECTORY_RELATIVE = ".cache/provision";
 
-const USAGE = `Usage: bun source/scripts/test-end-to-end.ts <profile>
+const INSTALLER_FIRMWARE_CANDIDATES: Array<FirmwarePaths> = [
+    {
+        codePath: "/usr/share/OVMF/OVMF_CODE_4M.fd",
+        variablesPath: "/usr/share/OVMF/OVMF_VARS_4M.fd",
+    },
+    {
+        codePath: "/usr/share/OVMF/OVMF_CODE.fd",
+        variablesPath: "/usr/share/OVMF/OVMF_VARS.fd",
+    },
+    {
+        codePath: "/usr/share/edk2/x64/OVMF_CODE.4m.fd",
+        variablesPath: "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
+    },
+    {
+        codePath: "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd",
+        variablesPath: "/usr/share/edk2-ovmf/x64/OVMF_VARS.fd",
+    },
+];
 
-Run a manual end-to-end check in a disposable NixOS VM.
-
-Arguments:
-  profile  One of: ${PROFILES.join(", ")}
-
-Options:
-  -h, --help  Show this help.`;
+const INSTALLER_HOST_COMMANDS = ["curl", "git", "qemu-img", "qemu-system-x86_64"];
+const INSTALLER_KVM_ACCESS = constants.R_OK | constants.W_OK;
+const INSTALLER_KVM_PATH = "/dev/kvm";
+const INSTALLER_VARIABLES_MODE = 0o600;
 
 const CHECKLIST_LEGEND: Array<LegendEntry> = [
     {
@@ -100,6 +127,7 @@ const CHECKLIST_LEGEND: Array<LegendEntry> = [
     },
 ];
 
+let activeInstallerVm: null | ReturnType<typeof Bun.spawn> = null;
 let activeVirtualMachine: ChildProcess | null = null;
 let temporaryDirectory: null | string = null;
 let cleaned = false;
@@ -201,6 +229,76 @@ function buildChecklistRows(results: Array<ChecklistResult>): Array<Row> {
 }
 
 /**
+ * Builds the installer VM startup report.
+ *
+ * @param options - Profile and ISO file name.
+ *
+ * @returns Startup report.
+ *
+ * @example
+ * const report = buildInstallerReport({ isoFilename: "nixos.iso", profile: "desktop" });
+ */
+function buildInstallerReport(options: InstallerReportOptions): Report {
+    const installCommand = `sudo nix run github:hurshb50/provision#install -- ${options.profile}`;
+
+    return {
+        nextSteps: [
+            {
+                kind: "text",
+                text: "In the VM, connect to the network and run:",
+            },
+            {
+                command: installCommand,
+                kind: "command",
+            },
+            {
+                kind: "text",
+                text: "After the installer completes, run `sudo reboot` in the VM.",
+            },
+            {
+                kind: "text",
+                text: "After the installed system boots, answer the checklist on this terminal.",
+            },
+        ],
+        sections: [
+            {
+                rows: [
+                    {
+                        label: "Profile",
+                        value: `\`${options.profile}\``,
+                    },
+                    {
+                        label: "ISO",
+                        value: `\`${options.isoFilename}\``,
+                    },
+                    {
+                        label: "Disk",
+                        value: "30 GiB disposable qcow2",
+                    },
+                ],
+                title: "Installer VM",
+            },
+        ],
+        title: "Installer VM test",
+    };
+}
+
+/**
+ * Builds the profile argument for a subcommand.
+ *
+ * @returns Commander profile argument.
+ *
+ * @example
+ * const argument = buildProfileArgument();
+ */
+function buildProfileArgument(): Argument {
+    const argument = new Argument("<profile>", "Profile to test.");
+    argument.choices(PROFILES);
+
+    return argument;
+}
+
+/**
  * Builds a setup report.
  *
  * @param options - Report rows and instructions.
@@ -232,7 +330,7 @@ function buildSetupReport(options: SetupReportOptions): Report {
                 title: "Instructions",
             },
         ],
-        title: "End-to-end setup",
+        title: options.title ?? "End-to-end setup",
     };
 }
 
@@ -305,6 +403,14 @@ async function cleanup(): Promise<void> {
 
     if (machineRunning) {
         killMachine(machine);
+    }
+
+    const installerVm = activeInstallerVm;
+    activeInstallerVm = null;
+    const installerRunning = installerVm !== null && installerVm.exitCode === null;
+
+    if (installerRunning) {
+        installerVm.kill("SIGKILL");
     }
 
     const directory = temporaryDirectory;
@@ -463,6 +569,85 @@ function ensureHostCommands(): void {
 }
 
 /**
+ * Checks for a graphical session for the installer VM.
+ *
+ * @throws When no graphical session exists.
+ *
+ * @example
+ * ensureInstallerDisplay();
+ */
+function ensureInstallerDisplay(): void {
+    const hasDisplay = (process.env.DISPLAY ?? "") !== "" || (process.env.WAYLAND_DISPLAY ?? "") !== "";
+    const noDisplay = !hasDisplay;
+
+    if (noDisplay) {
+        throw new Error("The installer VM requires a graphical session.");
+    }
+}
+
+/**
+ * Downloads or reuses the cached installer ISO.
+ *
+ * @param iso - ISO file name and URL.
+ *
+ * @returns Cached ISO path.
+ *
+ * @throws When the download fails.
+ *
+ * @example
+ * const isoPath = await ensureIso(iso);
+ */
+async function ensureIso(iso: Iso): Promise<string> {
+    const homeDirectory = homedir();
+    const cacheDirectory = join(homeDirectory, INSTALLER_CACHE_DIRECTORY_RELATIVE);
+    await mkdir(cacheDirectory, { recursive: true });
+    const isoPath = join(cacheDirectory, iso.filename);
+    const cached = await pathExists(isoPath);
+
+    if (cached) {
+        writeInfo(`Using cached ISO: ${isoPath}`);
+
+        return isoPath;
+    }
+
+    const temporaryPath = `${isoPath}.download`;
+    writeProgress(`Downloading ${iso.filename}...`);
+
+    const result = await runCommand({
+        commandArguments: ["curl", "-fL", "--progress-bar", "--output", temporaryPath, iso.url],
+        interactive: true,
+    });
+
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        await rm(temporaryPath, REMOVE_OPTIONS);
+
+        throw new Error(`Could not download ${iso.url}.`);
+    }
+
+    await rename(temporaryPath, isoPath);
+
+    return isoPath;
+}
+
+/**
+ * Checks KVM access for the installer VM.
+ *
+ * @throws When `/dev/kvm` is unavailable.
+ *
+ * @example
+ * await ensureKvm();
+ */
+async function ensureKvm(): Promise<void> {
+    try {
+        await access(INSTALLER_KVM_PATH, INSTALLER_KVM_ACCESS);
+    } catch {
+        throw new Error(`KVM is unavailable at ${INSTALLER_KVM_PATH}.`);
+    }
+}
+
+/**
  * Converts an error value to text.
  *
  * @param error - Thrown value.
@@ -541,6 +726,71 @@ async function findAvailablePort(): Promise<number> {
     await once(server, "close");
 
     return port;
+}
+
+/**
+ * Finds an OVMF firmware pair.
+ *
+ * @returns Firmware code and variables paths.
+ *
+ * @throws When no firmware pair is installed.
+ *
+ * @example
+ * const firmware = await findFirmware();
+ */
+async function findFirmware(): Promise<FirmwarePaths> {
+    const firmware = await firstAvailableFirmware(INSTALLER_FIRMWARE_CANDIDATES);
+    const missing = firmware === undefined;
+
+    if (missing) {
+        throw new Error("OVMF firmware was not found. Install it with `sudo apt install ovmf` and rerun.");
+    }
+
+    return firmware;
+}
+
+/**
+ * Checks whether all files in a firmware pair exist.
+ *
+ * @param firmware - Firmware paths.
+ *
+ * @returns True when both files exist.
+ *
+ * @example
+ * const exists = await firmwareExists(firmware);
+ */
+async function firmwareExists(firmware: FirmwarePaths): Promise<boolean> {
+    const codeExists = await pathExists(firmware.codePath);
+    const variablesExist = await pathExists(firmware.variablesPath);
+
+    return codeExists && variablesExist;
+}
+
+/**
+ * Returns the first installed firmware pair.
+ *
+ * @param candidates - Firmware candidates.
+ *
+ * @returns Firmware paths, or undefined.
+ *
+ * @example
+ * const firmware = await firstAvailableFirmware(candidates);
+ */
+async function firstAvailableFirmware(candidates: Array<FirmwarePaths>): Promise<FirmwarePaths | undefined> {
+    const [firmware, ...remaining] = candidates;
+    const done = firmware === undefined;
+
+    if (done) {
+        return undefined;
+    }
+
+    const exists = await firmwareExists(firmware);
+
+    if (exists) {
+        return firmware;
+    }
+
+    return firstAvailableFirmware(remaining);
 }
 
 /**
@@ -670,11 +920,11 @@ async function main(): Promise<void> {
     registerSignalHandlers();
 
     try {
-        await runEndToEnd();
+        await runCli();
     } catch (error) {
         const report: ErrorReport = {
             detail: errorMessage(error),
-            message: "End-to-end check failed.",
+            message: "VM check failed.",
         };
 
         writeErrorReport(report);
@@ -700,6 +950,43 @@ function mapNixPortablePath(storePath: string): string {
     const relativePath = storePath.slice(NIX_STORE_PREFIX.length);
 
     return join(portableStorePath, relativePath);
+}
+
+/**
+ * Creates the temporary installer VM directory, firmware variables, and disk.
+ *
+ * @param firmware - Firmware paths.
+ *
+ * @returns VM disk and variables paths.
+ *
+ * @throws When disk creation fails.
+ *
+ * @example
+ * const paths = await prepareVm(firmware);
+ */
+async function prepareVm(firmware: FirmwarePaths): Promise<VmPaths> {
+    const baseDirectory = tmpdir();
+    const directoryPrefix = join(baseDirectory, "provision-installer-");
+    const directory = await mkdtemp(directoryPrefix);
+    temporaryDirectory = directory;
+    const variablesPath = join(directory, "OVMF_VARS.fd");
+    const diskPath = join(directory, "disk.qcow2");
+    await copyFile(firmware.variablesPath, variablesPath);
+    await chmod(variablesPath, INSTALLER_VARIABLES_MODE);
+    const commandArguments = buildDiskCreateArguments(diskPath);
+    const result = await runCommand({ commandArguments });
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        const detail = result.stderr.trim();
+
+        throw new Error(`Could not create the VM disk: ${detail}`);
+    }
+
+    return {
+        diskPath,
+        variablesPath,
+    };
 }
 
 /**
@@ -742,42 +1029,27 @@ function registerSignalHandlers(): void {
 }
 
 /**
- * Reads the selected profile argument.
+ * Validates a profile argument.
  *
- * @param commandArguments - Command-line arguments.
+ * @param profile - Profile name.
  *
  * @returns Profile name.
  *
- * @throws When the profile is missing, unknown, or extra arguments exist.
+ * @throws When the profile is unknown.
  *
  * @example
- * const profile = resolveProfile(["desktop"]);
+ * const profile = resolveProfile("desktop");
  */
-function resolveProfile(commandArguments: Array<string>): string {
-    const [argument, ...remaining] = commandArguments;
-    const extra = remaining.length > 0;
+function resolveProfile(profile: string): Profile {
+    const valid = isProfile(profile);
+
+    if (valid) {
+        return profile;
+    }
+
     const profileList = PROFILES.join(", ");
 
-    if (extra) {
-        const unexpected = remaining.join(" ");
-
-        throw new Error(`Unexpected arguments: ${unexpected}`);
-    }
-
-    const missing = argument === undefined;
-
-    if (missing) {
-        throw new Error(`Missing profile. Choose one of: ${profileList}.`);
-    }
-
-    const valid = PROFILES.includes(argument);
-    const invalid = !valid;
-
-    if (invalid) {
-        throw new Error(`Unknown profile: \`${argument}\`. Choose one of: ${profileList}.`);
-    }
-
-    return argument;
+    throw new Error(`Unknown profile: \`${profile}\`. Choose one of: ${profileList}.`);
 }
 
 /**
@@ -812,21 +1084,49 @@ async function runChecklist(options: ChecklistOptions): Promise<Array<ChecklistR
 }
 
 /**
- * Runs the end-to-end workflow.
+ * Runs the command-line interface.
+ *
+ * @throws When arguments are invalid or the selected check fails.
  *
  * @example
- * await runEndToEnd();
+ * await runCli();
  */
-async function runEndToEnd(): Promise<void> {
-    const commandArguments = readCommandArguments();
-    const help = wantsHelp(commandArguments);
+async function runCli(): Promise<void> {
+    const program = new Command();
+    program.name("test-end-to-end.ts");
+    program.description("Run a manual checklist or installer check in a disposable VM.");
+    const checklist = program.command("checklist");
+    checklist.description("Run the end-to-end checklist.");
+    const checklistProfile = buildProfileArgument();
+    checklist.addArgument(checklistProfile);
 
-    if (help) {
-        writeUsage(USAGE);
-        return;
-    }
+    checklist.action(async (profileArgument: string): Promise<void> => {
+        const profile = resolveProfile(profileArgument);
+        await runEndToEnd(profile);
+    });
 
-    const profile = resolveProfile(commandArguments);
+    const installer = program.command("installer");
+    installer.description("Run the installer flow in a UEFI VM.");
+    const installerProfile = buildProfileArgument();
+    installer.addArgument(installerProfile);
+
+    installer.action(async (profileArgument: string): Promise<void> => {
+        const profile = resolveProfile(profileArgument);
+        await runInstallerVm(profile);
+    });
+
+    await program.parseAsync();
+}
+
+/**
+ * Runs the end-to-end workflow.
+ *
+ * @param profile - Active profile.
+ *
+ * @example
+ * await runEndToEnd("desktop");
+ */
+async function runEndToEnd(profile: Profile): Promise<void> {
     ensureDisplay(profile);
     ensureHostCommands();
     await ensureCleanRepository();
@@ -948,17 +1248,130 @@ async function runEndToEnd(): Promise<void> {
     });
 
     writeReport(setupReport);
+    const checklistItems = checklistFor(profile);
 
+    await runManualChecklist({
+        items: checklistItems,
+        title: "End-to-end results",
+    });
+
+    writeSuccess("End-to-end check passed.");
+}
+
+/**
+ * Runs the installer VM workflow.
+ *
+ * @param profile - Active profile.
+ *
+ * @throws When host checks fail or QEMU exits unexpectedly.
+ *
+ * @example
+ * await runInstallerVm("desktop");
+ */
+async function runInstallerVm(profile: Profile): Promise<void> {
+    ensureInstallerDisplay();
+    requireCommands(INSTALLER_HOST_COMMANDS);
+    await ensureKvm();
+    await warnIfDirty();
+    const firmware = await findFirmware();
+    const iso = isoForProfile(profile);
+    const isoPath = await ensureIso(iso);
+    const vm = await prepareVm(firmware);
+
+    const report = buildInstallerReport({
+        isoFilename: iso.filename,
+        profile,
+    });
+
+    writeReport(report);
+
+    const liveOptions: QemuOptions = {
+        codePath: firmware.codePath,
+        diskPath: vm.diskPath,
+        isoPath,
+        noReboot: true,
+        profile,
+        variablesPath: vm.variablesPath,
+    };
+
+    const liveVm = startInstallerVm(liveOptions);
+    const liveExit = await liveVm.exited;
+    activeInstallerVm = null;
+    const liveFailed = liveExit !== 0;
+
+    if (liveFailed) {
+        throw new Error(`Installer VM exited with code ${liveExit}.`);
+    }
+
+    writeProgress("Live session ended.");
+    await waitForEnter();
+    writeProgress("Booting the installed system...");
+
+    const installedOptions: QemuOptions = {
+        codePath: firmware.codePath,
+        diskPath: vm.diskPath,
+        isoPath: null,
+        noReboot: false,
+        profile,
+        variablesPath: vm.variablesPath,
+    };
+
+    startInstallerVm(installedOptions);
+    const instructions = installerInstructionsFor(profile);
+    const checklistItems = installerChecklistFor(profile);
+
+    const setupReport = buildSetupReport({
+        instructions,
+        rows: [
+            {
+                label: "Profile",
+                value: `\`${profile}\``,
+            },
+            {
+                label: "VM",
+                status: "pass",
+                value: "Installed disk started",
+            },
+            {
+                label: "Repository",
+                status: "pass",
+                value: `Cloned to \`${VIRTUAL_MACHINE_REPOSITORY}\``,
+            },
+        ],
+        title: "Installer setup",
+    });
+
+    writeReport(setupReport);
+
+    await runManualChecklist({
+        items: checklistItems,
+        title: "Installer results",
+    });
+
+    writeProgress("Closing the installer VM...");
+    writeSuccess("Installer VM test finished.");
+}
+
+/**
+ * Runs a manual checklist interactively.
+ *
+ * @param options - Checklist items and results title.
+ *
+ * @throws When any checklist item fails.
+ *
+ * @example
+ * await runManualChecklist({ items, title: "Results" });
+ */
+async function runManualChecklist(options: ManualChecklistOptions): Promise<void> {
     const reader = createInterface({
         input: process.stdin,
         output: process.stdout,
     });
 
     const iterator = reader[Symbol.asyncIterator]();
-    const items = checklistFor(profile);
 
     const results = await runChecklist({
-        items,
+        items: options.items,
         iterator,
         reader,
     });
@@ -973,14 +1386,12 @@ async function runEndToEnd(): Promise<void> {
                 title: "Checklist",
             },
         ],
-        title: "End-to-end results",
+        title: options.title,
     });
 
     if (failed) {
         throw new Error("Checklist reported failures.");
     }
-
-    writeSuccess("End-to-end check passed.");
 }
 
 /**
@@ -1112,6 +1523,30 @@ async function runSshCommand(options: SshRunOptions): Promise<CommandResult> {
     });
 
     return runCommand({ commandArguments });
+}
+
+/**
+ * Starts QEMU for the installer VM.
+ *
+ * @param options - VM paths and profile.
+ *
+ * @returns QEMU subprocess.
+ *
+ * @example
+ * const machine = startInstallerVm(options);
+ */
+function startInstallerVm(options: QemuOptions): ReturnType<typeof Bun.spawn> {
+    const commandArguments = buildQemuArguments(options);
+
+    const machine = Bun.spawn(commandArguments, {
+        stderr: "inherit",
+        stdin: "ignore",
+        stdout: "inherit",
+    });
+
+    activeInstallerVm = machine;
+
+    return machine;
 }
 
 /**
@@ -1249,6 +1684,32 @@ function valueForAnswer(answer: ChecklistAnswer): string {
 }
 
 /**
+ * Waits for the user to confirm the next installer VM boot phase.
+ *
+ * @throws When standard input closes.
+ *
+ * @example
+ * await waitForEnter();
+ */
+async function waitForEnter(): Promise<void> {
+    const reader = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+    });
+
+    const iterator = reader[Symbol.asyncIterator]();
+    reader.setPrompt("Press Enter to boot the installed disk, or Ctrl+C to stop: ");
+    reader.prompt();
+    const result = await iterator.next();
+    closeReader(reader);
+    const closed = result.done === true;
+
+    if (closed) {
+        throw new Error("Installer VM test cancelled.");
+    }
+}
+
+/**
  * Recursively waits for SSH and Home Manager activation.
  *
  * @param options - Wait state.
@@ -1356,6 +1817,31 @@ async function waitForVm(options: WaitVmOptions): Promise<void> {
     });
 }
 
+/**
+ * Warns when local changes are not pushed to GitHub.
+ *
+ * @example
+ * await warnIfDirty();
+ */
+async function warnIfDirty(): Promise<void> {
+    const result = await runCommand({
+        commandArguments: ["git", "--no-optional-locks", "status", "--porcelain"],
+    });
+
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        return;
+    }
+
+    const dirty = result.stdout.trim() !== "";
+
+    if (dirty) {
+        writeWarning("Working tree has uncommitted changes.");
+        writeWarning("The installer VM fetches from GitHub; commit and push the changes first.");
+    }
+}
+
 interface AskQuestionOptions {
     /** Async line iterator. */
     iterator: AsyncIterableIterator<string>;
@@ -1408,6 +1894,27 @@ interface CommandResult {
 interface DirectoryOptions {
     /** Temporary directory. */
     directory: string;
+}
+
+interface FirmwarePaths {
+    /** OVMF code firmware path. */
+    codePath: string;
+    /** OVMF variables firmware path. */
+    variablesPath: string;
+}
+
+interface InstallerReportOptions {
+    /** ISO file name. */
+    isoFilename: string;
+    /** Active profile. */
+    profile: Profile;
+}
+
+interface ManualChecklistOptions {
+    /** Checklist items. */
+    items: Array<string>;
+    /** Results report title. */
+    title: string;
 }
 
 interface PortOptions {
@@ -1465,6 +1972,8 @@ interface SetupReportOptions {
     instructions: Array<string>;
     /** Setup rows. */
     rows: Array<Row>;
+    /** Optional report title. */
+    title?: string;
 }
 
 interface SshOptions {
@@ -1525,6 +2034,13 @@ interface TestKey {
     privateKeyPath: string;
     /** Public key text. */
     publicKey: string;
+}
+
+interface VmPaths {
+    /** Disposable disk image path. */
+    diskPath: string;
+    /** Writable OVMF variables path. */
+    variablesPath: string;
 }
 
 interface WaitVmOptions {

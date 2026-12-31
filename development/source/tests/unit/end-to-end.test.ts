@@ -9,6 +9,8 @@ import {
     checklistFor,
     DEFAULT_USERNAME,
     formatSshCommand,
+    installerChecklistFor,
+    installerInstructionsFor,
     instructionsFor,
     isDesktopProfile,
     parseChecklistAnswer,
@@ -97,6 +99,36 @@ describe("end-to-end helpers", () => {
         expect(dockerIndex).toBeLessThan(rerunIndex);
         expect(rerunIndex).toBeLessThan(rebootIndex);
         expect(rebootIndex).toBeLessThan(shellIndex);
+    });
+
+    it("builds installer desktop checklist items", () => {
+        const items = installerChecklistFor("desktop");
+        const combined = items.join("\n");
+        expect(items[0]).toContain("boots from disk with systemd-boot");
+        expect(combined).toContain("setup-authentication desktop");
+        expect(combined).toContain("Hyprland starts");
+        expect(combined).not.toContain("SSH works with the generated test key");
+        expect(combined).not.toContain("Hostname");
+    });
+
+    it("builds installer server checklist items", () => {
+        const items = installerChecklistFor("server");
+        const combined = items.join("\n");
+        expect(items[0]).toContain("boots from disk with systemd-boot");
+        expect(combined).toContain("Hostname is `server`");
+        expect(combined).toContain("console login returns");
+        expect(combined).not.toContain("test key");
+        expect(combined).not.toContain("Comic Code");
+    });
+
+    it("builds installer instructions", () => {
+        const desktop = installerInstructionsFor("desktop").join("\n");
+        const server = installerInstructionsFor("server").join("\n");
+        expect(desktop).toContain("Sign in to 1Password in the installed virtual machine");
+        expect(desktop).toContain("QEMU window");
+        expect(server).toContain("op account add --signin");
+        expect(server).toContain("op vault list");
+        expect(server).toContain("QEMU window");
     });
 
     it("builds profile-specific instructions", () => {

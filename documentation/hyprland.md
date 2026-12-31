@@ -7,7 +7,7 @@ The desktop profile uses Hyprland on Wayland.
 For uncommitted changes, allow the dirty working tree:
 
 ```bash
-PROVISION_ALLOW_DIRTY=1 mise -C development run test-end-to-end -- desktop
+PROVISION_ALLOW_DIRTY=1 mise -C development run test-end-to-end -- checklist desktop
 ```
 
 For a committed tree, omit the environment variable.

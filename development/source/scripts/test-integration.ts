@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 
+import { Argument, Command } from "commander";
+
 import {
     type ErrorReport,
     type ListItem,
@@ -8,9 +10,7 @@ import {
     writeInfo,
     writeProgress,
     writeReport,
-    writeUsage,
 } from "../../../system/source/modules/terminal.ts";
-import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { runCommand } from "../modules/command.ts";
 
 const DETAIL_LINE_LIMIT = 20;
@@ -29,16 +29,6 @@ const HELP_STEP: ListItem = {
     command: "bun source/scripts/test-integration.ts --help",
     kind: "command",
 };
-
-const USAGE = `Usage: bun source/scripts/test-integration.ts [server|desktop|all]
-
-Run NixOS integration checks using the local working tree.
-
-Arguments:
-  profile  One of: server, desktop, all. Defaults to all.
-
-Options:
-  -h, --help  Show this help.`;
 
 /**
  * Builds a report row for a command result.
@@ -103,6 +93,20 @@ function exitWithError(report: ErrorReport): never {
 }
 
 /**
+ * Checks whether any result row failed.
+ *
+ * @param rows - Result rows.
+ *
+ * @returns True when a row failed.
+ *
+ * @example
+ * const failed = hasFailedRow(rows);
+ */
+function hasFailedRow(rows: Array<Row>): boolean {
+    return rows.some((row) => row.status === "fail");
+}
+
+/**
  * Checks whether a value is a supported profile.
  *
  * @param value - Candidate profile name.
@@ -126,60 +130,50 @@ function isProfile(value: string): value is Profile {
  * await main();
  */
 async function main(): Promise<void> {
-    const commandArguments = readCommandArguments();
-    const help = wantsHelp(commandArguments);
+    const program = new Command();
+    program.name("test-integration.ts");
+    program.description("Run NixOS integration checks using the local working tree.");
+    const profileArgument = new Argument("[profile]", "Profile to test: server, desktop, or all. Defaults to all.");
+    profileArgument.choices(["all", ...PROFILES]);
+    program.addArgument(profileArgument);
 
-    if (help) {
-        writeUsage(USAGE);
-        return;
-    }
+    program.action(async (profile: string | undefined): Promise<void> => {
+        const profiles = readProfiles(profile);
+        ensureNix();
+        writeReport({ title: "NixOS integration tests" });
+        writeInfo("");
+        const rows = await runChecks(profiles);
 
-    const profiles = readProfiles(commandArguments);
-    ensureNix();
-    writeReport({ title: "NixOS integration tests" });
-    writeInfo("");
-    const rows = await runChecks(profiles);
+        writeReport({
+            sections: [
+                {
+                    rows,
+                    title: "Checks",
+                },
+            ],
+        });
 
-    writeReport({
-        sections: [
-            {
-                rows,
-                title: "Checks",
-            },
-        ],
+        const failed = hasFailedRow(rows);
+
+        if (failed) {
+            process.exit(EXIT_FAILURE);
+        }
     });
 
-    const failed = rows.some((row) => row.status === "fail");
-
-    if (failed) {
-        process.exit(EXIT_FAILURE);
-    }
+    await program.parseAsync();
 }
 
 /**
  * Reads and validates the profile selection.
  *
- * @param commandArguments - Command-line arguments.
+ * @param argument - Profile argument.
  *
  * @returns Selected profiles.
  *
  * @example
- * const profiles = readProfiles(["server"]);
+ * const profiles = readProfiles("server");
  */
-function readProfiles(commandArguments: Array<string>): Array<Profile> {
-    const [argument, ...remaining] = commandArguments;
-    const hasRemaining = remaining.length > 0;
-
-    if (hasRemaining) {
-        const unexpected = remaining.join(" ");
-
-        return exitWithError({
-            detail: "Provide at most one profile.",
-            message: `Unexpected arguments: \`${unexpected}\``,
-            nextSteps: [HELP_STEP],
-        });
-    }
-
+function readProfiles(argument: string | undefined): Array<Profile> {
     const missing = argument === undefined;
 
     if (missing) {
@@ -196,16 +190,6 @@ function readProfiles(commandArguments: Array<string>): Array<Profile> {
 
     if (profile) {
         return [argument];
-    }
-
-    const option = argument.startsWith("-");
-
-    if (option) {
-        return exitWithError({
-            detail: "Provide a profile argument.",
-            message: `Unknown option: \`${argument}\``,
-            nextSteps: [HELP_STEP],
-        });
     }
 
     return exitWithError({

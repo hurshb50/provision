@@ -26,9 +26,9 @@ const DESKTOP_CHECKLIST = [
     "Reboot works: `sudo reboot`; login and desktop return.",
     "Hyprland starts: wallpaper, Waybar, and notifications appear.",
     "Shortcuts work: Super+Return, Super+R, workspaces, and Super+L.",
-    "Waybar shows workspaces, network, Bluetooth, sound, battery, and clock.",
+    "Waybar shows workspaces, window title, battery, and clock.",
     "Thunar opens with Super+E and shows files.",
-    "Fonts render: Comic Code, Nunito, and Nerd Font Symbols.",
+    "Fonts render: Comic Code, Nunito, Ubuntu Sans, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
     "Neovim launches in Ghostty with expected configuration.",
     "OpenCode launches with the DeepSeek provider configured.",
@@ -42,6 +42,32 @@ const SERVER_CHECKLIST = [
     "Reboot works: `sudo reboot`; SSH returns.",
     "Shell opens with expected prompt, completion, and aliases.",
     "SSH works with the generated test key: reconnect from your host using the printed SSH command.",
+];
+
+const INSTALLER_DESKTOP_CHECKLIST = ["Installed system boots from disk with systemd-boot.", ...DESKTOP_CHECKLIST];
+
+const INSTALLER_SERVER_CHECKLIST = [
+    "Installed system boots from disk with systemd-boot.",
+    "Hostname is `server`: `hostname` prints `server`.",
+    "GitHub auth works: `setup-authentication server` succeeds; `gh auth status` passes.",
+    "Docker works: `docker info` succeeds.",
+    `Rebuild works: \`cd ${VIRTUAL_MACHINE_REPOSITORY} && nixos-rebuild build --flake ./system#server\` succeeds.`,
+    "Reboot works: `sudo reboot`; console login returns.",
+    "Shell opens with expected prompt, completion, and aliases.",
+];
+
+const INSTALLER_DESKTOP_INSTRUCTIONS = [
+    "Sign in to 1Password in the installed virtual machine.",
+    "Enable CLI integration and the SSH agent in 1Password.",
+    `The repository is in \`${VIRTUAL_MACHINE_REPOSITORY}\`.`,
+    "Answer the checklist here while using the QEMU window.",
+];
+
+const INSTALLER_SERVER_INSTRUCTIONS = [
+    "Sign in to 1Password CLI in the installed virtual machine: `eval $(op account add --signin)`.",
+    "Confirm CLI access with `op vault list`.",
+    `The repository is in \`${VIRTUAL_MACHINE_REPOSITORY}\`.`,
+    "Answer the checklist here while using the QEMU window.",
 ];
 
 /**
@@ -177,6 +203,46 @@ function formatSshCommand(options: SshCommandOptions): string {
         "UserKnownHostsFile=/dev/null",
         `${options.username}@127.0.0.1`,
     ].join(" ");
+}
+
+/**
+ * Lists installer checklist items for a profile.
+ *
+ * @param profile - Active profile.
+ *
+ * @returns Installer checklist items.
+ *
+ * @example
+ * const items = installerChecklistFor("desktop");
+ */
+function installerChecklistFor(profile: string): Array<string> {
+    const isDesktop = DESKTOP_PROFILES.has(profile);
+
+    if (isDesktop) {
+        return [...INSTALLER_DESKTOP_CHECKLIST];
+    }
+
+    return [...INSTALLER_SERVER_CHECKLIST];
+}
+
+/**
+ * Lists installer setup instructions for a profile.
+ *
+ * @param profile - Active profile.
+ *
+ * @returns Profile-specific installer instructions.
+ *
+ * @example
+ * const instructions = installerInstructionsFor("desktop");
+ */
+function installerInstructionsFor(profile: string): Array<string> {
+    const isDesktop = DESKTOP_PROFILES.has(profile);
+
+    if (isDesktop) {
+        return [...INSTALLER_DESKTOP_INSTRUCTIONS];
+    }
+
+    return [...INSTALLER_SERVER_INSTRUCTIONS];
 }
 
 /**
@@ -467,6 +533,8 @@ export {
     checklistFor,
     DEFAULT_USERNAME,
     formatSshCommand,
+    installerChecklistFor,
+    installerInstructionsFor,
     instructionsFor,
     isDesktopProfile,
     parseChecklistAnswer,

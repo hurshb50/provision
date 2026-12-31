@@ -4,8 +4,9 @@ import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { Command } from "commander";
+
 import { writeStderr, writeStdout } from "../../../system/source/modules/log.ts";
-import { readCommandArguments, wantsHelp } from "../modules/arguments.ts";
 import { pathExists } from "../modules/files.ts";
 
 const BINARY_NAME = "nix-portable";
@@ -13,13 +14,6 @@ const EXECUTABLE_MODE = 0o755;
 const EXIT_FAILURE = 1;
 const NIX_PORTABLE_URL = "https://github.com/DavHau/nix-portable/releases/download/v012/nix-portable-x86_64";
 const SHIM_NAME = "nix";
-
-const USAGE = `Usage: bun source/scripts/install-nix.ts
-
-Install nix-portable when Nix is unavailable.
-
-Options:
-  -h, --help  Show this help.`;
 
 /**
  * Builds the nix shim script.
@@ -73,36 +67,14 @@ async function installBinary(options: BinaryOptions): Promise<void> {
 }
 
 /**
- * Checks whether a directory is on `PATH`.
+ * Installs nix-portable when needed.
  *
- * @param options - Directory and PATH text.
- *
- * @returns True when the directory is on `PATH`.
+ * @throws When the host is unsupported.
  *
  * @example
- * const onPath = isDirectoryOnPath({ directory: "/bin", pathValue: "/bin" });
+ * await installPortable();
  */
-function isDirectoryOnPath(options: PathOptions): boolean {
-    const entries = options.pathValue.split(":");
-
-    return entries.includes(options.directory);
-}
-
-/**
- * Runs the Nix bootstrap.
- *
- * @example
- * await main();
- */
-async function main(): Promise<void> {
-    const commandArguments = readCommandArguments();
-    const help = wantsHelp(commandArguments);
-
-    if (help) {
-        writeStdout(USAGE);
-        return;
-    }
-
+async function installPortable(): Promise<void> {
     const available = nixAvailable();
 
     if (available) {
@@ -144,6 +116,40 @@ async function main(): Promise<void> {
         writeStderr(`Warning: add ${shimDirectory} to PATH.`);
         process.exit(EXIT_FAILURE);
     }
+}
+
+/**
+ * Checks whether a directory is on `PATH`.
+ *
+ * @param options - Directory and PATH text.
+ *
+ * @returns True when the directory is on `PATH`.
+ *
+ * @example
+ * const onPath = isDirectoryOnPath({ directory: "/bin", pathValue: "/bin" });
+ */
+function isDirectoryOnPath(options: PathOptions): boolean {
+    const entries = options.pathValue.split(":");
+
+    return entries.includes(options.directory);
+}
+
+/**
+ * Runs the command-line interface.
+ *
+ * @example
+ * await main();
+ */
+async function main(): Promise<void> {
+    const program = new Command();
+    program.name("install-nix.ts");
+    program.description("Install nix-portable when Nix is unavailable.");
+
+    program.action(async (): Promise<void> => {
+        await installPortable();
+    });
+
+    await program.parseAsync();
 }
 
 /**

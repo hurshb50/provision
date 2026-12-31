@@ -41,8 +41,7 @@ Task summary:
 - `type-check`: check TypeScript types
 - `test-unit`: run unit tests
 - `test-integration`: run flake evaluation and virtual machine tests
-- `test-installer`: run the manual installer check in a UEFI VM
-- `test-end-to-end`: run a manual end-to-end virtual machine check
+- `test-end-to-end`: run a manual checklist or installer check in a virtual machine
 
 ## Test levels
 
@@ -113,7 +112,7 @@ Keep desktop virtual machine builds selective and manual in CI.
 
 ## Installer test
 
-Installer tests live in `development/source/scripts/test-installer.ts`.
+The installer flow is the `installer` subcommand of `test-end-to-end`.
 The command boots the NixOS 26.11 graphical ISO for desktop or the minimal ISO for server in a UEFI VM.
 It creates a disposable 30 GiB disk, caches the ISO under `~/.cache/provision`, and uses user-mode networking.
 Requirements:
@@ -127,8 +126,8 @@ Requirements:
 Run one profile:
 
 ```bash
-mise -C development run test-installer -- desktop
-mise -C development run test-installer -- server
+mise -C development run test-end-to-end -- installer desktop
+mise -C development run test-end-to-end -- installer server
 ```
 
 In the VM, run `sudo nix run github:hurshb50/provision#install -- desktop` or the server equivalent.
@@ -151,8 +150,8 @@ Requirements:
 Run one profile:
 
 ```bash
-mise -C development run test-end-to-end -- server
-mise -C development run test-end-to-end -- desktop
+mise -C development run test-end-to-end -- checklist server
+mise -C development run test-end-to-end -- checklist desktop
 ```
 
 The script builds a virtual machine with a temporary SSH key.
@@ -189,7 +188,7 @@ It is intended for a NixOS live environment and prompts for a disk and password.
 Use the desktop end-to-end test for manual validation.
 
 ```bash
-mise -C development run test-end-to-end -- desktop
+mise -C development run test-end-to-end -- checklist desktop
 ```
 
 Or build the desktop virtual machine directly:

@@ -38,13 +38,13 @@ function buildQemuArguments(options: QemuOptions): Array<string> {
     const isoPath = options.isoPath;
     const live = isoPath !== null;
     const bootOrder = live ? "d" : "c";
+    const noReboot = options.noReboot;
 
     const commandArguments = [
         QEMU_BINARY,
         "-name",
         `provision-installer-${options.profile}`,
         "-enable-kvm",
-        "-no-reboot",
         "-machine",
         "q35",
         "-cpu",
@@ -70,6 +70,10 @@ function buildQemuArguments(options: QemuOptions): Array<string> {
         "-display",
         "gtk",
     ];
+
+    if (noReboot) {
+        commandArguments.push("-no-reboot");
+    }
 
     if (live) {
         commandArguments.push("-cdrom", isoPath);
@@ -132,6 +136,8 @@ interface QemuOptions {
     diskPath: string;
     /** Installer ISO path, or null to boot the installed disk. */
     isoPath: null | string;
+    /** Whether guest reboots exit QEMU. */
+    noReboot: boolean;
     /** Active profile. */
     profile: Profile;
     /** Writable OVMF variables path. */

@@ -11,7 +11,7 @@ import {
     PROFILES,
 } from "../../modules/installer.ts";
 
-const TEST_SCRIPT_URL = new URL("../../scripts/test-installer.ts", import.meta.url);
+const TEST_SCRIPT_URL = new URL("../../scripts/test-end-to-end.ts", import.meta.url);
 const TEST_SCRIPT_PATH = fileURLToPath(TEST_SCRIPT_URL);
 const TEST_DIRECTORY = tmpdir();
 const TEST_DISK = join(TEST_DIRECTORY, "disk.qcow2");
@@ -22,6 +22,7 @@ const LIVE_OPTIONS = {
     codePath: "/firmware/OVMF_CODE.fd",
     diskPath: TEST_DISK,
     isoPath: "/cache/nixos.iso",
+    noReboot: true,
     profile: "desktop" as const,
     variablesPath: TEST_VARIABLES,
 };
@@ -29,6 +30,7 @@ const LIVE_OPTIONS = {
 const INSTALLED_OPTIONS = {
     ...LIVE_OPTIONS,
     isoPath: null,
+    noReboot: false,
 };
 
 /**
@@ -123,32 +125,65 @@ describe("installer VM helpers", () => {
         expect(argumentsList).toContain("order=c,menu=on");
         expect(argumentsList).not.toContain("-cdrom");
         expect(argumentsList).not.toContain("/cache/nixos.iso");
+        expect(argumentsList).not.toContain("-no-reboot");
     });
 });
 
-describe("test-installer.ts", () => {
+describe("test-end-to-end.ts", () => {
     it.each(["-h", "--help"])("prints usage for %s", async (flag) => {
         const result = await runScript([flag]);
         expect(result.exitCode).toBe(0);
-        expect(result.stdout).toContain("Usage: bun source/scripts/test-installer.ts <profile>");
+        expect(result.stdout).toContain("Usage: test-end-to-end.ts [options] [command]");
+        expect(result.stdout).toContain("checklist <profile>");
+        expect(result.stdout).toContain("installer <profile>");
         expect(result.stderr).toBe("");
     });
 
-    it("fails when the profile is missing", async () => {
+    it("prints usage when the command is missing", async () => {
         const result = await runScript([]);
         expect(result.exitCode).toBe(EXIT_FAILURE);
-        expect(result.stderr).toContain("Missing profile.");
+        expect(result.stderr).toContain("Usage: test-end-to-end.ts [options] [command]");
     });
 
-    it("fails for an unknown profile", async () => {
+    it("fails for an unknown command", async () => {
         const result = await runScript(["other"]);
         expect(result.exitCode).toBe(EXIT_FAILURE);
-        expect(result.stderr).toContain("Unknown profile: `other`");
+        expect(result.stderr).toContain("unknown command 'other'");
     });
 
-    it("fails for extra arguments", async () => {
-        const result = await runScript(["desktop", "extra"]);
+    it("fails when the checklist profile is missing", async () => {
+        const result = await runScript(["checklist"]);
         expect(result.exitCode).toBe(EXIT_FAILURE);
-        expect(result.stderr).toContain("Unexpected arguments: extra");
+        expect(result.stderr).toContain("missing required argument 'profile'");
+    });
+
+    it("fails for an unknown checklist profile", async () => {
+        const result = await runScript(["checklist", "other"]);
+        expect(result.exitCode).toBe(EXIT_FAILURE);
+        expect(result.stderr).toContain("Allowed choices are desktop, server");
+    });
+
+    it("fails for extra checklist arguments", async () => {
+        const result = await runScript(["checklist", "desktop", "extra"]);
+        expect(result.exitCode).toBe(EXIT_FAILURE);
+        expect(result.stderr).toContain("too many arguments for 'checklist'");
+    });
+
+    it("fails when the installer profile is missing", async () => {
+        const result = await runScript(["installer"]);
+        expect(result.exitCode).toBe(EXIT_FAILURE);
+        expect(result.stderr).toContain("missing required argument 'profile'");
+    });
+
+    it("fails for an unknown installer profile", async () => {
+        const result = await runScript(["installer", "other"]);
+        expect(result.exitCode).toBe(EXIT_FAILURE);
+        expect(result.stderr).toContain("Allowed choices are desktop, server");
+    });
+
+    it("fails for extra installer arguments", async () => {
+        const result = await runScript(["installer", "desktop", "extra"]);
+        expect(result.exitCode).toBe(EXIT_FAILURE);
+        expect(result.stderr).toContain("too many arguments for 'installer'");
     });
 });

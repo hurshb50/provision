@@ -84,7 +84,7 @@ mise -C development run type-check
 mise -C development run test-unit
 mise -C development run test-integration -- server
 mise -C development run test-integration -- desktop
-mise -C development run test-end-to-end -- server
+mise -C development run test-end-to-end -- checklist server
 nix flake check ./system
 nixos-rebuild build-vm --flake ./system#desktop
 ```

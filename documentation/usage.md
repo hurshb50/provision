@@ -60,8 +60,11 @@ The desktop profile provides:
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
 - Wallpapers, Hyprpaper, Hyprlock, Hypridle, and Hyprsunset
-- Hyprscreenshot and Kooha
-- Bluetooth and NetworkManager
+- Hyprscreenshot, Kooha, and Wdisplays
+- SwayOSD for volume and brightness
+- Overskride for Bluetooth
+- Pwvucontrol for sound
+- NetworkManager connection editor for network
 - 1Password GUI and CLI
 - 1Password SSH agent
 - Docker
@@ -220,9 +223,13 @@ Manual desktop validation:
 
 - Hyprland session starts.
 - Wallpaper and Waybar appear.
-- `Super+R` opens Fuzzel; `Super+E` opens Thunar.
+- `Super+R` opens Fuzzel with Restart and Shut down entries.
+- `Super+E` opens Thunar.
 - `Super+L` locks and unlocks the session.
+- `Super+S` takes screenshots; `Super+Shift+R` opens Kooha.
 - Mako notifications and Overskride work.
+- Pwvucontrol and network editor open from the launcher.
+- Wdisplays arranges screens.
 - Fonts render.
 - Vivaldi policies and preferences exist.
 - Vivaldi opens with vertical tabs and the custom theme.

@@ -54,10 +54,9 @@ The `Super` key is the Windows or Command key.
 - Thunar: file manager.
 - Hyprpaper: wallpaper.
 - Hyprlock: lock screen.
-- Hypridle: auto-lock and screen off.
+- Hypridle: lock at 5 minutes, screen off at 5.5 minutes.
 - Hyprsunset: night light schedule.
 - Hyprpolkitagent: system password prompts.
-
 - Hyprscreenshot: screenshots with annotation.
 - Kooha: screen recording.
 - SwayOSD: volume and brightness popups.
@@ -68,21 +67,21 @@ The `Super` key is the Windows or Command key.
 
 ## Configuration files
 
-Configs live in `system/source/assets/dotfiles/desktop/.config/`.
+Dotfiles live in `system/source/assets/dotfiles/desktop/`.
 
-- `hypr/hyprland.lua`: main Hyprland config.
-- `hypr/hyprpaper.conf`: wallpaper.
-- `hypr/hyprlock.conf`: lock screen.
-- `hypr/hypridle.conf`: idle timing.
-- `hypr/hyprsunset.conf`: night light.
-- `waybar/config.json` and `style.css`: status bar.
+- `.config/hypr/hyprland.lua`: main Hyprland config.
+- `.config/hypr/hyprpaper.conf`: wallpaper.
+- `.config/hypr/hyprlock.conf`: lock screen.
+- `.config/hypr/hypridle.conf`: idle timing.
+- `.config/hypr/hyprsunset.conf`: night light.
+- `.config/waybar/config.json` and `style.css`: status bar.
 - `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
-- `mako/config`: notifications.
-- `fuzzel/fuzzel.ini`: app launcher.
+- `.config/mako/config`: notifications.
+- `.config/fuzzel/fuzzel.ini`: app launcher.
 
 ## Reload changes
 
-In the VM, edit a dotfile and run:
+After rebuilding, reload Hyprland:
 
 ```bash
 hyprctl reload

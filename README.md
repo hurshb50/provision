@@ -2,6 +2,8 @@
 
 NixOS machine configuration for desktop and server profiles.
 
+The desktop profile uses Hyprland on Wayland.
+
 ## Install
 
 1. Install NixOS from the ISO.
@@ -62,5 +64,6 @@ Log out and back in after Docker group changes.
 ## Documentation
 
 - [Usage](documentation/usage.md)
+- [Hyprland](documentation/hyprland.md)
 - [Development](documentation/development.md)
 - [Ideas](documentation/ideas.md)

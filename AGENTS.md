@@ -42,6 +42,9 @@ documentation/                       Guides
 - Repository path: `~/workspaces/provision`.
 - Use flakes and NixOS modules.
 - Use Home Manager as a NixOS module.
+- Desktop profile uses Hyprland on Wayland.
+- Keep desktop tools light and GUI-based.
+- Use generic launcher names.
 - Shared dotfiles: `system/source/assets/dotfiles/common`.
 - Desktop dotfiles: `system/source/assets/dotfiles/desktop`.
 - Server dotfiles: `system/source/assets/dotfiles/server`.
@@ -65,6 +68,8 @@ documentation/                       Guides
 - Keep machine code independent from development code.
 - Target configurations must not reference `development/`.
 - Flake files: `system/flake.nix` and `system/flake.lock`.
+- Local packages: `system/source/assets/packages`.
+- Track deferred design work in `documentation/ideas.md`.
 - Run development commands with `mise -C development`.
 - Permit unfree packages for 1Password and Vivaldi only.
 - Keep weekly Nix garbage collection with 30-day retention.
@@ -77,10 +82,11 @@ mise -C development run lint-check
 mise -C development run type-check
 mise -C development run test-unit
 mise -C development run test-integration -- server
+mise -C development run test-integration -- desktop
 mise -C development run test-end-to-end -- server
 nix flake check ./system
 nixos-rebuild build-vm --flake ./system#desktop
 ```
 
-Keep desktop virtual machine checks selective and manual.
+Keep desktop virtual machine checks selective.
 Keep end-to-end checks manual.

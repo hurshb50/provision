@@ -24,8 +24,8 @@ On an installed system, use `/etc/nixos/hardware-configuration.nix`.
 Clone the repository and replace the template:
 
 ```bash
-git clone https://github.com/hurshb50/provision.git ~/workspaces/provision
-cd ~/workspaces/provision
+git clone https://github.com/hurshb50/provision.git ~/provision
+cd ~/provision
 cp /etc/nixos/hardware-configuration.nix \
   system/source/hosts/desktop-hardware.nix
 ```
@@ -149,7 +149,7 @@ Add the public key to target hosts manually.
 Pull the repository and rebuild:
 
 ```bash
-cd ~/workspaces/provision
+cd ~/provision
 git pull
 sudo nixos-rebuild switch --flake ./system#desktop
 ```
@@ -157,7 +157,7 @@ sudo nixos-rebuild switch --flake ./system#desktop
 For servers:
 
 ```bash
-cd ~/workspaces/provision
+cd ~/provision
 git pull
 sudo nixos-rebuild switch --flake ./system#server
 ```
@@ -165,7 +165,7 @@ sudo nixos-rebuild switch --flake ./system#server
 Update pinned flake inputs when needed:
 
 ```bash
-cd ~/workspaces/provision
+cd ~/provision
 nix flake update --flake ./system
 sudo nixos-rebuild switch --flake ./system#desktop
 ```

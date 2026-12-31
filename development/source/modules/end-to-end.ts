@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 const DEFAULT_USERNAME = "hursh";
 const PROFILES: Array<string> = ["desktop", "server"];
 const SSH_PORT = 22;
-const VIRTUAL_MACHINE_REPOSITORY = "~/workspaces/provision";
+const VIRTUAL_MACHINE_REPOSITORY = "~/provision";
 const DESKTOP_PROFILES = new Set(["desktop"]);
 
 const DESKTOP_INSTRUCTIONS = [

@@ -7,11 +7,11 @@ The desktop profile uses Hyprland on Wayland.
 ## Install
 
 1. Install NixOS from the ISO.
-2. Clone to `~/workspaces/provision`:
+2. Clone to `~/provision`:
 
 ```bash
-git clone https://github.com/hurshb50/provision.git ~/workspaces/provision
-cd ~/workspaces/provision
+git clone https://github.com/hurshb50/provision.git ~/provision
+cd ~/provision
 ```
 
 3. Copy `nixos-generate-config` output to `system/source/hosts/desktop-hardware.nix` or `system/source/hosts/server-hardware.nix`.
@@ -49,7 +49,7 @@ Desktop SSH uses the 1Password SSH agent socket at `~/.1password/agent.sock`.
 Pull changes and rebuild:
 
 ```bash
-cd ~/workspaces/provision
+cd ~/provision
 git pull
 sudo nixos-rebuild switch --flake ./system#desktop
 ```

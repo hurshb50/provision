@@ -24,7 +24,7 @@ const TEST_DISK_IMAGE = join(TEST_ROOT, "desktop.qcow2");
 const TEST_SHARED_DIRECTORY = join(TEST_ROOT, "shared");
 const TEST_RUN_DIRECTORY = join(TEST_ROOT, "run");
 const TEST_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITest test@example";
-const TEST_REPOSITORY = "/home/hursh/workspaces/provision";
+const TEST_REPOSITORY = "/home/hursh/provision";
 
 describe("end-to-end helpers", () => {
     it("recognizes desktop profiles", () => {
@@ -59,7 +59,7 @@ describe("end-to-end helpers", () => {
         expect(combined).toContain("setup-authentication desktop");
         expect(combined).toContain("gh auth status");
         expect(combined).toContain("ssh-add -l");
-        expect(combined).toContain("cd ~/workspaces/provision && nixos-rebuild build --flake ./system#desktop");
+        expect(combined).toContain("cd ~/provision && nixos-rebuild build --flake ./system#desktop");
         expect(combined).toContain("Comic Code");
         expect(combined).toContain("Nunito");
         expect(combined).toContain("Nerd Font Symbols");
@@ -87,7 +87,7 @@ describe("end-to-end helpers", () => {
         const shellIndex = items.findIndex((item) => item.includes("Shell opens"));
         expect(combined).toContain("setup-authentication server");
         expect(combined).toContain("gh auth status");
-        expect(combined).toContain("cd ~/workspaces/provision && nixos-rebuild build --flake ./system#server");
+        expect(combined).toContain("cd ~/provision && nixos-rebuild build --flake ./system#server");
         expect(combined).toContain("SSH works");
         expect(combined).not.toContain("Comic Code");
         expect(items[0]).toContain("GitHub auth works");
@@ -122,11 +122,11 @@ describe("end-to-end helpers", () => {
         expect(desktopText).toContain(sshCommand);
         expect(desktopText).toContain("CLI integration");
         expect(desktopText).toContain("SSH agent");
-        expect(desktopText).toContain("~/workspaces/provision");
+        expect(desktopText).toContain("~/provision");
         expect(server[0]).toContain(sshCommand);
         expect(serverText).toContain("op account add --signin");
         expect(serverText).toContain("op vault list");
-        expect(serverText).toContain("~/workspaces/provision");
+        expect(serverText).toContain("~/provision");
     });
 
     it("builds a Nix virtual machine expression", () => {

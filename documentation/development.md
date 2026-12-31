@@ -128,7 +128,7 @@ mise -C development run test-end-to-end -- desktop
 
 The script builds a virtual machine with a temporary SSH key.
 It enables passwordless sudo inside that virtual machine.
-It copies the repository to `~/workspaces/provision`.
+It copies the repository to `~/provision`.
 It runs automated prechecks over SSH.
 It then prompts a manual checklist.
 

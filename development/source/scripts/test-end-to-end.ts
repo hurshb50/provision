@@ -377,7 +377,7 @@ async function copyRepository(options: SshOptions): Promise<void> {
     }
 
     const extractResult = await runSshCommand({
-        command: `mkdir -p ${VIRTUAL_MACHINE_REPOSITORY} && tar -xzf ${remoteArchive} -C ${VIRTUAL_MACHINE_REPOSITORY} && rm ${remoteArchive}`,
+        command: `rm -rf ~/workspaces && mkdir -p ${VIRTUAL_MACHINE_REPOSITORY} && tar -xzf ${remoteArchive} -C ${VIRTUAL_MACHINE_REPOSITORY} && rm ${remoteArchive}`,
         identityPath: options.identityPath,
         port: options.port,
         username: options.username,

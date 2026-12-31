@@ -39,7 +39,7 @@ documentation/                       Guides
 - Never combine profiles.
 - Use username `hursh`.
 - Use hostnames `desktop` and `server`.
-- Repository path: `~/workspaces/provision`.
+- Repository path: `~/provision`.
 - Use flakes and NixOS modules.
 - Use Home Manager as a NixOS module.
 - Desktop profile uses Hyprland on Wayland.

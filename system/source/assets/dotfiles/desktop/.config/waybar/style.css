@@ -60,7 +60,8 @@ window#waybar {
 }
 
 #network,
-#bluetooth {
+#bluetooth,
+#pulseaudio {
     font-size: 15px;
 }
 

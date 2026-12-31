@@ -49,7 +49,6 @@ pkgs.testers.runNixOSTest {
         "hyprlock",
         "hyprpaper",
         "hyprscreenshot",
-        "hyprshutdown",
         "hyprsunset",
         "jq",
         "kooha",
@@ -82,6 +81,7 @@ pkgs.testers.runNixOSTest {
     machine.fail("command -v swaync")
     machine.fail("command -v pavucontrol")
     machine.fail("command -v sddm")
+    machine.fail("command -v hyprshutdown")
     machine.fail("command -v cliphist")
     machine.fail("test -e /run/current-system/sw/share/applications/nixos-manual.desktop")
 
@@ -137,7 +137,6 @@ pkgs.testers.runNixOSTest {
         ".config/zed/keymap.json",
         ".config/zed/settings.json",
         ".gitconfig",
-        ".local/bin/power-menu",
         ".local/bin/waybar-primary",
         ".local/share/applications/com.mitchellh.ghostty.desktop",
         ".local/share/applications/com.onepassword.OnePassword.desktop",
@@ -146,6 +145,8 @@ pkgs.testers.runNixOSTest {
         ".local/share/applications/io.github.kaii_lb.Overskride.desktop",
         ".local/share/applications/io.github.seadve.Kooha.desktop",
         ".local/share/applications/nm-connection-editor.desktop",
+        ".local/share/applications/restart.desktop",
+        ".local/share/applications/shutdown.desktop",
         ".local/share/applications/thunar-bulk-rename.desktop",
         ".local/share/applications/thunar-settings.desktop",
         ".local/share/applications/thunar.desktop",
@@ -165,8 +166,6 @@ pkgs.testers.runNixOSTest {
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hypridle /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hyprscreenshot /home/hursh/.config/hypr/hyprland.lua")
-    machine.succeed("grep -q power-menu /home/hursh/.config/hypr/hyprland.lua")
-    machine.succeed("grep -q hyprshutdown /home/hursh/.local/bin/power-menu")
     machine.succeed("grep -q kooha /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hyprlock /home/hursh/.config/hypr/hypridle.conf")
     machine.succeed("grep -q mako /home/hursh/.config/hypr/hyprland.lua")
@@ -176,7 +175,12 @@ pkgs.testers.runNixOSTest {
     machine.fail("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
-    machine.succeed("test -x /home/hursh/.local/bin/power-menu")
+    machine.succeed(
+        "grep -q '^Exec=systemctl reboot' /home/hursh/.local/share/applications/restart.desktop"
+    )
+    machine.succeed(
+        "grep -q '^Exec=systemctl poweroff' /home/hursh/.local/share/applications/shutdown.desktop"
+    )
     machine.succeed(
         "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-bulk-rename.desktop"
     )
@@ -192,6 +196,8 @@ pkgs.testers.runNixOSTest {
         ("io.github.kaii_lb.Overskride.desktop", "Bluetooth"),
         ("io.github.seadve.Kooha.desktop", "Recorder"),
         ("nm-connection-editor.desktop", "Network"),
+        ("restart.desktop", "Restart"),
+        ("shutdown.desktop", "Shut down"),
         ("thunar.desktop", "Files"),
         ("vivaldi-stable.desktop", "Browser"),
     ]:

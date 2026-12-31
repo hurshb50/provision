@@ -29,10 +29,6 @@ in
   };
 
   home.file = {
-    ".local/bin/power-menu" = {
-      executable = true;
-      source = ../dotfiles/desktop/.local/bin/power-menu;
-    };
     ".local/bin/waybar-primary" = {
       executable = true;
       source = ../dotfiles/desktop/.local/bin/waybar-primary;
@@ -104,6 +100,18 @@ in
       label = "Network";
       source = "${pkgs.networkmanagerapplet}/share/applications/nm-connection-editor.desktop";
     };
+    "applications/restart.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Restart
+      Exec=systemctl reboot
+    '';
+    "applications/shutdown.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Shut down
+      Exec=systemctl poweroff
+    '';
 
     "applications/thunar-bulk-rename.desktop".text = ''
       [Desktop Entry]

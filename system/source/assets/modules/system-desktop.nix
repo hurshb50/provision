@@ -85,7 +85,6 @@ in
     hyprlock
     hyprpaper
     hyprscreenshot
-    hyprshutdown
     hyprsunset
     jq
     kooha

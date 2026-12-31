@@ -30,7 +30,6 @@ The `Super` key is the Windows or Command key.
 | `Super + F` | Toggle fullscreen |
 | `Super + L` | Lock screen |
 | `Super + N` | Dismiss notifications |
-| `Super + Shift + M` | Power menu |
 
 | Keys | Action |
 | --- | --- |
@@ -51,14 +50,13 @@ The `Super` key is the Windows or Command key.
 
 - Waybar: status bar on the primary monitor with workspaces, media, network, Bluetooth, volume, and clock.
 - Mako: notification popups and small history.
-- Fuzzel: app launcher.
+- Fuzzel: app launcher, with Restart and Shut down entries.
 - Thunar: file manager.
 - Hyprpaper: wallpaper.
 - Hyprlock: lock screen.
 - Hypridle: auto-lock and screen off.
 - Hyprsunset: night light schedule.
 - Hyprpolkitagent: system password prompts.
-- Hyprshutdown: graceful logout.
 
 - Hyprscreenshot: screenshots with annotation.
 - Kooha: screen recording.
@@ -79,7 +77,6 @@ Configs live in `system/source/assets/dotfiles/desktop/.config/`.
 - `hypr/hyprsunset.conf`: night light.
 - `waybar/config.json` and `style.css`: status bar.
 - `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
-- `.local/bin/power-menu`: lock, log out, suspend, reboot, power off.
 - `mako/config`: notifications.
 - `fuzzel/fuzzel.ini`: app launcher.
 

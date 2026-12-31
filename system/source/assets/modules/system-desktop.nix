@@ -34,10 +34,7 @@
     };
   };
 
-  services.udisks2.enable = true;
-  services.gvfs.enable = true;
-  services.tumbler.enable = true;
-  programs.thunar.enable = true;
+
 
   programs.hyprland = {
     enable = true;

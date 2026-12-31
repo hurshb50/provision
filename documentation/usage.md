@@ -54,7 +54,7 @@ The desktop profile provides:
 
 - Hyprland with Greetd and ReGreet
 - Waybar status bar and Mako notifications
-- Fuzzel launcher and Thunar file manager
+- Fuzzel launcher
 - Vivaldi with vertical tabs, auto-hide UI, about:blank pages, and managed policies
 - Ghostty terminal
 - Zed
@@ -219,7 +219,7 @@ Manual desktop validation:
 
 - Hyprland session starts.
 - Wallpaper and Waybar appear.
-- `Super+R` opens Fuzzel; `Super+E` opens Thunar.
+- `Super+R` opens Fuzzel.
 - `Super+L` locks and unlocks the session.
 - Mako notifications and Overskride work.
 - Fonts render.

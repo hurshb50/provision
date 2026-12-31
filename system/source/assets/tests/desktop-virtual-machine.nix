@@ -60,7 +60,6 @@ pkgs.testers.runNixOSTest {
         "pwvucontrol",
         "slurp",
         "swayosd-client",
-        "thunar",
         "vivaldi",
         "waybar",
         "wl-copy",
@@ -78,6 +77,7 @@ pkgs.testers.runNixOSTest {
     machine.fail("command -v swaync")
     machine.fail("command -v pavucontrol")
     machine.fail("command -v sddm")
+    machine.fail("command -v thunar")
 
     for path in [
         "/etc/vivaldi/policies/managed/extensions.json",
@@ -131,7 +131,6 @@ pkgs.testers.runNixOSTest {
         ".config/zed/settings.json",
         ".gitconfig",
         ".local/bin/waybar-primary",
-        ".local/share/applications/thunar-bulk-rename.desktop",
         ".local/share/backgrounds/horizontal-wallpaper.jpeg",
         ".local/share/backgrounds/vertical-wallpaper.jpeg",
         ".ssh/config",
@@ -150,9 +149,6 @@ pkgs.testers.runNixOSTest {
     machine.fail("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
-    machine.succeed(
-        "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-bulk-rename.desktop"
-    )
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")
     t.assertIn(

@@ -6,7 +6,7 @@
   "spacing": 8,
   "modules-left": ["hyprland/workspaces", "mpris"],
   "modules-center": ["hyprland/window"],
-  "modules-right": ["cpu", "memory", "idle_inhibitor", "tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
+  "modules-right": ["cpu", "memory", "tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
   "hyprland/workspaces": {
     "format": "{id}",
     "all-outputs": true,
@@ -32,41 +32,31 @@
   },
   "cpu": {
     "interval": 5,
-    "format": "󰻠  {usage}%"
+    "format": "CPU  {usage}%"
   },
   "memory": {
     "interval": 5,
-    "format": "󰍛  {percentage}%"
+    "format": "RAM  {percentage}%"
   },
   "tray": {
     "icon-size": 18,
     "spacing": 8
   },
-  "idle_inhibitor": {
-    "format": "{icon}",
-    "format-icons": {
-      "activated": "󰅶",
-      "deactivated": "󰾪"
-    },
-    "tooltip-format-activated": "Idle inhibitor active",
-    "tooltip-format-deactivated": "Idle inhibitor inactive"
-  },
   "network": {
-    "format-wifi": "󰤨  {essid} 󰇚 {bandwidthDownBits} 󰕒 {bandwidthUpBits}",
-    "format-ethernet": "󰈀  {ifname} 󰇚 {bandwidthDownBits} 󰕒 {bandwidthUpBits}",
+    "format-wifi": "󰤨  {essid}",
+    "format-ethernet": "󰈀  {ifname}",
     "format-disconnected": "󰤭  offline",
     "tooltip-format": "{ifname} via {gwaddr}",
     "tooltip-format-wifi": "{essid} ({signalStrength}%)",
     "on-click": "ghostty -e nmtui"
   },
   "bluetooth": {
-    "format": "󰂲  off",
-    "format-disabled": "󰂲  off",
-    "format-connected": "󰂱  {device_alias}",
-    "format-no-controller": "󰂲  none",
-    "tooltip-format": "{controller_alias}\t{controller_address}",
-    "tooltip-format-connected": "{controller_alias}\t{controller_address}\n\n{device_enumerate}",
-    "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
+    "format": "󰂯",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂯",
+    "format-no-controller": "󰂯",
+    "tooltip-format": "Bluetooth",
+    "tooltip-format-connected": "Bluetooth",
     "on-click": "blueman-manager"
   },
   "pulseaudio": {
@@ -85,7 +75,7 @@
     "tooltip-format": "{timeTo} {capacity}%"
   },
   "clock": {
-    "format": "{:%H:%M}",
+    "format": "{:%a, %b %d, %Y  %H:%M}",
     "tooltip-format": "{:%A, %B %d, %Y}"
   }
 }

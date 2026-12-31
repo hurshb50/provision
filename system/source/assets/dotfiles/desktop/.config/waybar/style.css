@@ -51,7 +51,6 @@ window#waybar {
 
 #cpu,
 #memory,
-#idle_inhibitor,
 #network,
 #bluetooth,
 #pulseaudio,
@@ -65,15 +64,8 @@ window#waybar {
 #network.disconnected,
 #bluetooth.disabled,
 #bluetooth.off,
+#bluetooth.no-controller,
 #pulseaudio.muted {
-    color: #928374;
-}
-
-#idle_inhibitor.activated {
-    color: #a9b665;
-}
-
-#idle_inhibitor.deactivated {
     color: #928374;
 }
 

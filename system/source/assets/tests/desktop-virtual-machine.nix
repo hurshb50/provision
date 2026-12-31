@@ -137,8 +137,10 @@ pkgs.testers.runNixOSTest {
     machine.succeed("grep -q Nunito /home/hursh/.config/gtk-3.0/settings.ini")
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q mpris /home/hursh/.config/waybar/config.json")
-    machine.succeed("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
-    machine.succeed("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
+    machine.succeed("grep -q 'RAM  {percentage}%' /home/hursh/.config/waybar/config.json")
+    machine.succeed("grep -q '%a, %b %d, %Y' /home/hursh/.config/waybar/config.json")
+    machine.fail("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
+    machine.fail("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")

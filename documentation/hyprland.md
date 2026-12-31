@@ -46,7 +46,7 @@ The `Super` key is the Windows or Command key.
 
 ## Everyday tools
 
-- Waybar: status bar on the primary monitor with CPU, memory, media, network speed, and idle inhibitor.
+- Waybar: status bar on the primary monitor with CPU, RAM, media, and date.
 - SwayNC: notifications and notification center.
 - Fuzzel: app launcher and clipboard picker.
 - Thunar: file manager.

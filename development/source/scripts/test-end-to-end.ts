@@ -228,8 +228,6 @@ function buildChecklistRows(results: Array<ChecklistResult>): Array<Row> {
  * const report = buildInstallerReport({ isoFilename: "nixos.iso", profile: "desktop" });
  */
 function buildInstallerReport(options: InstallerReportOptions): Report {
-    const installCommand = `sudo nix --extra-experimental-features 'nix-command flakes' run 'github:hurshb50/provision?dir=system#install' -- ${options.profile}`;
-
     return {
         nextSteps: [
             {
@@ -237,8 +235,13 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
                 text: "In the VM, connect to the network and run:",
             },
             {
-                command: installCommand,
-                kind: "command",
+                kind: "code",
+                lines: [
+                    "sudo nix \\",
+                    "  --extra-experimental-features 'nix-command flakes' \\",
+                    "  run 'github:hurshb50/provision?dir=system#install' \\",
+                    `  -- ${options.profile}`,
+                ],
             },
             {
                 kind: "text",

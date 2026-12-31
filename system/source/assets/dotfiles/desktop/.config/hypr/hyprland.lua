@@ -21,7 +21,7 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("NIXOS_OZONE_WL", "1")
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("waybar")
+    hl.exec_cmd("/home/hursh/.local/bin/waybar-primary")
     hl.exec_cmd("swaync")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")

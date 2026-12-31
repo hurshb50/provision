@@ -48,6 +48,7 @@ pkgs.testers.runNixOSTest {
         "git",
         "grim",
         "Hyprland",
+        "jq",
         "hyprlock",
         "hyprpaper",
         "hyprsunset",
@@ -117,12 +118,13 @@ pkgs.testers.runNixOSTest {
         ".config/oh-my-posh/oh-my-posh.toml",
         ".config/swaync/config.json",
         ".config/swaync/style.css",
-        ".config/waybar/config.jsonc",
+        ".config/waybar/config.json",
         ".config/waybar/style.css",
         ".config/zed/AGENTS.md",
         ".config/zed/keymap.json",
         ".config/zed/settings.json",
         ".gitconfig",
+        ".local/bin/waybar-primary",
         ".local/share/backgrounds/horizontal-wallpaper.jpeg",
         ".local/share/backgrounds/vertical-wallpaper.jpeg",
         ".ssh/config",
@@ -132,7 +134,12 @@ pkgs.testers.runNixOSTest {
     machine.succeed(
         "grep -q Yaru-sage-dark /home/hursh/.config/gtk-3.0/settings.ini"
     )
+    machine.succeed("grep -q Nunito /home/hursh/.config/gtk-3.0/settings.ini")
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q mpris /home/hursh/.config/waybar/config.json")
+    machine.succeed("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
+    machine.succeed("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
+    machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")
     t.assertIn(

@@ -20,6 +20,21 @@
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
 
+  systemd.services.power-profiles-performance = {
+    wantedBy = [ "graphical.target" ];
+    after = [ "power-profiles-daemon.service" ];
+    requires = [ "power-profiles-daemon.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.writeShellScript "power-profiles-performance" ''
+        if ${pkgs.power-profiles-daemon}/bin/powerprofilesctl list | grep -q 'performance:'; then
+          exec ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set performance
+        fi
+      ''}";
+    };
+  };
+
   services.udisks2.enable = true;
   services.gvfs.enable = true;
   services.tumbler.enable = true;
@@ -62,6 +77,7 @@
     ghostty
     grim
     hyprlock
+    jq
     hyprpaper
     hyprsunset
     pavucontrol

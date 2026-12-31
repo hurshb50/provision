@@ -46,7 +46,7 @@ The `Super` key is the Windows or Command key.
 
 ## Everyday tools
 
-- Waybar: status bar across the top.
+- Waybar: status bar on the primary monitor with CPU, memory, media, network speed, and idle inhibitor.
 - SwayNC: notifications and notification center.
 - Fuzzel: app launcher and clipboard picker.
 - Thunar: file manager.
@@ -68,7 +68,8 @@ Configs live in `system/source/assets/dotfiles/desktop/.config/`.
 - `hypr/hyprpaper.conf`: wallpaper.
 - `hypr/hyprlock.conf`: lock screen.
 - `hypr/hyprsunset.conf`: night light.
-- `waybar/config.jsonc` and `style.css`: status bar.
+- `waybar/config.json` and `style.css`: status bar.
+- `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
 - `swaync/config.json` and `style.css`: notifications.
 - `fuzzel/fuzzel.ini`: app launcher.
 
@@ -83,6 +84,6 @@ hyprctl reload
 Restart individual tools after config changes:
 
 ```bash
-pkill waybar && waybar
+pkill waybar && waybar-primary
 pkill swaync && swaync
 ```

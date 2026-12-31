@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+set -eu
+
+config="${XDG_RUNTIME_DIR:-/tmp}/waybar-config.json"
+output=$(hyprctl monitors -j | jq -r 'map(select(.disabled != true)) | (map(select(.x == 0 and .y == 0))[0] // .[0]) | .name')
+
+jq --arg output "$output" '.output = [$output]' "$HOME/.config/waybar/config.json" > "$config"
+exec waybar -c "$config" -s "$HOME/.config/waybar/style.css"

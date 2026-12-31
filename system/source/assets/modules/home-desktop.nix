@@ -16,7 +16,13 @@ in
     '';
   };
 
-  home.file.".ssh/config".source = ../dotfiles/desktop/.ssh/config;
+  home.file = {
+    ".local/bin/waybar-primary" = {
+      executable = true;
+      source = ../dotfiles/desktop/.local/bin/waybar-primary;
+    };
+    ".ssh/config".source = ../dotfiles/desktop/.ssh/config;
+  };
   home.sessionVariables.SSH_AUTH_SOCK = "${config.home.homeDirectory}/.1password/agent.sock";
 
   services.hyprpolkitagent.enable = true;
@@ -33,7 +39,7 @@ in
     enable = true;
     colorScheme = "dark";
     font = {
-      name = "Ubuntu Sans";
+      name = "Nunito";
       size = 11;
     };
     gtk3.theme = {
@@ -62,7 +68,7 @@ in
     "hypr/hyprsunset.conf".source = ../dotfiles/desktop/.config/hypr/hyprsunset.conf;
     "swaync/config.json".source = ../dotfiles/desktop/.config/swaync/config.json;
     "swaync/style.css".source = ../dotfiles/desktop/.config/swaync/style.css;
-    "waybar/config.jsonc".source = ../dotfiles/desktop/.config/waybar/config.jsonc;
+    "waybar/config.json".source = ../dotfiles/desktop/.config/waybar/config.json;
     "waybar/style.css".source = ../dotfiles/desktop/.config/waybar/style.css;
     "zed/settings.json".source = ../dotfiles/desktop/.config/zed/settings.json;
     "zed/keymap.json".source = ../dotfiles/desktop/.config/zed/keymap.json;

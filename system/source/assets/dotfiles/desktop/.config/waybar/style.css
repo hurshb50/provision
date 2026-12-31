@@ -1,7 +1,7 @@
 * {
     border: none;
     border-radius: 0;
-    font-family: "Comic Code Ligatures", "Symbols Nerd Font", sans-serif;
+    font-family: "Nunito", "Symbols Nerd Font", sans-serif;
     font-size: 13px;
     min-height: 0;
 }
@@ -44,6 +44,14 @@ window#waybar {
     color: #bdae93;
 }
 
+#mpris {
+    padding: 0 8px;
+    color: #bdae93;
+}
+
+#cpu,
+#memory,
+#idle_inhibitor,
 #network,
 #bluetooth,
 #pulseaudio,
@@ -58,6 +66,14 @@ window#waybar {
 #bluetooth.disabled,
 #bluetooth.off,
 #pulseaudio.muted {
+    color: #928374;
+}
+
+#idle_inhibitor.activated {
+    color: #a9b665;
+}
+
+#idle_inhibitor.deactivated {
     color: #928374;
 }
 

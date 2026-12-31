@@ -6,7 +6,7 @@
   "spacing": 8,
   "modules-left": ["hyprland/workspaces", "mpris"],
   "modules-center": ["hyprland/window"],
-  "modules-right": ["tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
+  "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "clock"],
   "hyprland/workspaces": {
     "format": "{id}",
     "all-outputs": true,
@@ -31,10 +31,7 @@
     }
   },
 
-  "tray": {
-    "icon-size": 18,
-    "spacing": 8
-  },
+
   "network": {
     "format-wifi": "󰤨",
     "format-ethernet": "󰈀",

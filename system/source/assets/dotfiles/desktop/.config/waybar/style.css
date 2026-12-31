@@ -53,8 +53,7 @@ window#waybar {
 #bluetooth,
 #pulseaudio,
 #battery,
-#clock,
-#tray {
+#clock {
     padding: 0 8px;
     color: #d4be98;
 }

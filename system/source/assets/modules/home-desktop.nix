@@ -53,6 +53,10 @@ in
   };
 
   xdg.dataFile = {
+    "applications/thunar-bulk-rename.desktop".text = ''
+      [Desktop Entry]
+      Hidden=true
+    '';
     "backgrounds/horizontal-wallpaper.jpeg".source =
       ../dotfiles/desktop/.local/share/backgrounds/horizontal-wallpaper.jpeg;
     "backgrounds/vertical-wallpaper.jpeg".source =

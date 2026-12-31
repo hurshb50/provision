@@ -662,13 +662,13 @@ async function prepareFilesystems(diskPath: string): Promise<void> {
     const paths = partitionPaths(diskPath);
 
     await runOrFail({
-        commandArguments: ["mount", paths.root, MOUNT_POINT],
+        commandArguments: ["mount", "-t", "ext4", paths.root, MOUNT_POINT],
     });
 
     await mkdir(BOOT_MOUNT_PATH, { recursive: true });
 
     await runOrFail({
-        commandArguments: ["mount", paths.esp, BOOT_MOUNT_PATH],
+        commandArguments: ["mount", "-t", "vfat", paths.esp, BOOT_MOUNT_PATH],
     });
 }
 

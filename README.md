@@ -11,7 +11,7 @@ Boot the NixOS ISO with network access.
 Install the desktop profile:
 
 ```bash
-sudo nix run github:hurshb50/provision#install -- desktop
+sudo nix --extra-experimental-features 'nix-command flakes' run github:hurshb50/provision#install -- desktop
 ```
 
 Use `server` instead of `desktop` on servers.

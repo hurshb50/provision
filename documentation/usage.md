@@ -12,8 +12,8 @@ The installer runs from the NixOS live environment and requires UEFI firmware an
 2. Install the profile (close the live ISO's graphical installer if it opens):
 
 ```bash
-sudo nix run github:hurshb50/provision#install -- desktop
-sudo nix run github:hurshb50/provision#install -- server
+sudo nix --extra-experimental-features 'nix-command flakes' run github:hurshb50/provision#install -- desktop
+sudo nix --extra-experimental-features 'nix-command flakes' run github:hurshb50/provision#install -- server
 ```
 
    The installer:
@@ -36,6 +36,7 @@ The boot loader is configured in `system/source/modules/system-boot.nix`.
 The tracked hardware templates are placeholders and are replaced during installation.
 The live ISO desktop is GNOME; it is only the installer environment.
 The installed desktop profile uses Hyprland.
+The live ISO does not enable flakes by default; the command enables `nix-command` and `flakes` explicitly.
 
 ### Manual install
 

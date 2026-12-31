@@ -389,7 +389,7 @@ async function finalizeInstallation(): Promise<void> {
     writeProgress("Setting repository ownership...");
 
     await runOrFail({
-        commandArguments: ["nixos-enter", "--root", MOUNT_POINT, "-c", `chown -R hursh:hursh ${INSTALLED_REPOSITORY}`],
+        commandArguments: ["nixos-enter", "--root", MOUNT_POINT, "-c", `chown -R hursh:users ${INSTALLED_REPOSITORY}`],
     });
 
     writeProgress("Set the hursh password.");

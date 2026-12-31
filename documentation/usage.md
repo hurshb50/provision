@@ -57,7 +57,7 @@ sudo mkdir -p /mnt/home/hursh
 sudo nix-shell -p git --run "git clone https://github.com/hurshb50/provision.git /mnt/home/hursh/provision"
 sudo nixos-generate-config --root /mnt --show-hardware-config | sudo tee /mnt/home/hursh/provision/system/source/hosts/desktop-hardware.nix >/dev/null
 sudo nixos-install --flake /mnt/home/hursh/provision/system#desktop --no-root-password
-sudo nixos-enter --root /mnt -c 'chown -R hursh:hursh /home/hursh/provision'
+sudo nixos-enter --root /mnt -c 'chown -R hursh:users /home/hursh/provision'
 sudo nixos-enter --root /mnt -c 'passwd hursh'
 ```
 

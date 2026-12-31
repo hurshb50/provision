@@ -78,6 +78,7 @@ pkgs.testers.runNixOSTest {
     machine.fail("command -v swaync")
     machine.fail("command -v pavucontrol")
     machine.fail("command -v sddm")
+    machine.fail("test -e /run/current-system/sw/share/applications/nixos-manual.desktop")
 
     for path in [
         "/etc/vivaldi/policies/managed/extensions.json",
@@ -136,6 +137,7 @@ pkgs.testers.runNixOSTest {
         ".local/share/applications/com.saivert.pwvucontrol.desktop",
         ".local/share/applications/dev.zed.Zed.desktop",
         ".local/share/applications/io.github.kaii_lb.Overskride.desktop",
+        ".local/share/applications/nm-connection-editor.desktop",
         ".local/share/applications/thunar-bulk-rename.desktop",
         ".local/share/applications/thunar-settings.desktop",
         ".local/share/applications/thunar.desktop",
@@ -150,6 +152,7 @@ pkgs.testers.runNixOSTest {
         "grep -q Yaru-sage-dark /home/hursh/.config/gtk-3.0/settings.ini"
     )
     machine.succeed("grep -q Nunito /home/hursh/.config/gtk-3.0/settings.ini")
+    machine.succeed("grep -q '^icons-enabled=no' /home/hursh/.config/fuzzel/fuzzel.ini")
     machine.succeed("grep -q hyprpaper /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q mako /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q mpris /home/hursh/.config/waybar/config.json")
@@ -171,6 +174,7 @@ pkgs.testers.runNixOSTest {
         ("com.saivert.pwvucontrol.desktop", "Sound"),
         ("dev.zed.Zed.desktop", "Editor"),
         ("io.github.kaii_lb.Overskride.desktop", "Bluetooth"),
+        ("nm-connection-editor.desktop", "Network"),
         ("thunar.desktop", "Files"),
         ("vivaldi-stable.desktop", "Browser"),
     ]:

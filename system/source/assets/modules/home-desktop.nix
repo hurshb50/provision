@@ -90,6 +90,11 @@ in
       label = "Bluetooth";
       source = "${pkgs.overskride}/share/applications/io.github.kaii_lb.Overskride.desktop";
     };
+    "applications/nm-connection-editor.desktop".source = desktopEntry {
+      id = "nm-connection-editor.desktop";
+      label = "Network";
+      source = "${pkgs.networkmanagerapplet}/share/applications/nm-connection-editor.desktop";
+    };
     "applications/thunar-bulk-rename.desktop".text = ''
       [Desktop Entry]
       Hidden=true

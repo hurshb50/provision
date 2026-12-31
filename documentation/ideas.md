@@ -2,7 +2,7 @@
 
 Use agent interviews to gather preferences for:
 
-- Replace Zed with Neovim and configure it exactly as preferred.
-- add better global agents file, update skills
-- merge keybinds and design system across ghostty, neovim, vivaldi, hyprland, and desktop (and fonts?)
-- review lock screen design (date, Caps Lock hint, primary monitor only)
+1. Add better global agents file, update skills
+2. Replace Zed with Neovim 
+3. Create design system (colors, fonts, components) across ghostty, neovim, vivaldi, hyprland, lock screen, and desktop
+4. Create keyboard shortcuts system across ghostty, neovim, vivaldi, hyprland, lock screen, and desktop

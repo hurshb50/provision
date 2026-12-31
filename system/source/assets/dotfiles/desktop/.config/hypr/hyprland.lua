@@ -27,7 +27,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("hyprsunset")
-    hl.exec_cmd("wl-paste --watch cliphist store")
     hl.exec_cmd("1password --silent")
 end)
 
@@ -102,10 +101,6 @@ hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit())
 -- Session tools.
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("makoctl dismiss --all"))
-hl.bind(
-    mainMod .. " + V",
-    hl.dsp.exec_cmd("sh -c 'cliphist list | fuzzel --dmenu | cliphist decode | wl-copy'")
-)
 
 -- Move focus with SUPER + arrows.
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))

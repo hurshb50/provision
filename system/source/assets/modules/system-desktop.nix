@@ -74,7 +74,6 @@
 
   environment.systemPackages = with pkgs; [
     brightnessctl
-    cliphist
     fuzzel
     ghostty
     grim

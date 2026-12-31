@@ -41,7 +41,6 @@ pkgs.testers.runNixOSTest {
         "1password",
         "brightnessctl",
         "bun",
-        "cliphist",
         "fuzzel",
         "ghostty",
         "git",
@@ -78,6 +77,7 @@ pkgs.testers.runNixOSTest {
     machine.fail("command -v swaync")
     machine.fail("command -v pavucontrol")
     machine.fail("command -v sddm")
+    machine.fail("command -v cliphist")
     machine.fail("test -e /run/current-system/sw/share/applications/nixos-manual.desktop")
 
     for path in [

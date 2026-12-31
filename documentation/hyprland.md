@@ -30,7 +30,7 @@ The `Super` key is the Windows or Command key.
 | `Super + F` | Toggle fullscreen |
 | `Super + L` | Lock screen |
 | `Super + N` | Dismiss notifications |
-| `Super + V` | Clipboard history |
+
 | `Super + S` | Screenshot area |
 | `Super + Shift + S` | Screenshot screen |
 | `Super + Shift + M` | Exit Hyprland |
@@ -48,13 +48,13 @@ The `Super` key is the Windows or Command key.
 
 - Waybar: status bar on the primary monitor with workspaces, media, network, Bluetooth, volume, and clock.
 - Mako: notification popups and small history.
-- Fuzzel: app launcher and clipboard picker.
+- Fuzzel: app launcher.
 - Thunar: file manager.
 - Hyprpaper: wallpaper.
 - Hyprlock: lock screen.
 - Hyprsunset: night light schedule.
 - Hyprpolkitagent: system password prompts.
-- Cliphist: clipboard history.
+
 - Grim and Slurp: screenshots.
 - SwayOSD: volume and brightness popups.
 - Overskride: Bluetooth manager.

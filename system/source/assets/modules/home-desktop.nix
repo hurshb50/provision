@@ -100,6 +100,11 @@ in
       label = "Network";
       source = "${pkgs.networkmanagerapplet}/share/applications/nm-connection-editor.desktop";
     };
+    "applications/nwg-displays.desktop".source = desktopEntry {
+      id = "nwg-displays.desktop";
+      label = "Displays";
+      source = "${pkgs.nwg-displays}/share/applications/nwg-displays.desktop";
+    };
     "applications/thunar-bulk-rename.desktop".text = ''
       [Desktop Entry]
       Hidden=true

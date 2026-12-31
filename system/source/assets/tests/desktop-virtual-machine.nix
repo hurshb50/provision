@@ -56,6 +56,7 @@ pkgs.testers.runNixOSTest {
         "mako",
         "makoctl",
         "nm-connection-editor",
+        "nwg-displays",
         "op",
         "overskride",
         "playerctl",
@@ -144,6 +145,7 @@ pkgs.testers.runNixOSTest {
         ".local/share/applications/io.github.kaii_lb.Overskride.desktop",
         ".local/share/applications/io.github.seadve.Kooha.desktop",
         ".local/share/applications/nm-connection-editor.desktop",
+        ".local/share/applications/nwg-displays.desktop",
         ".local/share/applications/thunar-bulk-rename.desktop",
         ".local/share/applications/thunar-settings.desktop",
         ".local/share/applications/thunar.desktop",
@@ -187,6 +189,7 @@ pkgs.testers.runNixOSTest {
         ("io.github.kaii_lb.Overskride.desktop", "Bluetooth"),
         ("io.github.seadve.Kooha.desktop", "Recorder"),
         ("nm-connection-editor.desktop", "Network"),
+        ("nwg-displays.desktop", "Displays"),
         ("thunar.desktop", "Files"),
         ("vivaldi-stable.desktop", "Browser"),
     ]:

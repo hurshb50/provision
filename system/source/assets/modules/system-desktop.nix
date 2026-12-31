@@ -91,6 +91,7 @@ in
     kooha
     mako
     networkmanagerapplet
+    nwg-displays
     overskride
     playerctl
     pwvucontrol

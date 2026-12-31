@@ -17,6 +17,51 @@ in
 {
   imports = [ ./home-common.nix ];
 
+  programs.neovim = {
+    enable = true;
+    defaultEditor = true;
+    extraPackages = with pkgs; [
+      bash-language-server
+      fd
+      lua-language-server
+      nixd
+      ripgrep
+      vscode-json-languageserver
+      vtsls
+    ];
+    initLua = ''
+      require("config.options")
+      require("config.plugins")
+      require("config.lsp")
+      require("config.keymaps")
+    '';
+    plugins = with pkgs.vimPlugins; [
+      blink-cmp
+      gitsigns-nvim
+      lualine-nvim
+      mini-surround
+      nvim-autopairs
+      nvim-lspconfig
+      nvim-treesitter.withAllGrammars
+      nvim-web-devicons
+      oil-nvim
+      plenary-nvim
+      telescope-nvim
+      vim-fugitive
+      which-key-nvim
+    ];
+  };
+
+  programs.opencode = {
+    enable = true;
+    context = ../dotfiles/desktop/.config/opencode/AGENTS.md;
+    package = pkgs.opencode;
+    settings = {
+      model = "deepseek/deepseek-flash";
+      providers.deepseek.settings.apiKey = "{file:~/.local/share/opencode/deepseek-token}";
+    };
+  };
+
   xdg.userDirs = {
     enable = true;
     createDirectories = true;
@@ -96,11 +141,7 @@ in
       label = "Sound";
       source = "${pkgs.pwvucontrol}/share/applications/com.saivert.pwvucontrol.desktop";
     };
-    "applications/dev.zed.Zed.desktop".source = desktopEntry {
-      id = "dev.zed.Zed.desktop";
-      label = "Editor";
-      source = "${pkgs.zed-editor}/share/applications/dev.zed.Zed.desktop";
-    };
+
     "applications/io.github.kaii_lb.Overskride.desktop".source = desktopEntry {
       id = "io.github.kaii_lb.Overskride.desktop";
       label = "Bluetooth";
@@ -116,6 +157,16 @@ in
       label = "Network";
       source = "${pkgs.networkmanagerapplet}/share/applications/nm-connection-editor.desktop";
     };
+    "applications/nvim.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Editor
+      GenericName=Editor
+      Exec=ghostty -e nvim %F
+      Icon=nvim
+      Terminal=false
+      Categories=Utility;TextEditor;
+    '';
     "applications/restart.desktop".text = ''
       [Desktop Entry]
       Type=Application
@@ -164,9 +215,10 @@ in
     "mako/config".source = ../dotfiles/desktop/.config/mako/config;
     "waybar/config.json".source = ../dotfiles/desktop/.config/waybar/config.json;
     "waybar/style.css".source = ../dotfiles/desktop/.config/waybar/style.css;
-    "zed/settings.json".source = ../dotfiles/desktop/.config/zed/settings.json;
-    "zed/keymap.json".source = ../dotfiles/desktop/.config/zed/keymap.json;
-    "zed/AGENTS.md".source = ../dotfiles/desktop/.config/zed/AGENTS.md;
+    "nvim/lua/config/keymaps.lua".source = ../dotfiles/desktop/.config/nvim/lua/config/keymaps.lua;
+    "nvim/lua/config/lsp.lua".source = ../dotfiles/desktop/.config/nvim/lua/config/lsp.lua;
+    "nvim/lua/config/options.lua".source = ../dotfiles/desktop/.config/nvim/lua/config/options.lua;
+    "nvim/lua/config/plugins.lua".source = ../dotfiles/desktop/.config/nvim/lua/config/plugins.lua;
   };
 
   xdg.mimeApps = {

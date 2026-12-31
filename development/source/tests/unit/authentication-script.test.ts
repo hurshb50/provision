@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const AUTH_SCRIPT_URL = new URL("../../../../system/source/scripts/setup-authentication.ts", import.meta.url);
 const AUTH_SCRIPT_PATH = fileURLToPath(AUTH_SCRIPT_URL);
+const DEFAULT_DEEPSEEK_REFERENCE = "op://Personal/DeepSeek/token";
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const EXECUTABLE_MODE = 0o755;
 const KEY_TITLE = "provision-personal";
@@ -15,6 +16,7 @@ const NO_KEYS_MESSAGE = "The agent has no identities.";
 const ONE_KEY_OUTPUT = "256 SHA256:unit-test-key test@example.com (ED25519)";
 const TEMPORARY_DIRECTORY = tmpdir();
 const TEMPORARY_PREFIX = join(TEMPORARY_DIRECTORY, "provision-auth-");
+const TEST_DEEPSEEK_TOKEN = "unit-test-deepseek-key";
 const TEST_TOKEN = "unit-test-github-token";
 
 const OP_STUB = `#!/usr/bin/env bash
@@ -38,6 +40,16 @@ if [[ "$command_name" == "vault" && "$subcommand" == "list" ]]; then
 fi
 
 if [[ "$command_name" == "read" ]]; then
+    if [[ "$2" == "$OP_DEEPSEEK_REFERENCE" ]]; then
+        if [[ "$OP_DEEPSEEK_READ_STATUS" != "0" ]]; then
+            exit "$OP_DEEPSEEK_READ_STATUS"
+        fi
+        if [[ "$OP_DEEPSEEK_READ_EMPTY" == "1" ]]; then
+            exit 0
+        fi
+        printf '%s\\n' "$OP_DEEPSEEK_READ_VALUE"
+        exit 0
+    fi
     if [[ "$OP_READ_STATUS" != "0" ]]; then
         exit "$OP_READ_STATUS"
     fi
@@ -262,6 +274,10 @@ async function runAuthScript(options: RunAuthScriptOptions): Promise<ScriptResul
         GH_LOGIN_STATUS: "0",
         GH_STATUS_STATUS: "0",
         HOME: environment.homeDirectory,
+        OP_DEEPSEEK_READ_EMPTY: "0",
+        OP_DEEPSEEK_READ_STATUS: "0",
+        OP_DEEPSEEK_READ_VALUE: TEST_DEEPSEEK_TOKEN,
+        OP_DEEPSEEK_REFERENCE: DEFAULT_DEEPSEEK_REFERENCE,
         OP_ITEM_CREATE_STATUS: "0",
         OP_ITEM_EXISTS: "0",
         OP_READ_EMPTY: "0",
@@ -755,25 +771,37 @@ describe("setup-authentication.ts", () => {
             const submittedToken = stdin.trim();
             const environmentValue = await readFile(environment.envLog, "utf8");
             const recordedSocket = environmentValue.trim();
+            const openCodeKeyPath = join(environment.homeDirectory, ".local/share/opencode/deepseek-token");
+            const storedDeepSeekKey = await readFile(openCodeKeyPath, "utf8");
+            const keyStats = await stat(openCodeKeyPath);
+            const keyMode = keyStats.mode & 0o777;
             expect(result.exitCode).toBe(0);
             expect(result.stderr).toBe("");
             expect(result.stdout).toContain("SSH key ----");
             expect(result.stdout).toContain(`Created \`${KEY_TITLE}\` in \`Personal\``);
             expect(result.stdout).toContain("Add the public key to target hosts.");
+            expect(result.stdout).toContain("GitHub ----");
+            expect(result.stdout).toContain("OpenCode ----");
+            expect(result.stdout).toContain("DeepSeek");
+            expect(result.stdout).toContain("Configured");
             expect(result.stdout).toContain("SSH agent ----");
             expect(result.stdout).toContain("Agent");
             expect(result.stdout).toContain("Running");
             expect(result.stdout).toContain("One key loaded");
             expect(result.stdout).not.toContain("Next steps");
             expect(result.stdout).not.toContain(TEST_TOKEN);
+            expect(result.stdout).not.toContain(TEST_DEEPSEEK_TOKEN);
 
             expect(opLines).toEqual([
                 "op vault list",
                 `op read ${DEFAULT_REFERENCE}`,
+                `op read ${DEFAULT_DEEPSEEK_REFERENCE}`,
                 `op item get ${KEY_TITLE} --vault Personal`,
                 `op item create --category SSH Key --title ${KEY_TITLE} --vault Personal --ssh-generate-key ed25519`,
             ]);
 
+            expect(storedDeepSeekKey).toBe(TEST_DEEPSEEK_TOKEN);
+            expect(keyMode).toBe(0o600);
             expect(createCall).toBeDefined();
             expect(ghLines).toEqual(["gh auth login --with-token", "gh auth status"]);
             expect(submittedToken).toBe(TEST_TOKEN);
@@ -827,6 +855,7 @@ describe("setup-authentication.ts", () => {
             expect(opLines).toEqual([
                 "op vault list",
                 `op read ${DEFAULT_REFERENCE}`,
+                `op read ${DEFAULT_DEEPSEEK_REFERENCE}`,
                 `op item get ${KEY_TITLE} --vault Personal`,
             ]);
 
@@ -964,11 +993,113 @@ describe("setup-authentication.ts", () => {
             expect(opLines).toEqual([
                 "op vault list",
                 `op read ${DEFAULT_REFERENCE}`,
+                `op read ${DEFAULT_DEEPSEEK_REFERENCE}`,
                 `op item get ${KEY_TITLE} --vault Work`,
                 `op item create --category SSH Key --title ${KEY_TITLE} --vault Work --ssh-generate-key ed25519`,
             ]);
 
             expect(createCall).toBeDefined();
+        } finally {
+            await removeEnvironment(environment);
+        }
+    });
+
+    it("rejects an invalid DeepSeek reference", async () => {
+        const environment = await createEnvironment();
+
+        try {
+            const result = await runAuthScript({
+                environment,
+                overrides: { DEEPSEEK_API_KEY_REFERENCE: "not-a-reference" },
+                scriptArguments: ["desktop"],
+            });
+
+            const calls = await readStubCalls(environment);
+
+            const opCalls = findCalls({
+                calls,
+                command: "op",
+            });
+
+            const opLines = formatCalls(opCalls);
+            expect(result.exitCode).toBe(1);
+            expect(result.stderr).toContain("DeepSeek API key reference must start with `op://`.");
+            expect(opLines).toEqual(["op vault list"]);
+        } finally {
+            await removeEnvironment(environment);
+        }
+    });
+
+    it("fails when the DeepSeek key cannot be read", async () => {
+        const environment = await createEnvironment();
+
+        try {
+            const result = await runAuthScript({
+                environment,
+                overrides: { OP_DEEPSEEK_READ_STATUS: "1" },
+                scriptArguments: ["desktop"],
+            });
+
+            expect(result.exitCode).toBe(1);
+            expect(result.stderr).toContain("Could not read DeepSeek API key from 1Password.");
+            expect(result.stderr).toContain(DEFAULT_DEEPSEEK_REFERENCE);
+        } finally {
+            await removeEnvironment(environment);
+        }
+    });
+
+    it("fails when the DeepSeek key is empty", async () => {
+        const environment = await createEnvironment();
+
+        try {
+            const result = await runAuthScript({
+                environment,
+                overrides: { OP_DEEPSEEK_READ_EMPTY: "1" },
+                scriptArguments: ["desktop"],
+            });
+
+            expect(result.exitCode).toBe(1);
+            expect(result.stderr).toContain("1Password returned an empty DeepSeek API key.");
+        } finally {
+            await removeEnvironment(environment);
+        }
+    });
+
+    it("honors the DEEPSEEK_API_KEY_REFERENCE override", async () => {
+        const environment = await createEnvironment();
+
+        try {
+            const result = await runAuthScript({
+                environment,
+                overrides: {
+                    DEEPSEEK_API_KEY_REFERENCE: "op://Shared/DeepSeek/key",
+                    OP_DEEPSEEK_READ_VALUE: `  ${TEST_DEEPSEEK_TOKEN}  `,
+                    OP_DEEPSEEK_REFERENCE: "op://Shared/DeepSeek/key",
+                    OP_ITEM_EXISTS: "1",
+                },
+                scriptArguments: ["desktop"],
+            });
+
+            const calls = await readStubCalls(environment);
+
+            const opCalls = findCalls({
+                calls,
+                command: "op",
+            });
+
+            const opLines = formatCalls(opCalls);
+            const openCodeKeyPath = join(environment.homeDirectory, ".local/share/opencode/deepseek-token");
+            const storedDeepSeekKey = await readFile(openCodeKeyPath, "utf8");
+            expect(result.exitCode).toBe(0);
+
+            expect(opLines).toEqual([
+                "op vault list",
+                `op read ${DEFAULT_REFERENCE}`,
+                "op read op://Shared/DeepSeek/key",
+                `op item get ${KEY_TITLE} --vault Personal`,
+            ]);
+
+            expect(storedDeepSeekKey).toBe(TEST_DEEPSEEK_TOKEN);
         } finally {
             await removeEnvironment(environment);
         }

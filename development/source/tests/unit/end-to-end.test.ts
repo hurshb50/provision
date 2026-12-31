@@ -53,7 +53,8 @@ describe("end-to-end helpers", () => {
         const shortcutsIndex = items.findIndex((item) => item.includes("Shortcuts work"));
         const waybarIndex = items.findIndex((item) => item.includes("Waybar shows"));
         const thunarIndex = items.findIndex((item) => item.includes("Thunar opens"));
-        const zedIndex = items.findIndex((item) => item.includes("Zed"));
+        const neovimIndex = items.findIndex((item) => item.includes("Neovim"));
+        const openCodeIndex = items.findIndex((item) => item.includes("OpenCode"));
         const vivaldiIndex = items.findIndex((item) => item.includes("Vivaldi"));
         const fontsIndex = items.findIndex((item) => item.includes("Fonts"));
         expect(combined).toContain("setup-authentication desktop");
@@ -73,8 +74,9 @@ describe("end-to-end helpers", () => {
         expect(shortcutsIndex).toBeLessThan(waybarIndex);
         expect(waybarIndex).toBeLessThan(thunarIndex);
         expect(thunarIndex).toBeLessThan(fontsIndex);
-        expect(fontsIndex).toBeLessThan(zedIndex);
-        expect(zedIndex).toBeLessThan(vivaldiIndex);
+        expect(fontsIndex).toBeLessThan(neovimIndex);
+        expect(neovimIndex).toBeLessThan(openCodeIndex);
+        expect(openCodeIndex).toBeLessThan(vivaldiIndex);
     });
 
     it("builds server checklist items", () => {
@@ -287,7 +289,8 @@ describe("end-to-end helpers", () => {
         expect(desktopLabels).toContain("Pwvucontrol");
         expect(desktopLabels).toContain("Network editor");
         expect(desktopLabels).toContain("ReGreet");
-        expect(desktopLabels).toContain("Zed");
+        expect(desktopLabels).toContain("Neovim");
+        expect(desktopLabels).toContain("OpenCode");
         expect(desktopLabels).toContain("Vivaldi policy");
         expect(desktopLabels).toContain("Vivaldi extensions");
         expect(desktopLabels).toContain("1Password Vivaldi");

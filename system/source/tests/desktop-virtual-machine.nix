@@ -65,9 +65,14 @@ pkgs.testers.runNixOSTest {
         "waybar",
         "wdisplays",
         "wl-copy",
-        "zeditor",
     ]:
         machine.succeed(f"command -v {command}")
+
+    for command in [
+        "nvim",
+        "opencode",
+    ]:
+        machine.succeed(f"su - hursh -c 'command -v {command}'")
 
     machine.succeed("test -e /home/hursh/.config/systemd/user/hyprpolkitagent.service")
     machine.succeed("test -e /etc/systemd/system/display-manager.service")
@@ -130,21 +135,24 @@ pkgs.testers.runNixOSTest {
         ".config/hypr/hyprpaper.conf",
         ".config/hypr/hyprsunset.conf",
         ".config/mako/config",
+        ".config/nvim/init.lua",
+        ".config/nvim/lua/config/keymaps.lua",
+        ".config/nvim/lua/config/lsp.lua",
+        ".config/nvim/lua/config/options.lua",
+        ".config/nvim/lua/config/plugins.lua",
         ".config/oh-my-posh/oh-my-posh.toml",
+        ".config/opencode/AGENTS.md",
         ".config/waybar/config.json",
         ".config/waybar/style.css",
-        ".config/zed/AGENTS.md",
-        ".config/zed/keymap.json",
-        ".config/zed/settings.json",
         ".gitconfig",
         ".local/bin/waybar-primary",
         ".local/share/applications/com.mitchellh.ghostty.desktop",
         ".local/share/applications/com.onepassword.OnePassword.desktop",
         ".local/share/applications/com.saivert.pwvucontrol.desktop",
-        ".local/share/applications/dev.zed.Zed.desktop",
         ".local/share/applications/io.github.kaii_lb.Overskride.desktop",
         ".local/share/applications/io.github.seadve.Kooha.desktop",
         ".local/share/applications/nm-connection-editor.desktop",
+        ".local/share/applications/nvim.desktop",
         ".local/share/applications/restart.desktop",
         ".local/share/applications/shutdown.desktop",
         ".local/share/applications/thunar-bulk-rename.desktop",
@@ -218,10 +226,10 @@ pkgs.testers.runNixOSTest {
         ("com.mitchellh.ghostty.desktop", "Terminal"),
         ("com.onepassword.OnePassword.desktop", "Passwords"),
         ("com.saivert.pwvucontrol.desktop", "Sound"),
-        ("dev.zed.Zed.desktop", "Editor"),
         ("io.github.kaii_lb.Overskride.desktop", "Bluetooth"),
         ("io.github.seadve.Kooha.desktop", "Recorder"),
         ("nm-connection-editor.desktop", "Network"),
+        ("nvim.desktop", "Editor"),
         ("restart.desktop", "Restart"),
         ("shutdown.desktop", "Shut down"),
         ("thunar.desktop", "Files"),

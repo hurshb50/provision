@@ -57,7 +57,8 @@ The desktop profile provides:
 - Fuzzel launcher and Thunar file manager
 - Vivaldi with vertical tabs, auto-hide UI, about:blank pages, and managed policies
 - Ghostty terminal
-- Zed
+- Neovim
+- OpenCode
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
 - Wallpapers, Hyprpaper, Hyprlock, Hypridle, and Hyprsunset
 - Hyprscreenshot, Kooha, and Wdisplays
@@ -96,6 +97,10 @@ setup-authentication server
 The default GitHub token reference is `op://Personal/GitHub/token`.
 Pass another reference as the second argument.
 Set `GITHUB_TOKEN_REFERENCE` to override the default reference.
+
+The default DeepSeek API key reference is `op://Personal/DeepSeek/token`.
+Set `DEEPSEEK_API_KEY_REFERENCE` to override the default reference.
+The desktop script writes the key to `~/.local/share/opencode/deepseek-token` for OpenCode.
 
 The desktop script also creates or checks the `provision-personal` SSH key.
 Set `SSH_KEY_VAULT` to override the `Personal` vault.
@@ -235,7 +240,8 @@ Manual desktop validation:
 - Vivaldi opens with vertical tabs and the custom theme.
 - New tabs and startup use about:blank; settings open in a tab.
 - Ghostty launches.
-- Zed launches.
+- Neovim launches in Ghostty.
+- OpenCode launches with the DeepSeek provider configured.
 - 1Password GUI and CLI work.
 - SSH agent socket exists.
 - Dotfiles and skills exist.

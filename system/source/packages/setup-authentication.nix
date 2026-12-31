@@ -18,7 +18,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "GitHub and SSH authentication setup script";
+    description = "GitHub, SSH, and OpenCode authentication setup script";
     platforms = [ "x86_64-linux" ];
   };
 }

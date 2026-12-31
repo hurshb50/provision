@@ -30,7 +30,8 @@ const DESKTOP_CHECKLIST = [
     "Thunar opens with Super+E and shows files.",
     "Fonts render: Comic Code, Nunito, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
-    "Zed launches with expected settings and keymap.",
+    "Neovim launches in Ghostty with expected configuration.",
+    "OpenCode launches with the DeepSeek provider configured.",
     "Vivaldi launches with expected policies, extensions, and settings.",
 ];
 
@@ -341,8 +342,12 @@ function prechecksFor(profile: string): Array<Precheck> {
             label: "ReGreet",
         },
         {
-            command: "command -v zeditor",
-            label: "Zed",
+            command: "bash -lc 'command -v nvim'",
+            label: "Neovim",
+        },
+        {
+            command: "bash -lc 'command -v opencode'",
+            label: "OpenCode",
         },
         {
             command: "test -s /etc/vivaldi/policies/managed/policies.json",

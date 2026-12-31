@@ -50,7 +50,8 @@ pkgs.testers.runNixOSTest {
 
     machine.fail("command -v gnome-shell")
     machine.fail("command -v vivaldi")
-    machine.fail("command -v zeditor")
+    machine.fail("command -v nvim")
+    machine.fail("command -v opencode")
     machine.fail("command -v 1password")
   '';
 }

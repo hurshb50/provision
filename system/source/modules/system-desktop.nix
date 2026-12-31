@@ -99,7 +99,6 @@ in
     wdisplays
     wl-clipboard
     yaru-theme
-    zed-editor
   ];
 
   environment.etc = {

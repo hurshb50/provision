@@ -181,7 +181,8 @@ Manual desktop checks:
 - Fonts render.
 - Vivaldi policies are present under `/etc/vivaldi/policies/managed`.
 - Ghostty launches.
-- Zed launches.
+- Neovim launches in Ghostty.
+- OpenCode launches with the DeepSeek provider configured.
 - 1Password GUI and CLI work after sign-in.
 - SSH agent socket exists at `~/.1password/agent.sock`.
 - Dotfiles and skills exist.

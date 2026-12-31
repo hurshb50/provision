@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { stat } from "node:fs/promises";
+import { chmod, mkdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -16,8 +16,10 @@ import {
 
 const ARGUMENT_OFFSET = 2;
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const DEFAULT_DEEPSEEK_REFERENCE = "op://Personal/DeepSeek/token";
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const DEFAULT_VAULT = "Personal";
+const DEEPSEEK_REFERENCE_ENV = "DEEPSEEK_API_KEY_REFERENCE";
 const DESKTOP_PROFILE = "desktop";
 const EXIT_FAILURE = 1;
 const HELP_FLAGS = new Set(["--help", "-h"]);
@@ -29,6 +31,10 @@ const HELP_STEP: ListItem = {
 
 const KEY_TITLE = "provision-personal";
 const ONE_KEY_COUNT = 1;
+const OPENCODE_DIRECTORY_MODE = 0o700;
+const OPENCODE_DIRECTORY_RELATIVE_PATH = ".local/share/opencode";
+const OPENCODE_TOKEN_FILENAME = "deepseek-token";
+const OPENCODE_TOKEN_MODE = 0o600;
 const SERVER_PROFILE = "server";
 const PROFILE_SET = new Set([DESKTOP_PROFILE, SERVER_PROFILE]);
 const REQUIRED_COMMANDS = ["op", "gh", "ssh-add"];
@@ -40,15 +46,16 @@ const TEXT_ENCODER = new TextEncoder();
 
 const USAGE = `Usage: ${SCRIPT_COMMAND} <desktop|server> [op-reference]
 
-Set up GitHub and the shared SSH key using 1Password.
+Set up GitHub, SSH, and OpenCode using 1Password.
 
 Arguments:
   desktop|server  Active machine profile.
   op-reference    1Password token reference; GITHUB_TOKEN_REFERENCE overrides it.
 
 Environment:
-  GITHUB_TOKEN_REFERENCE  Override the GitHub token reference.
-  SSH_KEY_VAULT           Vault for the SSH key item (default: Personal).
+  GITHUB_TOKEN_REFERENCE      Override the GitHub token reference.
+  DEEPSEEK_API_KEY_REFERENCE  Override the DeepSeek API key reference.
+  SSH_KEY_VAULT               Vault for the SSH key item (default: Personal).
 
 Options:
   -h, --help  Show this help.`;
@@ -56,18 +63,20 @@ Options:
 /**
  * Builds the authenticated report.
  *
- * @param options - Active profile and token reference.
+ * @param options - Active profile and token references.
  *
  * @returns Authentication report.
  *
  * @example
- * const report = await buildAuthenticatedReport({ profile: "desktop", reference });
+ * const report = await buildAuthenticatedReport({ deepSeekReference, profile: "desktop", reference });
  */
 async function buildAuthenticatedReport(options: AuthenticatedReportOptions): Promise<Report> {
     const desktop = options.profile === DESKTOP_PROFILE;
 
     const profileSections =
-        desktop ? await buildDesktopSections(options.reference) : await buildServerSections(options.reference);
+        desktop ?
+            await buildDesktopSections(options.reference, options.deepSeekReference)
+        :   await buildServerSections(options.reference);
 
     const sections = [buildSessionSection(), ...profileSections];
     const warningRows = warningRowsFrom(sections);
@@ -97,14 +106,16 @@ async function buildAuthenticatedReport(options: AuthenticatedReportOptions): Pr
  * Builds desktop profile sections.
  *
  * @param reference - GitHub token reference.
+ * @param deepSeekReference - DeepSeek API key reference.
  *
  * @returns Desktop sections.
  *
  * @example
- * const sections = await buildDesktopSections("op://Personal/GitHub/token");
+ * const sections = await buildDesktopSections("op://Personal/GitHub/token", "op://Personal/DeepSeek/token");
  */
-async function buildDesktopSections(reference: string): Promise<Array<Section>> {
+async function buildDesktopSections(reference: string, deepSeekReference: string): Promise<Array<Section>> {
     const githubRows = await signIn(reference);
+    const openCodeRows = await configureOpenCode(deepSeekReference);
     const keyRow = await ensureSshKey();
     const agentRows = await checkAgent();
 
@@ -116,6 +127,10 @@ async function buildDesktopSections(reference: string): Promise<Array<Section>> 
         {
             rows: githubRows,
             title: "GitHub",
+        },
+        {
+            rows: openCodeRows,
+            title: "OpenCode",
         },
         {
             rows: agentRows,
@@ -306,6 +321,71 @@ async function checkAgent(): Promise<Array<Row>> {
             label: "Keys",
             status: "warn",
             value: "Check failed",
+        },
+    ];
+}
+
+/**
+ * Configures the OpenCode DeepSeek API key.
+ *
+ * @param reference - DeepSeek API key reference.
+ *
+ * @returns OpenCode status rows.
+ *
+ * @example
+ * const rows = await configureOpenCode("op://Personal/DeepSeek/token");
+ */
+async function configureOpenCode(reference: string): Promise<Array<Row>> {
+    const readResult = await runCommand({
+        commandArguments: ["op", "read", reference],
+    });
+
+    const readFailed = readResult.exitCode !== 0;
+
+    if (readFailed) {
+        fail({
+            detail: `Reference: \`${reference}\``,
+            message: "Could not read DeepSeek API key from 1Password.",
+        });
+    }
+
+    const apiKey = readResult.stdout.trim();
+    const apiKeyEmpty = apiKey === "";
+
+    if (apiKeyEmpty) {
+        fail({
+            detail: `Reference: \`${reference}\``,
+            message: "1Password returned an empty DeepSeek API key.",
+        });
+    }
+
+    const homeDirectory = process.env.HOME ?? "";
+    const directory = join(homeDirectory, OPENCODE_DIRECTORY_RELATIVE_PATH);
+    const tokenPath = join(directory, OPENCODE_TOKEN_FILENAME);
+
+    try {
+        await mkdir(directory, {
+            mode: OPENCODE_DIRECTORY_MODE,
+            recursive: true,
+        });
+
+        await writeFile(tokenPath, apiKey, { mode: OPENCODE_TOKEN_MODE });
+        await chmod(tokenPath, OPENCODE_TOKEN_MODE);
+    } catch (error) {
+        const isError = error instanceof Error;
+        const detail = isError ? error.message : "Check the file path and rerun.";
+
+        fail({
+            detail,
+            message: "Could not write OpenCode credentials.",
+        });
+    }
+
+    return [
+        {
+            label: "DeepSeek",
+            status: "pass",
+            value: "Configured",
         },
     ];
 }
@@ -563,7 +643,11 @@ async function main(): Promise<void> {
         environment: process.env,
     });
 
+    const isDesktop = parsed.profile === DESKTOP_PROFILE;
+    const deepSeekReference = isDesktop ? resolveDeepSeekReference(process.env) : "";
+
     const report = await buildAuthenticatedReport({
+        deepSeekReference,
         profile: parsed.profile,
         reference,
     });
@@ -656,6 +740,37 @@ function requireCommands(): void {
             message: `Missing required commands: ${names}`,
         });
     }
+}
+
+/**
+ * Resolves the DeepSeek API key reference.
+ *
+ * @param environment - Environment variables.
+ *
+ * @returns 1Password reference.
+ *
+ * @example
+ * const reference = resolveDeepSeekReference(process.env);
+ */
+function resolveDeepSeekReference(environment: Record<string, string | undefined>): string {
+    const configured = environment[DEEPSEEK_REFERENCE_ENV] ?? "";
+    const hasOverride = configured !== "";
+    let reference = DEFAULT_DEEPSEEK_REFERENCE;
+
+    if (hasOverride) {
+        reference = configured;
+    }
+
+    const invalidReference = !reference.startsWith("op://");
+
+    if (invalidReference) {
+        fail({
+            detail: "Check the reference and rerun.",
+            message: "DeepSeek API key reference must start with `op://`.",
+        });
+    }
+
+    return reference;
 }
 
 /**
@@ -903,6 +1018,8 @@ interface ArgumentsOptions {
 }
 
 interface AuthenticatedReportOptions {
+    /** DeepSeek API key reference. */
+    deepSeekReference: string;
     /** Active profile. */
     profile: string;
     /** GitHub token reference. */

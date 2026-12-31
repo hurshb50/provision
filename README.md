@@ -40,7 +40,9 @@ setup-authentication server
 ```
 
 The default GitHub reference is `op://Personal/GitHub/token`.
+The default DeepSeek API key reference is `op://Personal/DeepSeek/token`.
 Desktop creates or checks the `provision-personal` SSH key.
+Desktop configures OpenCode with the DeepSeek key.
 Server configures GitHub only.
 Desktop SSH uses the 1Password SSH agent socket at `~/.1password/agent.sock`.
 

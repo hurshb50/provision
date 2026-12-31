@@ -237,9 +237,11 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
             {
                 kind: "code",
                 lines: [
-                    "sudo nix \\",
-                    "  --extra-experimental-features 'nix-command flakes' \\",
-                    "  run 'github:hurshb50/provision?dir=system#install' \\",
+                    "sudo -i",
+                    "export NIX_CONFIG='experimental-features = nix-command flakes'",
+                    "",
+                    "nix run \\",
+                    "  'github:hurshb50/provision?dir=system#install' \\",
                     `  -- ${options.profile}`,
                 ],
             },

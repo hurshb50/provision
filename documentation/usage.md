@@ -9,19 +9,24 @@ Target platform is `x86_64-linux` only.
 The installer runs from the NixOS live environment and requires UEFI firmware and network access.
 
 1. Boot the NixOS minimal ISO and connect to the network.
-2. Install the profile:
+2. Open a root shell and enable flakes:
 
 ```bash
-flake='github:hurshb50/provision?dir=system#install'
+sudo -i
+export NIX_CONFIG='experimental-features = nix-command flakes'
+```
 
-sudo nix \
-  --extra-experimental-features 'nix-command flakes' \
-  run "$flake" -- desktop
+3. Install the profile:
+
+```bash
+nix run \
+  'github:hurshb50/provision?dir=system#install' \
+  -- desktop
 
 # For server:
-sudo nix \
-  --extra-experimental-features 'nix-command flakes' \
-  run "$flake" -- server
+nix run \
+  'github:hurshb50/provision?dir=system#install' \
+  -- server
 ```
 
    The installer:
@@ -32,20 +37,20 @@ sudo nix \
    - installs the profile with `nixos-install --flake`
    - sets the `hursh` password
 
-3. Reboot:
+4. Reboot:
 
 ```bash
 sudo reboot
 ```
 
-4. Sign in to 1Password manually, then run `setup-authentication desktop` or `setup-authentication server`.
+5. Sign in to 1Password manually, then run `setup-authentication desktop` or `setup-authentication server`.
 
 The boot loader is configured in `system/source/modules/system-boot.nix`.
 The tracked hardware templates are placeholders and are replaced during installation.
 The live ISO is only the installer environment.
 The minimal ISO boots to a console; the graphical ISO boots GNOME or Plasma.
 The installed desktop profile uses Hyprland.
-The live ISO does not enable flakes by default; the command enables `nix-command` and `flakes` explicitly.
+The live ISO does not enable flakes by default; `NIX_CONFIG` enables `nix-command` and `flakes` for the root shell.
 
 ### Manual install
 

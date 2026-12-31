@@ -49,8 +49,6 @@ window#waybar {
     color: #bdae93;
 }
 
-#cpu,
-#memory,
 #network,
 #bluetooth,
 #pulseaudio,
@@ -61,12 +59,16 @@ window#waybar {
     color: #d4be98;
 }
 
+#network,
+#bluetooth {
+    font-size: 15px;
+}
+
 #network.disconnected,
 #bluetooth.disabled,
 #bluetooth.off,
-#bluetooth.no-controller,
 #pulseaudio.muted {
-    color: #928374;
+    color: #bdae93;
 }
 
 #battery.warning {

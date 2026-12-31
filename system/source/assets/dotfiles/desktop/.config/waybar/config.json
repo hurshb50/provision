@@ -6,7 +6,7 @@
   "spacing": 8,
   "modules-left": ["hyprland/workspaces", "mpris"],
   "modules-center": ["hyprland/window"],
-  "modules-right": ["cpu", "memory", "tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
+  "modules-right": ["tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
   "hyprland/workspaces": {
     "format": "{id}",
     "all-outputs": true,
@@ -30,22 +30,15 @@
       "paused": "󰏤"
     }
   },
-  "cpu": {
-    "interval": 5,
-    "format": "CPU  {usage}%"
-  },
-  "memory": {
-    "interval": 5,
-    "format": "RAM  {percentage}%"
-  },
+
   "tray": {
     "icon-size": 18,
     "spacing": 8
   },
   "network": {
-    "format-wifi": "󰤨  {essid}",
-    "format-ethernet": "󰈀  {ifname}",
-    "format-disconnected": "󰤭  offline",
+    "format-wifi": "󰤨",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤭",
     "tooltip-format": "{ifname} via {gwaddr}",
     "tooltip-format-wifi": "{essid} ({signalStrength}%)",
     "on-click": "ghostty -e nmtui"
@@ -60,8 +53,8 @@
     "on-click": "blueman-manager"
   },
   "pulseaudio": {
-    "format": "󰕾  {volume}%",
-    "format-muted": "󰝟  muted",
+    "format": "󰕾",
+    "format-muted": "󰝟",
     "tooltip-format": "{desc}",
     "on-click": "pavucontrol"
   },
@@ -75,7 +68,7 @@
     "tooltip-format": "{timeTo} {capacity}%"
   },
   "clock": {
-    "format": "{:%a, %b %d, %Y  %H:%M}",
+    "format": "{:%H:%M}",
     "tooltip-format": "{:%A, %B %d, %Y}"
   }
 }

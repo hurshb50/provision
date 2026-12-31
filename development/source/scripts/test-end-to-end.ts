@@ -243,7 +243,11 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
                 kind: "command",
             },
             {
-                command: `nix run 'git+https://github.com/hurshb50/provision?dir=system#install' -- ${options.profile}`,
+                command: "flake='git+https://github.com/hurshb50/provision?dir=system'",
+                kind: "command",
+            },
+            {
+                command: `nix run "$flake#install" -- ${options.profile}`,
                 kind: "command",
             },
             {

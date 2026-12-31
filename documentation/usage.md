@@ -19,10 +19,11 @@ export NIX_CONFIG='experimental-features = nix-command flakes'
 3. Install the profile:
 
 ```bash
-nix run 'git+https://github.com/hurshb50/provision?dir=system#install' -- desktop
+flake='git+https://github.com/hurshb50/provision?dir=system'
+nix run "$flake#install" -- desktop
 
 # For server:
-nix run 'git+https://github.com/hurshb50/provision?dir=system#install' -- server
+nix run "$flake#install" -- server
 ```
 
    The installer:

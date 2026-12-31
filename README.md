@@ -18,7 +18,8 @@ export NIX_CONFIG='experimental-features = nix-command flakes'
 Install the desktop profile:
 
 ```bash
-nix run 'git+https://github.com/hurshb50/provision?dir=system#install' -- desktop
+flake='git+https://github.com/hurshb50/provision?dir=system'
+nix run "$flake#install" -- desktop
 ```
 
 Use `server` instead of `desktop` on servers.

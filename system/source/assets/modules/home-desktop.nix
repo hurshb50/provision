@@ -57,6 +57,10 @@ in
       [Desktop Entry]
       Hidden=true
     '';
+    "applications/thunar-settings.desktop".text = ''
+      [Desktop Entry]
+      Hidden=true
+    '';
     "backgrounds/horizontal-wallpaper.jpeg".source =
       ../dotfiles/desktop/.local/share/backgrounds/horizontal-wallpaper.jpeg;
     "backgrounds/vertical-wallpaper.jpeg".source =

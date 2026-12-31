@@ -132,6 +132,7 @@ pkgs.testers.runNixOSTest {
         ".gitconfig",
         ".local/bin/waybar-primary",
         ".local/share/applications/thunar-bulk-rename.desktop",
+        ".local/share/applications/thunar-settings.desktop",
         ".local/share/backgrounds/horizontal-wallpaper.jpeg",
         ".local/share/backgrounds/vertical-wallpaper.jpeg",
         ".ssh/config",
@@ -152,6 +153,9 @@ pkgs.testers.runNixOSTest {
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
     machine.succeed(
         "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-bulk-rename.desktop"
+    )
+    machine.succeed(
+        "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-settings.desktop"
     )
 
     t.assertEqual(machine.succeed("stat -c %a /home/hursh/.ssh").strip(), "700")

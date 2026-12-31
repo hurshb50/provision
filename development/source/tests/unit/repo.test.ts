@@ -503,6 +503,8 @@ describe("repository migration", () => {
         const packageContents = await readFile(packagePath, "utf8");
         expect(flakeContents).toContain("install-nixos.nix");
         expect(flakeContents).toContain("apps.x86_64-linux.install");
+        expect(flakeContents).toContain("vm-qemu");
+        expect(flakeContents).toContain("vm-ovmf");
         expect(packageContents).toContain("$out/bin/install-nixos");
     });
 

@@ -2,10 +2,11 @@
 bun = "1.5.0"
 
 [tasks.install-dependencies]
-description = "Install dependencies and Nix fallback"
+description = "Install Bun, Nix fallback, and VM dependencies"
 run = [
   "bun install --frozen-lockfile",
   "bun source/scripts/install-nix.ts",
+  "bun source/scripts/install-vm-dependencies.ts",
 ]
 
 [tasks.format-fix]

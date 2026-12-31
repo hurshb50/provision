@@ -14,6 +14,7 @@ End-to-end tests work with Nix or nix-portable.
 Desktop end-to-end tests need a graphical session.
 Virtual machine tests need hardware virtualization support.
 Development tasks use Bun through `mise`.
+`install-dependencies` builds the QEMU and OVMF packages used by installer VM tests through Nix.
 Install dependencies once:
 
 ```bash
@@ -33,7 +34,7 @@ mise -C development run test-unit
 
 Task summary:
 
-- `install-dependencies`: install Bun dependencies
+- `install-dependencies`: install Bun dependencies, Nix fallback, and VM dependencies
 - `format-check`: check TypeScript formatting
 - `format-fix`: apply TypeScript formatting
 - `lint-check`: check TypeScript lint
@@ -115,11 +116,11 @@ Keep desktop virtual machine builds selective and manual in CI.
 The installer flow is the `installer` subcommand of `test-end-to-end`.
 The command boots the NixOS 26.11 graphical ISO for desktop or the minimal ISO for server in a UEFI VM.
 It creates a disposable 30 GiB disk, caches the ISO under `~/.cache/provision`, and uses user-mode networking.
+QEMU and OVMF come from the pinned system flake rather than host packages.
 Requirements:
 
-- `qemu-system-x86_64` and `qemu-img`
-- OVMF firmware (`sudo apt install ovmf` on Ubuntu)
-- `curl`
+- `install-dependencies` run so QEMU and OVMF are available through Nix
+- `curl` and `git`
 - KVM access
 - a graphical session
 

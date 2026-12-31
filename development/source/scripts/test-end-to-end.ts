@@ -4,7 +4,7 @@ import { constants } from "node:fs";
 import { access, chmod, copyFile, mkdir, mkdtemp, open, readFile, rename, rm } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createInterface, type Interface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
@@ -53,12 +53,18 @@ import {
 import { pathExists } from "../modules/files.ts";
 import {
     buildDiskCreateArguments,
+    buildNixBuildArguments,
+    buildNixShellArguments,
     buildQemuArguments,
     type Iso,
     isoForProfile,
     isProfile,
+    OVMF_CODE_RELATIVE_PATH,
+    OVMF_VARS_RELATIVE_PATH,
     type Profile,
     type QemuOptions,
+    VM_OVMF_ATTRIBUTE,
+    VM_QEMU_ATTRIBUTE,
 } from "../modules/installer.ts";
 
 const EXIT_FAILURE = 1;
@@ -67,6 +73,7 @@ const EXIT_TERMINATE = 143;
 const BOOT_TIMEOUT_MS = 240000;
 const CONNECT_TIMEOUT_MS = 2000;
 const POLL_INTERVAL_MS = 2000;
+const PROCESS_POLL_INTERVAL_MS = 100;
 const CHECKLIST_DEFAULT_INDEX = 0;
 const DETAIL_LINE_LIMIT = 10;
 const LOG_LINE_LIMIT = 20;
@@ -75,6 +82,8 @@ const NIX_STORE_PREFIX = "/nix/store/";
 const PORTABLE_STORE_RELATIVE = ".nix-portable/nix/store";
 const REPOSITORY_URL = new URL("../../../", import.meta.url);
 const REPOSITORY_ROOT = fileURLToPath(REPOSITORY_URL);
+const RESOLVED_REPOSITORY_ROOT = resolve(REPOSITORY_ROOT);
+const INSTALLER_FLAKE_PATH = `path:${RESOLVED_REPOSITORY_ROOT}/system`;
 
 const REMOVE_OPTIONS = {
     force: true,
@@ -85,27 +94,7 @@ const QEMU_DESKTOP_OPTIONS = "";
 const QEMU_SERVER_OPTIONS = "-display none";
 const ARCHIVE_EXCLUDES = ["--exclude=.git", "--exclude=node_modules", "--exclude=.worktrees"];
 const INSTALLER_CACHE_DIRECTORY_RELATIVE = ".cache/provision";
-
-const INSTALLER_FIRMWARE_CANDIDATES: Array<FirmwarePaths> = [
-    {
-        codePath: "/usr/share/OVMF/OVMF_CODE_4M.fd",
-        variablesPath: "/usr/share/OVMF/OVMF_VARS_4M.fd",
-    },
-    {
-        codePath: "/usr/share/OVMF/OVMF_CODE.fd",
-        variablesPath: "/usr/share/OVMF/OVMF_VARS.fd",
-    },
-    {
-        codePath: "/usr/share/edk2/x64/OVMF_CODE.4m.fd",
-        variablesPath: "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
-    },
-    {
-        codePath: "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd",
-        variablesPath: "/usr/share/edk2-ovmf/x64/OVMF_VARS.fd",
-    },
-];
-
-const INSTALLER_HOST_COMMANDS = ["curl", "git", "qemu-img", "qemu-system-x86_64"];
+const INSTALLER_HOST_COMMANDS = ["curl", "git", "nix"];
 const INSTALLER_KVM_ACCESS = constants.R_OK | constants.W_OK;
 const INSTALLER_KVM_PATH = "/dev/kvm";
 const INSTALLER_VARIABLES_MODE = 0o600;
@@ -127,7 +116,7 @@ const CHECKLIST_LEGEND: Array<LegendEntry> = [
     },
 ];
 
-let activeInstallerVm: null | ReturnType<typeof Bun.spawn> = null;
+let activeInstallerVm: ChildProcess | null = null;
 let activeVirtualMachine: ChildProcess | null = null;
 let temporaryDirectory: null | string = null;
 let cleaned = false;
@@ -407,10 +396,10 @@ async function cleanup(): Promise<void> {
 
     const installerVm = activeInstallerVm;
     activeInstallerVm = null;
-    const installerRunning = installerVm !== null && installerVm.exitCode === null;
+    const installerRunning = installerVm !== null && installerVm.exitCode === null && installerVm.signalCode === null;
 
     if (installerRunning) {
-        installerVm.kill("SIGKILL");
+        killMachine(installerVm);
     }
 
     const directory = temporaryDirectory;
@@ -729,68 +718,26 @@ async function findAvailablePort(): Promise<number> {
 }
 
 /**
- * Finds an OVMF firmware pair.
+ * Finds OVMF firmware through Nix.
  *
- * @returns Firmware code and variables paths.
+ * @returns Firmware code and host variables paths.
  *
- * @throws When no firmware pair is installed.
+ * @throws When the OVMF package cannot be built.
  *
  * @example
  * const firmware = await findFirmware();
  */
 async function findFirmware(): Promise<FirmwarePaths> {
-    const firmware = await firstAvailableFirmware(INSTALLER_FIRMWARE_CANDIDATES);
-    const missing = firmware === undefined;
+    const storePath = await resolveNixPackage(VM_OVMF_ATTRIBUTE);
+    const codePath = join(storePath, OVMF_CODE_RELATIVE_PATH);
+    const nixPortable = await usesNixPortable();
+    const hostStorePath = nixPortable ? mapNixPortablePath(storePath) : storePath;
+    const variablesPath = join(hostStorePath, OVMF_VARS_RELATIVE_PATH);
 
-    if (missing) {
-        throw new Error("OVMF firmware was not found. Install it with `sudo apt install ovmf` and rerun.");
-    }
-
-    return firmware;
-}
-
-/**
- * Checks whether all files in a firmware pair exist.
- *
- * @param firmware - Firmware paths.
- *
- * @returns True when both files exist.
- *
- * @example
- * const exists = await firmwareExists(firmware);
- */
-async function firmwareExists(firmware: FirmwarePaths): Promise<boolean> {
-    const codeExists = await pathExists(firmware.codePath);
-    const variablesExist = await pathExists(firmware.variablesPath);
-
-    return codeExists && variablesExist;
-}
-
-/**
- * Returns the first installed firmware pair.
- *
- * @param candidates - Firmware candidates.
- *
- * @returns Firmware paths, or undefined.
- *
- * @example
- * const firmware = await firstAvailableFirmware(candidates);
- */
-async function firstAvailableFirmware(candidates: Array<FirmwarePaths>): Promise<FirmwarePaths | undefined> {
-    const [firmware, ...remaining] = candidates;
-    const done = firmware === undefined;
-
-    if (done) {
-        return undefined;
-    }
-
-    const exists = await firmwareExists(firmware);
-
-    if (exists) {
-        return firmware;
-    }
-
-    return firstAvailableFirmware(remaining);
+    return {
+        codePath,
+        variablesPath,
+    };
 }
 
 /**
@@ -973,7 +920,14 @@ async function prepareVm(firmware: FirmwarePaths): Promise<VmPaths> {
     const diskPath = join(directory, "disk.qcow2");
     await copyFile(firmware.variablesPath, variablesPath);
     await chmod(variablesPath, INSTALLER_VARIABLES_MODE);
-    const commandArguments = buildDiskCreateArguments(diskPath);
+    const qemuImageArguments = buildDiskCreateArguments(diskPath);
+
+    const commandArguments = buildNixShellArguments({
+        commandArguments: qemuImageArguments,
+        flakePath: INSTALLER_FLAKE_PATH,
+        packageAttribute: VM_QEMU_ATTRIBUTE,
+    });
+
     const result = await runCommand({ commandArguments });
     const failed = result.exitCode !== 0;
 
@@ -1026,6 +980,41 @@ function registerSignalHandlers(): void {
     process.once("SIGTERM", () => {
         void handleSignal(EXIT_TERMINATE);
     });
+}
+
+/**
+ * Builds a Nix package and returns its store path.
+ *
+ * @param packageAttribute - Flake package attribute.
+ *
+ * @returns Store path.
+ *
+ * @throws When the package cannot be built or resolved.
+ *
+ * @example
+ * const storePath = await resolveNixPackage(VM_OVMF_ATTRIBUTE);
+ */
+async function resolveNixPackage(packageAttribute: string): Promise<string> {
+    const commandArguments = buildNixBuildArguments({
+        flakePath: INSTALLER_FLAKE_PATH,
+        packageAttribute,
+    });
+
+    const result = await runCommand({ commandArguments });
+    const failed = result.exitCode !== 0;
+
+    if (failed) {
+        throw failureError(`Could not build ${packageAttribute}.`, result);
+    }
+
+    const storePath = lastNonEmptyLine(result.stdout);
+    const missing = storePath === null;
+
+    if (missing) {
+        throw new Error(`Could not resolve ${packageAttribute}.`);
+    }
+
+    return storePath;
 }
 
 /**
@@ -1273,6 +1262,7 @@ async function runInstallerVm(profile: Profile): Promise<void> {
     requireCommands(INSTALLER_HOST_COMMANDS);
     await ensureKvm();
     await warnIfDirty();
+    writeProgress("Preparing VM dependencies...");
     const firmware = await findFirmware();
     const iso = isoForProfile(profile);
     const isoPath = await ensureIso(iso);
@@ -1295,7 +1285,7 @@ async function runInstallerVm(profile: Profile): Promise<void> {
     };
 
     const liveVm = startInstallerVm(liveOptions);
-    const liveExit = await liveVm.exited;
+    const liveExit = await waitForExit(liveVm);
     activeInstallerVm = null;
     const liveFailed = liveExit !== 0;
 
@@ -1535,13 +1525,20 @@ async function runSshCommand(options: SshRunOptions): Promise<CommandResult> {
  * @example
  * const machine = startInstallerVm(options);
  */
-function startInstallerVm(options: QemuOptions): ReturnType<typeof Bun.spawn> {
-    const commandArguments = buildQemuArguments(options);
+function startInstallerVm(options: QemuOptions): ChildProcess {
+    const qemuArguments = buildQemuArguments(options);
 
-    const machine = Bun.spawn(commandArguments, {
-        stderr: "inherit",
-        stdin: "ignore",
-        stdout: "inherit",
+    const commandArguments = buildNixShellArguments({
+        commandArguments: qemuArguments,
+        flakePath: INSTALLER_FLAKE_PATH,
+        packageAttribute: VM_QEMU_ATTRIBUTE,
+    });
+
+    const [command, ...remaining] = commandArguments;
+
+    const machine = spawn(command ?? "nix", remaining, {
+        detached: true,
+        stdio: ["ignore", "inherit", "inherit"],
     });
 
     activeInstallerVm = machine;
@@ -1707,6 +1704,28 @@ async function waitForEnter(): Promise<void> {
     if (closed) {
         throw new Error("Installer VM test cancelled.");
     }
+}
+
+/**
+ * Waits for a child process to exit.
+ *
+ * @param machine - Child process.
+ *
+ * @returns Exit code.
+ *
+ * @example
+ * const exitCode = await waitForExit(machine);
+ */
+async function waitForExit(machine: ChildProcess): Promise<number> {
+    const exited = machine.exitCode !== null || machine.signalCode !== null;
+
+    if (exited) {
+        return machine.exitCode ?? EXIT_FAILURE;
+    }
+
+    await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
+
+    return waitForExit(machine);
 }
 
 /**

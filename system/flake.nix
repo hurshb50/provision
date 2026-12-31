@@ -33,7 +33,11 @@
         server = mkSystem ./source/hosts/server.nix;
       };
       checks = import ./source/tests/checks.nix { inherit nixpkgs self home-manager; };
-      packages.x86_64-linux.install-nixos = installNixos;
+      packages.x86_64-linux = {
+        install-nixos = installNixos;
+        vm-ovmf = pkgs.OVMF.fd;
+        vm-qemu = pkgs.qemu_full;
+      };
       apps.x86_64-linux.install = {
         type = "app";
         program = "${installNixos}/bin/install-nixos";

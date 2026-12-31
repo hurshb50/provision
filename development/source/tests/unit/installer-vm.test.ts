@@ -5,10 +5,14 @@ import { fileURLToPath } from "node:url";
 
 import {
     buildDiskCreateArguments,
+    buildNixBuildArguments,
+    buildNixShellArguments,
     buildQemuArguments,
     isoForProfile,
     isProfile,
     PROFILES,
+    VM_OVMF_ATTRIBUTE,
+    VM_QEMU_ATTRIBUTE,
 } from "../../modules/installer.ts";
 
 const TEST_SCRIPT_URL = new URL("../../scripts/test-end-to-end.ts", import.meta.url);
@@ -126,6 +130,43 @@ describe("installer VM helpers", () => {
         expect(argumentsList).not.toContain("-cdrom");
         expect(argumentsList).not.toContain("/cache/nixos.iso");
         expect(argumentsList).not.toContain("-no-reboot");
+    });
+
+    it("builds Nix build arguments", () => {
+        const argumentsList = buildNixBuildArguments({
+            flakePath: "path:/repo/system",
+            packageAttribute: VM_OVMF_ATTRIBUTE,
+        });
+
+        expect(argumentsList).toEqual([
+            "nix",
+            "--extra-experimental-features",
+            "nix-command flakes",
+            "build",
+            "--no-link",
+            "--print-out-paths",
+            `path:/repo/system#${VM_OVMF_ATTRIBUTE}`,
+        ]);
+    });
+
+    it("builds Nix shell arguments", () => {
+        const argumentsList = buildNixShellArguments({
+            commandArguments: ["qemu-system-x86_64", "-display", "help"],
+            flakePath: "path:/repo/system",
+            packageAttribute: VM_QEMU_ATTRIBUTE,
+        });
+
+        expect(argumentsList).toEqual([
+            "nix",
+            "--extra-experimental-features",
+            "nix-command flakes",
+            "shell",
+            `path:/repo/system#${VM_QEMU_ATTRIBUTE}`,
+            "-c",
+            "qemu-system-x86_64",
+            "-display",
+            "help",
+        ]);
     });
 });
 

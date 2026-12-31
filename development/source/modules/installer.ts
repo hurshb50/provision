@@ -3,12 +3,17 @@ const DESKTOP_ISO_FILENAME = "nixos-graphical-26.11-x86_64-linux.iso";
 const DESKTOP_ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-graphical-x86_64-linux.iso";
 const DISK_SIZE = "30G";
 const MEMORY_MIB = 8192;
+const NIX_FEATURES = ["--extra-experimental-features", "nix-command flakes"];
+const OVMF_CODE_RELATIVE_PATH = "FV/OVMF_CODE.fd";
+const OVMF_VARS_RELATIVE_PATH = "FV/OVMF_VARS.fd";
 const PROFILES: Array<Profile> = ["desktop", "server"];
 const PROFILE_SET = new Set<string>(PROFILES);
 const QEMU_BINARY = "qemu-system-x86_64";
 const QEMU_IMAGE_BINARY = "qemu-img";
 const SERVER_ISO_FILENAME = "nixos-minimal-26.11-x86_64-linux.iso";
 const SERVER_ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-minimal-x86_64-linux.iso";
+const VM_OVMF_ATTRIBUTE = "packages.x86_64-linux.vm-ovmf";
+const VM_QEMU_ATTRIBUTE = "packages.x86_64-linux.vm-qemu";
 
 /**
  * Builds arguments for creating the disposable VM disk.
@@ -22,6 +27,38 @@ const SERVER_ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-mini
  */
 function buildDiskCreateArguments(diskPath: string): Array<string> {
     return [QEMU_IMAGE_BINARY, "create", "-f", "qcow2", diskPath, DISK_SIZE];
+}
+
+/**
+ * Builds Nix build arguments for a VM dependency package.
+ *
+ * @param options - Flake path and package attribute.
+ *
+ * @returns `nix build` command arguments.
+ *
+ * @example
+ * const args = buildNixBuildArguments({ flakePath, packageAttribute });
+ */
+function buildNixBuildArguments(options: NixBuildOptions): Array<string> {
+    const installable = `${options.flakePath}#${options.packageAttribute}`;
+
+    return ["nix", ...NIX_FEATURES, "build", "--no-link", "--print-out-paths", installable];
+}
+
+/**
+ * Builds Nix shell arguments to run a command from a VM dependency package.
+ *
+ * @param options - Flake path, package attribute, and command.
+ *
+ * @returns `nix shell` command arguments.
+ *
+ * @example
+ * const args = buildNixShellArguments({ commandArguments, flakePath, packageAttribute });
+ */
+function buildNixShellArguments(options: NixShellOptions): Array<string> {
+    const installable = `${options.flakePath}#${options.packageAttribute}`;
+
+    return ["nix", ...NIX_FEATURES, "shell", installable, "-c", ...options.commandArguments];
 }
 
 /**
@@ -129,6 +166,22 @@ interface Iso {
     url: string;
 }
 
+interface NixBuildOptions {
+    /** Flake path. */
+    flakePath: string;
+    /** Flake package attribute. */
+    packageAttribute: string;
+}
+
+interface NixShellOptions {
+    /** Command and arguments to execute. */
+    commandArguments: Array<string>;
+    /** Flake path. */
+    flakePath: string;
+    /** Flake package attribute. */
+    packageAttribute: string;
+}
+
 interface QemuOptions {
     /** OVMF code firmware path. */
     codePath: string;
@@ -146,5 +199,17 @@ interface QemuOptions {
 
 type Profile = "desktop" | "server";
 
-export { buildDiskCreateArguments, buildQemuArguments, isoForProfile, isProfile, PROFILES };
-export type { Iso, Profile, QemuOptions };
+export {
+    buildDiskCreateArguments,
+    buildNixBuildArguments,
+    buildNixShellArguments,
+    buildQemuArguments,
+    isoForProfile,
+    isProfile,
+    OVMF_CODE_RELATIVE_PATH,
+    OVMF_VARS_RELATIVE_PATH,
+    PROFILES,
+    VM_OVMF_ATTRIBUTE,
+    VM_QEMU_ATTRIBUTE,
+};
+export type { Iso, NixBuildOptions, NixShellOptions, Profile, QemuOptions };

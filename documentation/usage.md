@@ -9,7 +9,7 @@ Target platform is `x86_64-linux` only.
 The installer runs from the NixOS live environment and requires UEFI firmware and network access.
 
 1. Boot the NixOS ISO and connect to the network.
-2. Install the profile:
+2. Install the profile (close the live ISO's graphical installer if it opens):
 
 ```bash
 sudo nix run github:hurshb50/provision#install -- desktop
@@ -34,6 +34,8 @@ sudo reboot
 
 The boot loader is configured in `system/source/modules/system-boot.nix`.
 The tracked hardware templates are placeholders and are replaced during installation.
+The live ISO desktop is GNOME; it is only the installer environment.
+The installed desktop profile uses Hyprland.
 
 ### Manual install
 

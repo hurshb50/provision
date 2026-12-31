@@ -66,7 +66,7 @@ The `Super` key is the Windows or Command key.
 - Overskride: Bluetooth manager.
 - Pwvucontrol: sound settings.
 - NetworkManager connection editor: network settings.
-- Nwg-displays: display arrangement.
+- Wdisplays: display arrangement.
 
 ## Configuration files
 

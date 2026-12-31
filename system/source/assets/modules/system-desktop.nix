@@ -91,13 +91,13 @@ in
     kooha
     mako
     networkmanagerapplet
-    nwg-displays
     overskride
     playerctl
     pwvucontrol
     swayosd
     vivaldi
     waybar
+    wdisplays
     wl-clipboard
     yaru-theme
     zed-editor

@@ -8,21 +8,14 @@ The desktop profile uses Hyprland on Wayland.
 
 Boot the NixOS minimal ISO with network access.
 
-Enable flakes in a root shell:
-
-```bash
-sudo -i
-export NIX_CONFIG='experimental-features = nix-command flakes'
-```
-
 Install the desktop profile:
 
 ```bash
-flake='git+https://github.com/hurshb50/provision?dir=system'
-nix run "$flake#install" -- desktop
+curl -fsSL https://github.com/hurshb50/provision/raw/main/install.sh | sudo bash -s -- desktop
 ```
 
 Use `server` instead of `desktop` on servers.
+The script enables flakes and runs the installer.
 The installer asks for a disk to erase and sets the `hursh` password.
 
 Reboot:

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT_URL = new URL("../../../../", import.meta.url);
 const REPO_ROOT = fileURLToPath(REPO_ROOT_URL);
 const AUTH_SCRIPT_PATH = join(REPO_ROOT, "system/source/scripts/setup-authentication.ts");
+const BOOTSTRAP_SCRIPT_PATH = join(REPO_ROOT, "install.sh");
 const INSTALL_SCRIPT_PATH = join(REPO_ROOT, "system/source/scripts/install-nixos.ts");
 const DARK_READER_EXTENSION_ID = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
 const EXECUTE_MASK = 0o111;
@@ -70,6 +71,7 @@ const LEGACY_PATHS = [
 ];
 
 const REQUIRED_LAYOUT = [
+    "install.sh",
     "system/flake.lock",
     "system/flake.nix",
     "system/source/hosts/desktop-hardware.nix",
@@ -482,6 +484,17 @@ describe("repository migration", () => {
         const scriptFile = scriptStats.isFile();
         expect(scriptFile).toBe(true);
         expect(executeBits).toBeGreaterThan(0);
+    });
+
+    it("makes the installer bootstrap executable", async () => {
+        const scriptStats = await stat(BOOTSTRAP_SCRIPT_PATH);
+        const executeBits = scriptStats.mode & EXECUTE_MASK;
+        const scriptFile = scriptStats.isFile();
+        const contents = await readFile(BOOTSTRAP_SCRIPT_PATH, "utf8");
+        expect(scriptFile).toBe(true);
+        expect(executeBits).toBeGreaterThan(0);
+        expect(contents).toContain("experimental-features = nix-command flakes");
+        expect(contents).toContain("git+https://github.com/hurshb50/provision?dir=system#install");
     });
 
     it("configures systemd-boot in the shared boot module", async () => {

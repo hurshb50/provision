@@ -131,7 +131,7 @@ mise -C development run test-end-to-end -- installer desktop
 mise -C development run test-end-to-end -- installer server
 ```
 
-In the VM, run `sudo -i`, enable flakes with `export NIX_CONFIG='experimental-features = nix-command flakes'`, set `flake='git+https://github.com/hurshb50/provision?dir=system'`, then run `nix run "$flake#install" -- desktop` or the server equivalent.
+In the VM, run `curl -fsSL https://github.com/hurshb50/provision/raw/main/install.sh | sudo bash -s -- desktop` or the server equivalent.
 After the installer completes, run `sudo reboot` in the VM.
 QEMU exits; press Enter on the host to boot the installed disk.
 Shut down the installed VM to finish, and the disposable disk is removed.

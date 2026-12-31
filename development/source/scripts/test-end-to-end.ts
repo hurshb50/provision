@@ -235,19 +235,7 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
                 text: "In the VM, connect to the network and run:",
             },
             {
-                command: "sudo -i",
-                kind: "command",
-            },
-            {
-                command: "export NIX_CONFIG='experimental-features = nix-command flakes'",
-                kind: "command",
-            },
-            {
-                command: "flake='git+https://github.com/hurshb50/provision?dir=system'",
-                kind: "command",
-            },
-            {
-                command: `nix run "$flake#install" -- ${options.profile}`,
+                command: `curl -fsSL https://github.com/hurshb50/provision/raw/main/install.sh | sudo bash -s -- ${options.profile}`,
                 kind: "command",
             },
             {

@@ -9,23 +9,16 @@ Target platform is `x86_64-linux` only.
 The installer runs from the NixOS live environment and requires UEFI firmware and network access.
 
 1. Boot the NixOS minimal ISO and connect to the network.
-2. Open a root shell and enable flakes:
+2. Install the profile:
 
 ```bash
-sudo -i
-export NIX_CONFIG='experimental-features = nix-command flakes'
-```
-
-3. Install the profile:
-
-```bash
-flake='git+https://github.com/hurshb50/provision?dir=system'
-nix run "$flake#install" -- desktop
+curl -fsSL https://github.com/hurshb50/provision/raw/main/install.sh | sudo bash -s -- desktop
 
 # For server:
-nix run "$flake#install" -- server
+curl -fsSL https://github.com/hurshb50/provision/raw/main/install.sh | sudo bash -s -- server
 ```
 
+   The script enables flakes and runs the installer.
    The installer:
    - lists disks and confirms the selected disk path
    - creates a 1 GiB FAT32 ESP at `/boot` and an ext4 root filesystem
@@ -47,7 +40,7 @@ The tracked hardware templates are placeholders and are replaced during installa
 The live ISO is only the installer environment.
 The minimal ISO boots to a console; the graphical ISO boots GNOME or Plasma.
 The installed desktop profile uses Hyprland.
-The live ISO does not enable flakes by default; `NIX_CONFIG` enables `nix-command` and `flakes` for the root shell.
+The live ISO does not enable flakes by default; the install script sets `NIX_CONFIG` to enable `nix-command` and `flakes`.
 
 ### Manual install
 

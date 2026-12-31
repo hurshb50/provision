@@ -36,7 +36,7 @@ The `Super` key is the Windows or Command key.
 | --- | --- |
 | `Super + S` | Screenshot |
 | `Super + Shift + S` | Screenshot all screens |
-| `Super + Shift + R` | Toggle screen recording |
+| `Super + Shift + R` | Open Kooha recorder |
 
 | Keys | Action |
 | --- | --- |
@@ -61,7 +61,7 @@ The `Super` key is the Windows or Command key.
 - Hyprshutdown: graceful logout.
 
 - Hyprscreenshot: screenshots with annotation.
-- Wl-screenrec: screen recording.
+- Kooha: screen recording.
 - SwayOSD: volume and brightness popups.
 - Overskride: Bluetooth manager.
 - Pwvucontrol: sound settings.
@@ -78,7 +78,6 @@ Configs live in `system/source/assets/dotfiles/desktop/.config/`.
 - `hypr/hyprsunset.conf`: night light.
 - `waybar/config.json` and `style.css`: status bar.
 - `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
-- `.local/bin/screenrecord`: starts and stops recording.
 - `mako/config`: notifications.
 - `fuzzel/fuzzel.ini`: app launcher.
 

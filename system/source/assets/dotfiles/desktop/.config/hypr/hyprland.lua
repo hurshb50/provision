@@ -150,7 +150,7 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprscreenshot --notify"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprscreenshot --all --notify"))
 hl.bind("Print", hl.dsp.exec_cmd("hyprscreenshot --notify"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprscreenshot --all --notify"))
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("/home/hursh/.local/bin/screenrecord"))
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("kooha"))
 
 -- Sound and brightness.
 hl.bind(

@@ -52,10 +52,10 @@ pkgs.testers.runNixOSTest {
         "hyprshutdown",
         "hyprsunset",
         "jq",
+        "kooha",
         "mako",
         "makoctl",
         "nm-connection-editor",
-        "notify-send",
         "op",
         "overskride",
         "playerctl",
@@ -65,7 +65,6 @@ pkgs.testers.runNixOSTest {
         "vivaldi",
         "waybar",
         "wl-copy",
-        "wl-screenrec",
         "zeditor",
     ]:
         machine.succeed(f"command -v {command}")
@@ -137,13 +136,13 @@ pkgs.testers.runNixOSTest {
         ".config/zed/keymap.json",
         ".config/zed/settings.json",
         ".gitconfig",
-        ".local/bin/screenrecord",
         ".local/bin/waybar-primary",
         ".local/share/applications/com.mitchellh.ghostty.desktop",
         ".local/share/applications/com.onepassword.OnePassword.desktop",
         ".local/share/applications/com.saivert.pwvucontrol.desktop",
         ".local/share/applications/dev.zed.Zed.desktop",
         ".local/share/applications/io.github.kaii_lb.Overskride.desktop",
+        ".local/share/applications/io.github.seadve.Kooha.desktop",
         ".local/share/applications/nm-connection-editor.desktop",
         ".local/share/applications/thunar-bulk-rename.desktop",
         ".local/share/applications/thunar-settings.desktop",
@@ -164,6 +163,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("grep -q hypridle /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hyprscreenshot /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hyprshutdown /home/hursh/.config/hypr/hyprland.lua")
+    machine.succeed("grep -q kooha /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q hyprlock /home/hursh/.config/hypr/hypridle.conf")
     machine.succeed("grep -q mako /home/hursh/.config/hypr/hyprland.lua")
     machine.succeed("grep -q mpris /home/hursh/.config/waybar/config.json")
@@ -172,7 +172,6 @@ pkgs.testers.runNixOSTest {
     machine.fail("grep -q idle_inhibitor /home/hursh/.config/waybar/config.json")
     machine.fail("grep -q bandwidthDownBits /home/hursh/.config/waybar/config.json")
     machine.succeed("test -x /home/hursh/.local/bin/waybar-primary")
-    machine.succeed("test -x /home/hursh/.local/bin/screenrecord")
     machine.succeed(
         "grep -q Hidden=true /home/hursh/.local/share/applications/thunar-bulk-rename.desktop"
     )
@@ -186,6 +185,7 @@ pkgs.testers.runNixOSTest {
         ("com.saivert.pwvucontrol.desktop", "Sound"),
         ("dev.zed.Zed.desktop", "Editor"),
         ("io.github.kaii_lb.Overskride.desktop", "Bluetooth"),
+        ("io.github.seadve.Kooha.desktop", "Recorder"),
         ("nm-connection-editor.desktop", "Network"),
         ("thunar.desktop", "Files"),
         ("vivaldi-stable.desktop", "Browser"),

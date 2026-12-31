@@ -60,7 +60,7 @@ The desktop profile provides:
 - Zed
 - Ubuntu Sans, Comic Code, Nunito, and Nerd Font Symbols
 - Wallpapers, Hyprpaper, Hyprlock, Hypridle, and Hyprsunset
-- Hyprscreenshot and Wl-screenrec
+- Hyprscreenshot and Kooha
 - Bluetooth and NetworkManager
 - 1Password GUI and CLI
 - 1Password SSH agent

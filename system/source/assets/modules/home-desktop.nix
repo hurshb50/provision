@@ -29,10 +29,6 @@ in
   };
 
   home.file = {
-    ".local/bin/screenrecord" = {
-      executable = true;
-      source = ../dotfiles/desktop/.local/bin/screenrecord;
-    };
     ".local/bin/waybar-primary" = {
       executable = true;
       source = ../dotfiles/desktop/.local/bin/waybar-primary;
@@ -93,6 +89,11 @@ in
       id = "io.github.kaii_lb.Overskride.desktop";
       label = "Bluetooth";
       source = "${pkgs.overskride}/share/applications/io.github.kaii_lb.Overskride.desktop";
+    };
+    "applications/io.github.seadve.Kooha.desktop".source = desktopEntry {
+      id = "io.github.seadve.Kooha.desktop";
+      label = "Recorder";
+      source = "${pkgs.kooha}/share/applications/io.github.seadve.Kooha.desktop";
     };
     "applications/nm-connection-editor.desktop".source = desktopEntry {
       id = "nm-connection-editor.desktop";

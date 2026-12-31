@@ -88,7 +88,7 @@ in
     hyprshutdown
     hyprsunset
     jq
-    libnotify
+    kooha
     mako
     networkmanagerapplet
     overskride
@@ -98,7 +98,6 @@ in
     vivaldi
     waybar
     wl-clipboard
-    wl-screenrec
     yaru-theme
     zed-editor
   ];

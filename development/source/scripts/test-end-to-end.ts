@@ -243,7 +243,7 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
                 kind: "command",
             },
             {
-                command: `nix run 'github:hurshb50/provision?dir=system#install' -- ${options.profile}`,
+                command: `nix run 'git+https://github.com/hurshb50/provision?dir=system#install' -- ${options.profile}`,
                 kind: "command",
             },
             {

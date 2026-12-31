@@ -101,7 +101,7 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
 -- Session tools.
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("makoctl dismiss --all"))
-hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("hyprshutdown"))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("/home/hursh/.local/bin/power-menu"))
 
 -- Move focus with SUPER + arrows.
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))

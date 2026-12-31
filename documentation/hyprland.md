@@ -30,7 +30,7 @@ The `Super` key is the Windows or Command key.
 | `Super + F` | Toggle fullscreen |
 | `Super + L` | Lock screen |
 | `Super + N` | Dismiss notifications |
-| `Super + Shift + M` | Log out |
+| `Super + Shift + M` | Power menu |
 
 | Keys | Action |
 | --- | --- |
@@ -79,6 +79,7 @@ Configs live in `system/source/assets/dotfiles/desktop/.config/`.
 - `hypr/hyprsunset.conf`: night light.
 - `waybar/config.json` and `style.css`: status bar.
 - `.local/bin/waybar-primary`: starts Waybar on the primary monitor.
+- `.local/bin/power-menu`: lock, log out, suspend, reboot, power off.
 - `mako/config`: notifications.
 - `fuzzel/fuzzel.ini`: app launcher.
 

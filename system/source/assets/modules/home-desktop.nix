@@ -29,6 +29,10 @@ in
   };
 
   home.file = {
+    ".local/bin/power-menu" = {
+      executable = true;
+      source = ../dotfiles/desktop/.local/bin/power-menu;
+    };
     ".local/bin/waybar-primary" = {
       executable = true;
       source = ../dotfiles/desktop/.local/bin/waybar-primary;

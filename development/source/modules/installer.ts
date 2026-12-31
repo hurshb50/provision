@@ -1,5 +1,5 @@
 const CPU_COUNT = 4;
-const DISK_SIZE = "30G";
+const DISK_SIZE = "60G";
 const ISO_FILENAME = "nixos-minimal-26.11-x86_64-linux.iso";
 const ISO_URL = "https://channels.nixos.org/nixos-26.11/latest-nixos-minimal-x86_64-linux.iso";
 const MEMORY_MIB = 8192;

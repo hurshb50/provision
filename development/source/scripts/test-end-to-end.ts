@@ -268,7 +268,7 @@ function buildInstallerReport(options: InstallerReportOptions): Report {
                     },
                     {
                         label: "Disk",
-                        value: "30 GiB disposable qcow2",
+                        value: "60 GiB disposable qcow2",
                     },
                 ],
                 title: "Installer VM",
@@ -918,8 +918,9 @@ function mapNixPortablePath(storePath: string): string {
  * const paths = await prepareVm(firmware);
  */
 async function prepareVm(firmware: FirmwarePaths): Promise<VmPaths> {
-    const baseDirectory = tmpdir();
-    const directoryPrefix = join(baseDirectory, "provision-installer-");
+    const cacheDirectory = join(homedir(), INSTALLER_CACHE_DIRECTORY_RELATIVE);
+    await mkdir(cacheDirectory, { recursive: true });
+    const directoryPrefix = join(cacheDirectory, "installer-vm-");
     const directory = await mkdtemp(directoryPrefix);
     temporaryDirectory = directory;
     const variablesPath = join(directory, "OVMF_VARS.fd");

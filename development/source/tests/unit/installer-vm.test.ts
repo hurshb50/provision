@@ -97,7 +97,7 @@ describe("installer VM helpers", () => {
 
     it("builds disk creation arguments", () => {
         const argumentsList = buildDiskCreateArguments(TEST_DISK);
-        expect(argumentsList).toEqual(["qemu-img", "create", "-f", "qcow2", TEST_DISK, "30G"]);
+        expect(argumentsList).toEqual(["qemu-img", "create", "-f", "qcow2", TEST_DISK, "60G"]);
     });
 
     it("builds live VM arguments", () => {

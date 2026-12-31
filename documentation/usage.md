@@ -12,8 +12,10 @@ The installer runs from the NixOS live environment and requires UEFI firmware an
 2. Install the profile:
 
 ```bash
-sudo nix --extra-experimental-features 'nix-command flakes' run github:hurshb50/provision#install -- desktop
-sudo nix --extra-experimental-features 'nix-command flakes' run github:hurshb50/provision#install -- server
+sudo nix --extra-experimental-features 'nix-command flakes' run \
+  'github:hurshb50/provision?dir=system#install' -- desktop
+sudo nix --extra-experimental-features 'nix-command flakes' run \
+  'github:hurshb50/provision?dir=system#install' -- server
 ```
 
    The installer:

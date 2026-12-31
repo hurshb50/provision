@@ -23,7 +23,7 @@ The `Super` key is the Windows or Command key.
 | --- | --- |
 | `Super + Return` | Open Ghostty |
 | `Super + R` | Open Fuzzel launcher |
-
+| `Super + E` | Open Thunar files |
 | `Super + B` | Open Vivaldi |
 | `Super + Q` | Close window |
 | `Super + Space` | Toggle floating |
@@ -49,7 +49,7 @@ The `Super` key is the Windows or Command key.
 - Waybar: status bar on the primary monitor with workspaces, media, network, Bluetooth, volume, and clock.
 - Mako: notification popups and small history.
 - Fuzzel: app launcher and clipboard picker.
-
+- Thunar: file manager.
 - Hyprpaper: wallpaper.
 - Hyprlock: lock screen.
 - Hyprsunset: night light schedule.

@@ -27,6 +27,7 @@ const DESKTOP_CHECKLIST = [
     "Hyprland starts: wallpaper, Waybar, and notifications appear.",
     "Shortcuts work: Super+Return, Super+R, workspaces, and Super+L.",
     "Waybar shows workspaces, network, Bluetooth, sound, battery, and clock.",
+    "Thunar opens with Super+E and shows files.",
     "Fonts render: Comic Code, Nunito, and Nerd Font Symbols.",
     "Shell opens with expected prompt, completion, and aliases.",
     "Zed launches with expected settings and keymap.",
@@ -319,7 +320,10 @@ function prechecksFor(profile: string): Array<Precheck> {
             command: "command -v mako",
             label: "Mako",
         },
-
+        {
+            command: "command -v thunar",
+            label: "Thunar",
+        },
         {
             command: "command -v overskride",
             label: "Overskride",

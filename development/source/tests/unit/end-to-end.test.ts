@@ -52,6 +52,7 @@ describe("end-to-end helpers", () => {
         const hyprlandIndex = items.findIndex((item) => item.includes("Hyprland starts"));
         const shortcutsIndex = items.findIndex((item) => item.includes("Shortcuts work"));
         const waybarIndex = items.findIndex((item) => item.includes("Waybar shows"));
+        const thunarIndex = items.findIndex((item) => item.includes("Thunar opens"));
         const zedIndex = items.findIndex((item) => item.includes("Zed"));
         const vivaldiIndex = items.findIndex((item) => item.includes("Vivaldi"));
         const fontsIndex = items.findIndex((item) => item.includes("Fonts"));
@@ -70,7 +71,8 @@ describe("end-to-end helpers", () => {
         expect(rebootIndex).toBeLessThan(hyprlandIndex);
         expect(hyprlandIndex).toBeLessThan(shortcutsIndex);
         expect(shortcutsIndex).toBeLessThan(waybarIndex);
-        expect(waybarIndex).toBeLessThan(fontsIndex);
+        expect(waybarIndex).toBeLessThan(thunarIndex);
+        expect(thunarIndex).toBeLessThan(fontsIndex);
         expect(fontsIndex).toBeLessThan(zedIndex);
         expect(zedIndex).toBeLessThan(vivaldiIndex);
     });
@@ -280,6 +282,7 @@ describe("end-to-end helpers", () => {
         expect(desktopLabels).toContain("Hyprland");
         expect(desktopLabels).toContain("Waybar");
         expect(desktopLabels).toContain("Mako");
+        expect(desktopLabels).toContain("Thunar");
         expect(desktopLabels).toContain("Overskride");
         expect(desktopLabels).toContain("Pwvucontrol");
         expect(desktopLabels).toContain("Network editor");

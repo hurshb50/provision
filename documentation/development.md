@@ -97,7 +97,7 @@ The desktop virtual machine test checks:
 
 - the system boots
 - hostname is `desktop`
-- Hyprland, Waybar, Mako, Vivaldi, Zed, Ghostty, and 1Password are installed
+- Hyprland, Waybar, Mako, Thunar, Vivaldi, Zed, Ghostty, and 1Password are installed
 - Vivaldi policies and preferences exist
 - Bluetooth and NetworkManager are enabled
 - fonts resolve
@@ -172,7 +172,7 @@ Manual desktop checks:
 
 - Hyprland session works.
 - Wallpaper and Waybar appear.
-- Fuzzel, Mako, and Overskride open.
+- Fuzzel, Thunar, Mako, and Overskride open.
 - Lock screen works.
 - Fonts render.
 - Vivaldi policies are present under `/etc/vivaldi/policies/managed`.

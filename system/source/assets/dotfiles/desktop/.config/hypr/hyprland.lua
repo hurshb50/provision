@@ -4,6 +4,7 @@
 local mainMod = "SUPER"
 local terminal = "ghostty"
 local browser = "vivaldi-stable"
+local fileManager = "thunar"
 local menu = "fuzzel"
 
 -- Monitors: let Hyprland auto-place one or two displays.
@@ -87,6 +88,7 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOut
 -- Core applications.
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
 
 -- Windows.

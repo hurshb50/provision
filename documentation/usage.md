@@ -19,14 +19,10 @@ export NIX_CONFIG='experimental-features = nix-command flakes'
 3. Install the profile:
 
 ```bash
-nix run \
-  'github:hurshb50/provision?dir=system#install' \
-  -- desktop
+nix run 'github:hurshb50/provision?dir=system#install' -- desktop
 
 # For server:
-nix run \
-  'github:hurshb50/provision?dir=system#install' \
-  -- server
+nix run 'github:hurshb50/provision?dir=system#install' -- server
 ```
 
    The installer:
@@ -58,10 +54,8 @@ After partitioning a disk and mounting the root at `/mnt` and the ESP at `/mnt/b
 
 ```bash
 sudo mkdir -p /mnt/home/hursh
-sudo nix-shell -p git --run \
-  "git clone https://github.com/hurshb50/provision.git /mnt/home/hursh/provision"
-sudo nixos-generate-config --root /mnt --show-hardware-config \
-  | sudo tee /mnt/home/hursh/provision/system/source/hosts/desktop-hardware.nix >/dev/null
+sudo nix-shell -p git --run "git clone https://github.com/hurshb50/provision.git /mnt/home/hursh/provision"
+sudo nixos-generate-config --root /mnt --show-hardware-config | sudo tee /mnt/home/hursh/provision/system/source/hosts/desktop-hardware.nix >/dev/null
 sudo nixos-install --flake /mnt/home/hursh/provision/system#desktop --no-root-password
 sudo nixos-enter --root /mnt -c 'chown -R hursh:hursh /home/hursh/provision'
 sudo nixos-enter --root /mnt -c 'passwd hursh'

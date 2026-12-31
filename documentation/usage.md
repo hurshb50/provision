@@ -98,7 +98,7 @@ The default GitHub token reference is `op://Personal/GitHub/token`.
 Pass another reference as the second argument.
 Set `GITHUB_TOKEN_REFERENCE` to override the default reference.
 
-The default DeepSeek API key reference is `op://Personal/DeepSeek/token`.
+The default DeepSeek API key reference is `op://Personal/Deepseek/credential`.
 Set `DEEPSEEK_API_KEY_REFERENCE` to override the default reference.
 The desktop script writes the key to `~/.local/share/opencode/deepseek-token` for OpenCode.
 

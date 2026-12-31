@@ -16,7 +16,7 @@ import {
 
 const ARGUMENT_OFFSET = 2;
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-const DEFAULT_DEEPSEEK_REFERENCE = "op://Personal/DeepSeek/token";
+const DEFAULT_DEEPSEEK_REFERENCE = "op://Personal/Deepseek/credential";
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const DEFAULT_VAULT = "Personal";
 const DEEPSEEK_REFERENCE_ENV = "DEEPSEEK_API_KEY_REFERENCE";
@@ -111,7 +111,7 @@ async function buildAuthenticatedReport(options: AuthenticatedReportOptions): Pr
  * @returns Desktop sections.
  *
  * @example
- * const sections = await buildDesktopSections("op://Personal/GitHub/token", "op://Personal/DeepSeek/token");
+ * const sections = await buildDesktopSections("op://Personal/GitHub/token", "op://Personal/Deepseek/credential");
  */
 async function buildDesktopSections(reference: string, deepSeekReference: string): Promise<Array<Section>> {
     const githubRows = await signIn(reference);
@@ -333,7 +333,7 @@ async function checkAgent(): Promise<Array<Row>> {
  * @returns OpenCode status rows.
  *
  * @example
- * const rows = await configureOpenCode("op://Personal/DeepSeek/token");
+ * const rows = await configureOpenCode("op://Personal/Deepseek/credential");
  */
 async function configureOpenCode(reference: string): Promise<Array<Row>> {
     const readResult = await runCommand({

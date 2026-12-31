@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const AUTH_SCRIPT_URL = new URL("../../../../system/source/scripts/setup-authentication.ts", import.meta.url);
 const AUTH_SCRIPT_PATH = fileURLToPath(AUTH_SCRIPT_URL);
-const DEFAULT_DEEPSEEK_REFERENCE = "op://Personal/DeepSeek/token";
+const DEFAULT_DEEPSEEK_REFERENCE = "op://Personal/Deepseek/credential";
 const DEFAULT_REFERENCE = "op://Personal/GitHub/token";
 const EXECUTABLE_MODE = 0o755;
 const KEY_TITLE = "provision-personal";

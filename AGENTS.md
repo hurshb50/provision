@@ -62,7 +62,7 @@ documentation/                       Guides
 - Sign in to 1Password manually.
 - Auth script: `system/source/scripts/setup-authentication.ts`.
 - Default GitHub reference: `op://Personal/GitHub/token`.
-- Default DeepSeek reference: `op://Personal/DeepSeek/token`.
+- Default DeepSeek reference: `op://Personal/Deepseek/credential`.
 - Desktop SSH key: `provision-personal`.
 - Development tasks: `development/mise.toml`.
 - Use Bun for development tooling and tests.
